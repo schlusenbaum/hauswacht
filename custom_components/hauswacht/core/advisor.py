@@ -34,7 +34,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from .automation import parse_automation
+from .automation import MAX_AWAY_DELAY, parse_automation
 from .away_proof import parse_proof_settings
 from .exit_detection import parse_exit
 from .presence_rules import MODE_HA, leaves_by_door, parse_presence_rules, triggered
@@ -88,6 +88,8 @@ class Facts:
     # Widersprüche Home Assistant/Hauswacht der letzten 14 Tage (ADR 0022), aus ``summary``
     conflicts: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     conflict_minutes: int = 10
+    # Gemessen: so viele Minuten braucht das Weggehen je Person (Tür -> alle Signale „weg“)
+    leave_needed: Mapping[str, int] = field(default_factory=dict)
 
     def name(self, entity_id: str) -> str:
         return self.names.get(entity_id, entity_id)
@@ -96,6 +98,26 @@ class Facts:
 # --- Texte ------------------------------------------------------------------------------------
 
 TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
+    "window_short": {
+        "de": {
+            "text": "Profil {profile_name}: Das Bestätigungsfenster ({minutes} min) ist kürzer, "
+            "als das Weggehen gemessen dauert – {persons}. Dann wird oft nicht scharf geschaltet.",
+            "why": "Bei „Hauswacht bestätigt“ muss die Bestätigung (z. B. die Ortung draußen) "
+            "innerhalb des Fensters nach dem ersten „weg“ kommen. Die Heimkehr-Beobachtung hat "
+            "gemessen, wie lange es beim Weggehen dauert, bis alle Signale „weg“ sagen. Ist das "
+            "Fenster kürzer, verfällt es, bevor die Person bestätigt ist. Alternative: für die "
+            "Person „Home Assistant entscheidet“ wählen – dann gibt es kein Fenster.",
+        },
+        "en": {
+            "text": "Profile {profile_name}: the confirmation window ({minutes} min) is shorter "
+            "than leaving takes as measured – {persons}. Then it often does not arm.",
+            "why": "With “Hauswacht confirms” the confirmation (e.g. the location outside) must "
+            "come within the window after the first “away”. The homecoming observation measured "
+            "how long it takes when leaving until all signals say “away”. If the window is "
+            "shorter, it expires before the person is confirmed. Alternative: choose “Home "
+            "Assistant decides” for the person – then there is no window.",
+        },
+    },
     "away_never": {
         "de": {
             "text": "Profil {profile_name}: {person} kann nie als weg erkannt werden – "
@@ -392,6 +414,10 @@ FIX_TEXTS: Mapping[str, Mapping[str, str]] = {
         "de": "„Tür + Signal“ für {person} ausschalten",
         "en": "Turn off “door + signal” for {person}",
     },
+    "window_set": {
+        "de": "Bestätigungsfenster auf {value} min setzen",
+        "en": "Set the confirmation window to {value} min",
+    },
     "way_ha": {
         "de": "Für {person} „Home Assistant entscheidet“ wählen (die Person selbst)",
         "en": "Choose “Home Assistant decides” for {person} (the person itself)",
@@ -499,9 +525,10 @@ def _away(
                 )
             )
         return entity_found
-    found = []
+    found = _window_short(options, pid, facts, lang, pname)
+    ha = {p for p, r in parse_presence_rules(options).items() if r.mode == MODE_HA}
     for person in auto.away_persons:
-        if person in facts.located or person in weak:
+        if person in facts.located or person in weak or person in ha:
             continue
         name = facts.name(person)
         found.append(
@@ -537,6 +564,49 @@ def _away(
             )
         )
     return found
+
+
+def _window_short(
+    options: Mapping[str, Any], pid: str, facts: Facts, lang: str, pname: str
+) -> list[dict[str, Any]]:
+    """Bestätigungsfenster kürzer, als das Weggehen gemessen dauert (ADR 0022) – nur für
+    Personen mit Beleg; „Home Assistant entscheidet“ hat kein Fenster."""
+    auto = parse_automation(options, pid)
+    rules = parse_presence_rules(options)
+    slow = {
+        p: need
+        for p in auto.away_persons
+        if (need := facts.leave_needed.get(p)) is not None
+        and need > auto.away_delay
+        and not (p in rules and rules[p].mode == MODE_HA)
+    }
+    if not slow:
+        return []
+    value = min(max(slow.values()), MAX_AWAY_DELAY)
+    persons = ", ".join(f"{facts.name(p)} ({m} min)" for p, m in sorted(slow.items()))
+    return [
+        _finding(
+            "window_short",
+            WARNING,
+            lang,
+            key=pid,
+            profile=pid,
+            profile_name=pname,
+            minutes=auto.away_delay,
+            persons=persons,
+            fixes=[
+                _fix(
+                    "window_set",
+                    lang,
+                    profile=pid,
+                    path="automation.auto_away_delay",
+                    op=OP_SET,
+                    value=value,
+                    current=auto.away_delay,
+                )
+            ],
+        )
+    ]
 
 
 def _return(

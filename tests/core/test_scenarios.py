@@ -240,3 +240,15 @@ def test_confirmed_window_is_not_called_cancelled() -> None:
     texts = [s["text"] for s in found["all_leave:away"]["steps"]]
     assert not any("abgebrochen" in t for t in texts)
     assert "Profil Abwesend wird automatisch scharf (alle weg)." in texts
+
+
+def test_all_leave_uses_measured_leaving_time() -> None:
+    """Gemessen 14 min bis „weg“, Fenster 2 min: die Vorschau zeigt ❌ (Fenster verfällt)."""
+    options = _options(auto_away_persons=[ANNA, BEN], auto_away_delay=2)
+    found = _by_key(scenarios(options, _facts(leave_needed={BEN: 14})))
+    leave = found["all_leave:away"]
+    assert leave["result"] == BAD, leave["summary"]
+    assert any("14 min" in s["text"] for s in leave["steps"])
+    # Mit „Home Assistant entscheidet“ für beide gibt es kein Fenster: scharf
+    ha = {**options, "presence_leave_mode": {ANNA: "ha", BEN: "ha"}}
+    assert _by_key(scenarios(ha, _facts(leave_needed={BEN: 14})))["all_leave:away"]["result"] == OK

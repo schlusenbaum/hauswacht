@@ -143,3 +143,23 @@ Assistant (die Person-Entität). Das wird nie mehr still hingenommen:
   weisen die Hinweise zum Update hin.
 - Szenario-Vorschau, Check-up, „Einrichten nach Zielen“, „Was wäre wenn“, Testkarte und Doku
   werden angepasst.
+
+## Nachtrag 0.67.0b4: Fenster nur für Personen mit Beleg
+
+Im Betrieb zeigte sich (29.11.2026): Eine Person mit „Home Assistant entscheidet“ ging zuletzt
+und öffnete das Fenster; die andere Person („Hauswacht bestätigt“) war erst nach ihrem Beleg
+bestätigt, das Fenster (2 Minuten, aus der alten Wartezeit übernommen) war da längst verfallen.
+
+Entscheidung:
+
+- Das Bestätigungsfenster gilt nur für Personen, die einen Beleg brauchen („Hauswacht
+  bestätigt“, „eines reicht“). Bei „Home Assistant entscheidet“ und beim eigenen Auslöser für
+  „alle weg“ ist die Mindestdauer die Bestätigung; sie öffnen das Fenster nicht und begrenzen es
+  nicht.
+- Gemessen wird bis zur Bestätigung der letzten Person mit Beleg – wer danach per Mindestdauer
+  dazukommt, verlängert nichts.
+- Entscheidet Home Assistant für alle Personen eines Profils, blendet das Profil das Feld aus.
+- Check-up: Warnung, wenn das Fenster kürzer ist als das gemessene Weggehen einer Person mit
+  Beleg (mit Knopf). Die Szenario-Vorschau rechnet mit dieser gemessenen Zeit.
+- Fenster unter 15 Minuten werden beim Update **nicht** automatisch angehoben (Entscheidung des
+  Betreibers); der Check-up weist darauf hin.

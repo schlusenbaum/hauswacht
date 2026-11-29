@@ -6,11 +6,40 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.67.0b4] - 2026-11-29
+
 ### Geändert
 
+- **Bestätigungsfenster nur noch für Personen, die einen Beleg brauchen** („Hauswacht
+  bestätigt“, „eines reicht“). Bei „Home Assistant entscheidet“ und beim eigenen Auslöser ist
+  die Mindestdauer die Bestätigung – solche Personen öffnen das Fenster nicht und begrenzen es
+  nicht. Entscheidet Home Assistant für alle Personen eines Profils, ist das Feld ausgeblendet;
+  bei gemischten Personen steht darunter, für wen es gilt
+  ([Anleitung](docs/profile.md#bestätigungsfenster), [ADR 0022](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)).
+- Die Warnung „Mindestdauer passt nicht ins Bestätigungsfenster“ entfällt (es gibt dort kein
+  Fenster mehr).
+- „Was wäre wenn“ rechnet für Personen mit „Home Assistant entscheidet“ ohne Fenster.
 - System → Anwesenheit: „Beleg für ‚weg‘“ und „Zählt als Ortung (Geofence)“ erscheinen nur noch
   bei „Hauswacht bestätigt“ – bei den anderen Wegen spielen sie keine Rolle. Gespeicherte Werte
   bleiben erhalten.
+
+### Neu
+
+- Check-up: **Bestätigungsfenster zu kurz** – Warnung, wenn das Fenster kürzer ist als das
+  gemessene Weggehen einer Person mit Beleg, mit Knopf „Bestätigungsfenster auf … min setzen“.
+- Szenario „Alle gehen weg“ rechnet mit der gemessenen Weggeh-Zeit je Person und zeigt ❌, wenn
+  das Fenster dafür zu kurz ist.
+
+### Korrigiert
+
+- Check-up: Personen mit „Home Assistant entscheidet“ werden nicht mehr als „kann nie als weg
+  erkannt werden“ gemeldet, wenn sie keine Ortung haben.
+
+### Beim Update
+
+- **Kleine Bestätigungsfenster prüfen:** Eine alte Wartezeit von z. B. 2 Minuten wurde zu einem
+  Fenster von 2 Minuten. Bei „Hauswacht bestätigt“ reicht das oft nicht – der Check-up zeigt es
+  jetzt an.
 
 ## [0.67.0b3] - 2026-11-29
 

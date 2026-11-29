@@ -211,3 +211,10 @@ def test_window_comes_from_the_persons_profile() -> None:
     short = world.run({}, profiles={"away": ([ANNA], 1)})
     assert short["persons"][ANNA]["wait"] == 1
     assert short["persons"][ANNA]["wait_profile"] == "away"
+
+
+def test_house_ha_person_has_no_window() -> None:
+    """„Home Assistant entscheidet“: auch spät bestätigt zählt (kein Bestätigungsfenster)."""
+    late = [(1000.0, 3000.0, False, 900.0, 600.0)]  # erst 10 min nach dem ersten „weg“
+    assert house({ANNA: late}, [ANNA], 2, 5000.0)["armed"] == 0
+    assert house({ANNA: late}, [ANNA], 2, 5000.0, {ANNA})["armed"] == 1

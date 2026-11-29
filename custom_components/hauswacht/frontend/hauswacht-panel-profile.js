@@ -141,7 +141,8 @@ const PT = {
     wayHint: "So entscheidet Hauswacht, ob diese Person weg ist. Einstellen unter System → Anwesenheit (Knopf unten).",
     presenceLink: "Wie wird entschieden, ob jemand weg ist? System → Anwesenheit öffnen",
     presenceUnsaved: "Das Profil hat ungespeicherte Änderungen. Trotzdem zu System → Anwesenheit wechseln? Die Änderungen gehen verloren.",
-    waySlow: "{name}: „Home Assistant entscheidet“ zählt erst nach {s} s „weg“ – das Bestätigungsfenster ({m} min) ist nicht länger. So wird nie automatisch scharf: Fenster verlängern oder unter System → Anwesenheit die Mindestdauer kürzen.",
+    windowNone: "Kein Bestätigungsfenster nötig: Für alle angehakten Personen entscheidet Home Assistant – die Mindestdauer ist die Bestätigung.",
+    windowFor: "Gilt nur für Personen, die einen Beleg brauchen: {names}. Personen mit „Home Assistant entscheidet“ zählen, sobald ihre Mindestdauer um ist.",
     noFixHint: "Hauswacht findet für diese Person keine Ortung mit Koordinaten (z. B. Companion App mit Standort). Ohne Ortung außerhalb gilt sie nie als weg: „Scharf, wenn alle weg“ wartet dann für immer, „Bei Rückkehr“ löst nie aus. Abhilfe: in der Companion App den Standort auf „Immer“ stellen oder unter System → Anwesenheit einen GPS-Tracker als Signal eintragen.",
     returnModes: { off: "Nichts", auto_only: "Unscharf, nur wenn automatisch scharf", door: "Unscharf mit Türbeleg", always: "Unscharf, auch nach Scharfschalten von Hand", passage: "Reinlassen (Durchgang)" },
     returnHow: {
@@ -167,7 +168,8 @@ const PT = {
       daily: "täglich",
       autoArm: "Scharf um {t} ({days}).",
       autoDisarm: "Unscharf um {t} ({days}).",
-      autoAway: "Sofort scharf, sobald alle {n} Personen sicher weg sind. Die Letzte muss innerhalb von {m} Minuten nach ihrem ersten „weg“ bestätigt sein, sonst verfällt das Fenster. Was „sicher weg“ je Person heißt, steht neben dem Namen.",
+      autoAway: "Sofort scharf, sobald alle {n} Personen sicher weg sind. Wer einen Beleg braucht ({names}), muss innerhalb von {m} Minuten nach dem ersten „weg“ bestätigt sein, sonst verfällt das Fenster. Was „sicher weg“ je Person heißt, steht neben dem Namen.",
+      autoAwayHa: "Sofort scharf, sobald alle {n} Personen weg sind – jeweils, sobald ihr Wert die Mindestdauer lang „weg“ zeigt (Home Assistant entscheidet). Ein Bestätigungsfenster gibt es dabei nicht.",
       autoEntity: "Sofort scharf, wenn „{e}“ mindestens {min} s lang „{s}“ zeigt – die Personen zählen dafür nicht.",
       closeOff: "Aus: Nach dem Scharfschalten läuft immer die volle Ausgangsverzögerung.",
       closeOn: "Tür auf, raus, Tür zu – {s} s später ist die Anlage scharf, statt nach {exit} s Ausgangsverzögerung.",
@@ -207,7 +209,7 @@ const PT = {
       auto_weekdays: "An diesen Tagen gelten die Uhrzeiten. Keiner angehakt = täglich. Liegt „Unscharf um“ vor „Scharf um“ (über Nacht), gehört der Morgen zur Nacht davor.",
       auto_schedule: "Für je Wochentag andere Zeiten: ein Zeitplan-Helfer von Home Assistant. Beginn eines Zeitblocks = scharf, Ende = unscharf. Die Wochentage oben gelten dafür nicht.",
       auto_away_persons: "Sind alle gewählten Personen sicher weg (mit Beleg, siehe System → Anwesenheit), schaltet Hauswacht sofort scharf (im Bestätigungsfenster). Unbekannt oder nicht verfügbar zählt nie als weg.",
-      auto_away_delay: "Bestätigungsfenster (ab 0.67): Das erste „weg“ der letzten Person öffnet es. Ist sie in dieser Zeit sicher weg, wird sofort scharf geschaltet. Kommt die Bestätigung später, verfällt das Fenster – dann wird nicht scharf, und es kommt eine Systemmeldung. Was „sicher weg“ heißt, legt je Person System → Anwesenheit fest (steht neben dem Namen): Bei „Home Assistant entscheidet“ ist die Person bestätigt, sobald ihr Wert die Mindestdauer lang „weg“ zeigt – das Fenster muss also länger sein. Bei „Hauswacht bestätigt“: so lang wie das langsamste Signal beim Weggehen plus Puffer.",
+      auto_away_delay: "Bestätigungsfenster (ab 0.67): Das erste „weg“ der letzten Person öffnet es. Ist sie in dieser Zeit sicher weg, wird sofort scharf geschaltet. Kommt die Bestätigung später, verfällt das Fenster – dann wird nicht scharf, und es kommt eine Systemmeldung. Das Fenster gilt nur für Personen, die einen Beleg brauchen („Hauswacht bestätigt“, „eines reicht“) – Personen mit „Home Assistant entscheidet“ zählen, sobald ihre Mindestdauer um ist, und öffnen oder begrenzen das Fenster nicht (ab 0.67.0b4). Wählen: so lang, wie Hauswacht beim Weggehen bis zum Beleg braucht (Check-up und Messungen zeigen das) plus Puffer.",
       profile_enabled: "Aus: Das Profil lässt sich nicht scharf schalten, verschwindet aus der Auswahl und von den Knöpfen am Bedienfeld, seine Automatik läuft nicht, der Check-up prüft es nicht. Die Einstellungen bleiben. Ausschalten geht nur, wenn es unscharf ist; mindestens ein Profil bleibt an.",
       auto_enabled: "Aus: Nichts schaltet dieses Profil von selbst – keine Uhrzeit, kein Zeitplan, kein „Scharf, wenn alle weg“, kein „Bei Rückkehr“, kein „Scharf beim Schließen der Tür“. Von Hand geht alles wie immer. Gut z. B. für den Urlaub; auch als Schalter-Entität.",
       close_enabled: "An: Nach dem Scharfschalten genügt es, durch eine Ausgangstür zu gehen und sie zu schließen – dann ist die Anlage scharf, ohne die volle Ausgangsverzögerung abzuwarten. Die Ausgangstüren dürfen beim Scharfschalten offen sein.",
@@ -388,7 +390,8 @@ const PT = {
     wayHint: "This is how Hauswacht decides whether this person is away. Set it under System → Presence (button below).",
     presenceLink: "How is it decided whether someone is away? Open System → Presence",
     presenceUnsaved: "The profile has unsaved changes. Switch to System → Presence anyway? The changes will be lost.",
-    waySlow: "{name}: “Home Assistant decides” only counts after {s} s “away” – the confirmation window ({m} min) is not longer. So it never arms automatically: lengthen the window or shorten the minimum duration under System → Presence.",
+    windowNone: "No confirmation window needed: Home Assistant decides for all ticked persons – the minimum duration is the confirmation.",
+    windowFor: "Only applies to persons who need proof: {names}. Persons with “Home Assistant decides” count as soon as their minimum duration is over.",
     noFixHint: "Hauswacht finds no location with coordinates for this person (e.g. Companion app with location). Without a location outside, the person never counts as away: “arm when all away” then waits forever, “On return” never triggers. Fix: set the location in the Companion app to “Always” or add a GPS tracker as a signal under System → Presence.",
     returnModes: { off: "Nothing", auto_only: "Disarm, only if armed automatically", door: "Disarm with door proof", always: "Disarm, also after arming by hand", passage: "Let in (passage)" },
     returnHow: {
@@ -414,7 +417,8 @@ const PT = {
       daily: "daily",
       autoArm: "Arm at {t} ({days}).",
       autoDisarm: "Disarm at {t} ({days}).",
-      autoAway: "Armed at once as soon as all {n} persons are surely away. The last one must be confirmed within {m} minutes of their first “away”, otherwise the window expires. What “surely away” means per person is shown next to the name.",
+      autoAway: "Armed at once as soon as all {n} persons are surely away. Whoever needs proof ({names}) must be confirmed within {m} minutes of the first “away”, otherwise the window expires. What “surely away” means per person is shown next to the name.",
+      autoAwayHa: "Armed at once as soon as all {n} persons are away – each as soon as their value has shown “away” for the minimum duration (Home Assistant decides). There is no confirmation window then.",
       autoEntity: "Armed at once when “{e}” shows “{s}” for at least {min} s – the persons do not count for that.",
       closeOff: "Off: after arming, the full exit delay always runs.",
       closeOn: "Door open, out, door closed – {s} s later the system is armed instead of after the {exit} s exit delay.",
@@ -454,7 +458,7 @@ const PT = {
       auto_weekdays: "The times apply on these days. None ticked = daily. If “Disarm at” is before “Arm at” (overnight), the morning belongs to the night before.",
       auto_schedule: "For different times per weekday: a schedule helper of Home Assistant. Start of a time block = armed, end = disarmed. The weekdays above do not apply to it.",
       auto_away_persons: "When all chosen persons are reliably away (with proof, see System → Presence), Hauswacht arms at once (within the confirmation window). Unknown or unavailable never counts as away.",
-      auto_away_delay: "Confirmation window (from 0.67): the last person's first “away” opens it. If they are surely away within this time, the profile arms at once. If the confirmation comes later, the window expires – then nothing arms, and you get a system message. What “surely away” means is set per person under System → Presence (shown next to the name): with “Home Assistant decides” the person is confirmed as soon as their value has shown “away” for the minimum duration – so the window must be longer. With “Hauswacht confirms”: as long as the slowest signal when leaving plus a buffer.",
+      auto_away_delay: "Confirmation window (from 0.67): the last person's first “away” opens it. If they are surely away within this time, the profile arms at once. If the confirmation comes later, the window expires – then nothing arms, and you get a system message. The window only applies to persons who need proof (“Hauswacht confirms”, “one is enough”) – persons with “Home Assistant decides” count as soon as their minimum duration is over and neither open nor limit the window (from 0.67.0b4). Choose: as long as Hauswacht needs until the proof when leaving (shown by the check-up and measurements) plus a buffer.",
       profile_enabled: "Off: the profile cannot be armed, disappears from the selection and from the keypad buttons, its automation does not run, the check-up does not check it. The settings are kept. Switching off only works while it is disarmed; at least one profile stays on.",
       auto_enabled: "Off: nothing switches this profile by itself – no time, no schedule, no “arm when everyone is away”, no “On return”, no “arm when the door closes”. By hand everything works as usual. Good e.g. for holidays; also as a switch entity.",
       close_enabled: "On: after arming it is enough to go through an exit door and close it – then the system is armed without waiting for the full exit delay. The exit doors may be open when arming.",
@@ -775,7 +779,10 @@ class HauswachtProfileEditor extends HTMLElement {
         if (a.auto_disarm_time) parts.push(fill(h.autoDisarm, { t: a.auto_disarm_time, days }));
       }
       if (a.auto_away_entity) parts.push(fill(h.autoEntity, { e: this._name(a.auto_away_entity), s: a.auto_away_entity_state || "on", min: a.auto_away_entity_min ?? 60 }));
-      else if (a.auto_away_persons.length) parts.push(fill(h.autoAway, { n: a.auto_away_persons.length, m: a.auto_away_delay }));
+      else if (a.auto_away_persons.length) {
+        const proof = this._proofPersons(this.settings.profile_edit.choices, a);
+        parts.push(fill(proof.length ? h.autoAway : h.autoAwayHa, { n: a.auto_away_persons.length, m: a.auto_away_delay, names: proof.map((x) => x.name).join(", ") }));
+      }
       return parts.length ? parts.join(" ") : h.autoOff;
     }
     if (id === "close") {
@@ -873,9 +880,8 @@ class HauswachtProfileEditor extends HTMLElement {
       <label>${pe(this._t("weekdays"))}${inf("auto_weekdays")}</label><div class="days">${c.weekdays.map((w) => `<div class="chk"><input type="checkbox" data-am="auto_weekdays" value="${w}" ${a.auto_weekdays.includes(w) ? "checked" : ""}><span>${pe(t("days", w))}</span></div>`).join("")}</div>
       <label>${pe(this._t("persons"))}${inf("auto_away_persons")}</label>${c.persons.map((x) => `<div class="chk"><input type="checkbox" data-am="auto_away_persons" value="${pe(x.id)}" ${a.auto_away_persons.includes(x.id) ? "checked" : ""}><span>${pe(x.name)}</span>${this._way(x)}${this._noFix(x)}</div>`).join("") || `<div class="muted">${pe(this._t("none"))}</div>`}
       ${c.persons.length && !a.auto_away_entity ? `<div class="tool" style="margin-top:6px"><button class="b" data-act="presence">${pe(this._t("presenceLink"))}</button></div>` : ""}
-      ${this._slowPersons(c, a).map((x) => `<div class="warn">${pe(this._t("waySlow").replaceAll("{name}", x.name).replace("{s}", x.min).replace("{m}", a.auto_away_delay))}</div>`).join("")}
       ${a.auto_away_entity ? `<div class="warn">${pe(this._t("awayEntityPersons"))}</div>` : ""}
-      <label>${pe(this._t("awayDelay"))}${inf("auto_away_delay")}</label><input class="small" type="number" min="1" max="${lim.away_delay}" data-a="auto_away_delay" data-num="1" value="${pe(a.auto_away_delay)}">
+      ${this._windowField(c, a, lim, inf)}
       ${this._how("auto")}
       ${this._more("auto", `<label>${pe(this._t("awayEntity"))}</label>${this._awayEntityPick(c, a)}
       ${a.auto_away_entity ? `<label>${pe(this._t("awayEntityState"))}</label><select data-a="auto_away_entity_state">${Object.entries(this._t("awayEntityStates")).map(([v, l]) => `<option value="${v}" ${v === (a.auto_away_entity_state || "on") ? "selected" : ""}>${pe(l)}</option>`).join("")}</select><div class="warn">${pe(this._t("awayEntityWarn"))}</div>
@@ -940,11 +946,22 @@ ${this._returnSection(c, lim, t)}
     return `<span class="way" title="${pe(this._t("wayHint"))}">${pe(text)}</span>`;
   }
 
-  // „Home Assistant entscheidet“ mit einer Mindestdauer, die nicht ins Bestätigungsfenster passt
-  _slowPersons(c, a) {
+  // Wer bei „alle weg“ einen Beleg braucht – nur für sie gilt das Bestätigungsfenster (ADR 0022)
+  _proofPersons(c, a) {
     if (a.auto_away_entity) return [];
-    const window = (Number(a.auto_away_delay) || 0) * 60;
-    return c.persons.filter((x) => a.auto_away_persons.includes(x.id) && x.way === "ha" && Number(x.min) >= window);
+    return c.persons.filter((x) => a.auto_away_persons.includes(x.id) && x.way !== "ha");
+  }
+
+  // Bestätigungsfenster nur, wenn jemand einen Beleg braucht; sonst bleibt der Wert gespeichert
+  _windowField(c, a, lim, inf) {
+    const field = `<input class="small" type="number" min="1" max="${lim.away_delay}" data-a="auto_away_delay" data-num="1" value="${pe(a.auto_away_delay)}">`;
+    if (!a.auto_away_persons.length && !a.auto_away_entity) return `<label>${pe(this._t("awayDelay"))}${inf("auto_away_delay")}</label>${field}`;
+    const proof = this._proofPersons(c, a);
+    if (!proof.length) {
+      return `<input type="hidden" data-a="auto_away_delay" data-num="1" value="${pe(a.auto_away_delay)}"><div class="muted" style="margin-top:8px">${pe(this._t("windowNone"))}</div>`;
+    }
+    const names = proof.map((x) => x.name).join(", ");
+    return `<label>${pe(this._t("awayDelay"))}${inf("auto_away_delay")}</label>${field}<div class="muted">${pe(this._t("windowFor").replace("{names}", names))}</div>`;
   }
 
   _noFix(person) {
@@ -1161,6 +1178,8 @@ ${this._returnSection(c, lim, t)}
     });
     this.shadowRoot.querySelectorAll('[data-k="enabled"], [data-k="auto_enabled"]').forEach((el) => el.addEventListener("change", redraw));
     this.shadowRoot.querySelector("[data-awayent]")?.addEventListener("change", redraw);
+    // Personen bei „alle weg“: ob ein Bestätigungsfenster nötig ist, hängt davon ab (ADR 0022)
+    this.shadowRoot.querySelectorAll('[data-am="auto_away_persons"]').forEach((el) => el.addEventListener("change", redraw));
     this._wirePicker();
     this.shadowRoot.querySelector('[data-act="away-entity-clear"]')?.addEventListener("click", () => {
       this._collect();

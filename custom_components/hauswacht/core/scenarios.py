@@ -107,6 +107,8 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "s_arming": "Ausgangsverzögerung läuft ({s} s).",
         "s_door_open": "Die Tür {door} geht auf.",
         "s_leaves": "{person} geht aus dem Haus.",
+        "s_leave_measured": "Gemessen: Bei {person} dauert das Weggehen bis zu {m} min, bis alle "
+        "Signale „weg“ sagen – so spät kommt hier auch die Ortung draußen.",
         "s_arrives": "{person} kommt heim.",
         "s_window_open": "Das Fenster {window} geht auf.",
         "s_pending": "Eingangsverzögerung läuft ({s} s).",
@@ -189,6 +191,8 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "s_arming": "Exit delay running ({s} s).",
         "s_door_open": "The door {door} opens.",
         "s_leaves": "{person} leaves the house.",
+        "s_leave_measured": "Measured: for {person} leaving takes up to {m} min until all signals "
+        "say “away” – the location outside comes that late here too.",
         "s_arrives": "{person} comes home.",
         "s_window_open": "The window {window} opens.",
         "s_pending": "Entry delay running ({s} s).",
@@ -291,9 +295,14 @@ class Sim:
         self.profiles = build_profiles(self.options)
         self.engine = AutomationEngine()
         pids = profile_ids(self.options)
+        configs = {pid: parse_automation(self.options, pid) for pid in pids}
+        # Ohne Beleg kein Bestätigungsfenster (ADR 0022): „Home Assistant entscheidet“, eigener
+        # Auslöser für „alle weg“
+        direct = set(triggered(self.options)) | {
+            c.away_entity for c in configs.values() if c.away_entity
+        }
         self.engine.configure(
-            {pid: parse_automation(self.options, pid) for pid in pids},
-            {pid: parse_return(self.options, pid) for pid in pids},
+            configs, {pid: parse_return(self.options, pid) for pid in pids}, direct
         )
         self.tracker = AwayTracker(parse_proof_settings(self.options))
         # „eines reicht“ (ADR 0021): das Handy steht hier für die Weggehen-Signale der Person
@@ -600,14 +609,23 @@ def _burglary_window(
 
 
 def _leave(sim: Sim, persons: list[str], door: str | None) -> None:
-    """Personen gehen nacheinander durch die Tür; danach meldet das Handy „weg“."""
+    """Personen gehen nacheinander durch die Tür; danach meldet das Handy „weg“.
+
+    Die Ortung draußen (Beleg) kommt nach 5 Minuten – oder so spät, wie das Weggehen dieser
+    Person gemessen dauert (Heimkehr-Beobachtung, ADR 0022).
+    """
     for person in persons:
         sim.note("s_leaves", person=sim.name(person))
         if door is not None:
             sim.door(door)
         sim.wait(LEAVE_SIGNAL_AFTER)
         sim.phone(person, False)
-        sim.wait(5 * 60)
+        measured = sim.facts.leave_needed.get(person)
+        if measured is not None and person not in sim.triggered:
+            sim.note("s_leave_measured", person=sim.name(person), m=measured)
+            sim.wait(max(30, measured * 60 - LEAVE_SIGNAL_AFTER))
+        else:
+            sim.wait(5 * 60)
         sim.fix(person, outside=True)
 
 

@@ -143,6 +143,7 @@ class AutomationEngine:
     def __init__(self) -> None:
         self.configs: dict[str, AutoConfig] = {}
         self.returns: dict[str, ReturnConfig] = {}
+        self.direct: set[str] = set()  # ohne Beleg: kein Bestätigungsfenster (ADR 0022)
         self.auto_armed_by: str | None = None
         self.home: dict[str, bool | None] = {}  # Person -> zuletzt bekannte Anwesenheit
         self.away_since: dict[str, float] = {}  # Person -> seit wann sicher weg
@@ -159,10 +160,16 @@ class AutomationEngine:
     # --- Einrichten ------------------------------------------------------------
 
     def configure(
-        self, configs: Mapping[str, AutoConfig], returns: Mapping[str, ReturnConfig]
+        self,
+        configs: Mapping[str, AutoConfig],
+        returns: Mapping[str, ReturnConfig],
+        direct: Iterable[str] = (),
     ) -> None:
+        """``direct``: wer ohne Beleg entscheidet („Home Assistant entscheidet“, eigener Auslöser
+        für „alle weg“) – die Mindestdauer ist dort die Bestätigung, ein Fenster gibt es nicht."""
         self.configs = dict(configs)
         self.returns = dict(returns)
+        self.direct = set(direct)
 
     @property
     def persons(self) -> set[str]:
@@ -245,18 +252,28 @@ class AutomationEngine:
             return actions
         window = cfg.away_delay * 60
         values = [current.get(p) for p in cfg.away_sources]
+        proof = self._needs_proof(cfg)
         if all_away_values(values):
-            # Bestätigungsfenster (ADR 0022): das erste „weg“ der letzten Person öffnet es;
-            # ist sie im Fenster bestätigt weg, sofort scharf – sonst ist es verfallen.
+            # Bestätigungsfenster (ADR 0022): das erste „weg“ der letzten Person, die einen Beleg
+            # braucht, öffnet es; ist sie im Fenster bestätigt weg, sofort scharf – sonst ist es
+            # verfallen. „Home Assistant entscheidet“ hat kein Fenster (Mindestdauer bestätigt).
             # Nur solange unscharf, und nur einmal, bis wieder jemand zuhause ist.
             if self.away_due.pop(pid, None) is not None:
                 actions.append(CancelTimer(pid))
             if alarm.state is not AlarmState.DISARMED or pid in self.away_done:
                 return actions
             self.away_done.add(pid)
-            start = max(self._left_at(p, first, now) for p in cfg.away_sources)
-            if now - start <= window:
-                actions.append(Note("AutoArmConfirmed", pid, {"seconds": round(now - start)}))
+            if not proof:
+                actions.append(Arm(pid, REASON_AWAY))
+                return actions
+            # Gemessen bis zur Bestätigung der Letzten mit Beleg – wer danach noch per Mindestdauer
+            # („Home Assistant entscheidet“) kam, verlängert nichts
+            start = max(self._left_at(p, first, now) for p in proof)
+            confirmed = max(self.away_since.get(p, now) for p in proof)
+            if confirmed - start <= window:
+                actions.append(
+                    Note("AutoArmConfirmed", pid, {"seconds": round(max(0, confirmed - start))})
+                )
                 actions.append(Arm(pid, REASON_AWAY))
             else:
                 actions.append(Note("AutoArmExpired", pid, {"minutes": cfg.away_delay}))
@@ -282,8 +299,15 @@ class AutomationEngine:
             return actions
         if self.away_due.pop(pid, None) is not None:
             actions.append(CancelTimer(pid))
-            actions.append(Note("AutoArmCancelled", pid))
+            if not all(current.get(p) is False for p in proof):
+                # Abgebrochen – nicht, wenn alle mit Beleg bestätigt sind und nur noch die
+                # Mindestdauer von „Home Assistant entscheidet“ läuft
+                actions.append(Note("AutoArmCancelled", pid))
         return actions
+
+    def _needs_proof(self, cfg: AutoConfig) -> list[str]:
+        """Wer bei „alle weg“ einen Beleg braucht – nur für sie gilt das Bestätigungsfenster."""
+        return [p for p in cfg.away_sources if p not in self.direct]
 
     def _left_at(self, person: str, first: Mapping[str, float | None], now: float) -> float:
         """Erstes „weg“ der Person (Beginn des Fensters); ohne Angabe seit wann sicher weg."""
@@ -308,10 +332,15 @@ class AutomationEngine:
         pending = [p for p in cfg.away_sources if current.get(p) is not False]
         if not pending or any(current.get(p) is True for p in pending):
             return None  # noch jemand zuhause: kein Fenster
-        starts = [first.get(p) for p in pending]
+        proof = self._needs_proof(cfg)
+        waiting = [p for p in pending if p in proof]
+        if not waiting:
+            return None  # nur noch „Home Assistant entscheidet“ offen: Mindestdauer, kein Fenster
+        starts = [first.get(p) for p in waiting]
         if any(t is None for t in starts):
             return None
-        return max(t for t in starts if t is not None) + window
+        done = [self._left_at(p, first, float("-inf")) for p in proof if p not in waiting]
+        return max([t for t in starts if t is not None] + done) + window
 
     def away_elapsed(self, profile_id: str, values: Iterable[bool | None]) -> list[Action]:
         """Bestätigungsfenster abgelaufen, ohne dass alle bestätigt weg sind: verfallen."""

@@ -116,11 +116,12 @@ Assistant entscheidet“) – siehe [Drei Wege je Person](#drei-wege-je-person).
 *Ab 0.67* ([ADR 0022](entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)). Das Fenster ersetzt
 die bisherige Wartezeit:
 
-1. Das **erste „weg“-Signal der letzten Person**, die im Profil steht, öffnet das Fenster
-   (z. B. ihr WLAN ist weg).
-2. Gilt diese Person **innerhalb des Fensters** als sicher weg – mit Beleg, nach der Tür oder
-   nach der Mindestdauer, je nach [Weg](#drei-wege-je-person) –, wird **sofort** scharf
-   geschaltet.
+1. Das **erste „weg“-Signal der letzten Person, die einen Beleg braucht**, öffnet das Fenster
+   (z. B. ihr WLAN ist weg). Einen Beleg brauchen Personen mit „Hauswacht bestätigt“ und „eines
+   reicht (nach Tür)“.
+2. Gilt diese Person **innerhalb des Fensters** als sicher weg – mit Beleg oder nach der Tür, je
+   nach [Weg](#drei-wege-je-person) –, wird **sofort** scharf geschaltet, sobald auch alle
+   anderen weg sind.
 3. Gilt sie erst danach als weg, ist das Fenster **verfallen**: Es wird nicht scharf geschaltet,
    und es kommt eine Systemmeldung („nicht automatisch scharf“). Kommt sie zurück und geht erneut,
    beginnt alles von vorn.
@@ -128,15 +129,28 @@ die bisherige Wartezeit:
 Solange die letzte Person noch als zuhause gilt (ein Signal sagt noch „zuhause“), läuft kein
 Fenster ab – es beginnt aber beim ersten „weg“-Signal.
 
+**Kein Fenster bei „Home Assistant entscheidet“** (*ab 0.67.0b4*): Dort gibt es keinen zweiten
+Schritt – der Wert sagt „weg“, die Mindestdauer läuft ab, fertig; die Mindestdauer **ist** die
+Bestätigung. Solche Personen öffnen das Fenster nicht und begrenzen es nicht, sie zählen einfach,
+sobald ihre Mindestdauer um ist. Entscheidet Home Assistant für **alle** angehakten Personen,
+blendet das Profil das Feld aus („Kein Bestätigungsfenster nötig“). Bei gemischten Personen
+steht unter dem Feld, für wen es gilt.
+
+*Beispiel gemischt:* Anna („Hauswacht bestätigt“) geht um 8:00, ihr WLAN ist weg (Fenster bis
+8:15), um 8:06 ortet sie die App draußen – bestätigt. Ben („Home Assistant entscheidet“, 60 s)
+geht erst um 9:30; um 9:31 ist er weg → **sofort scharf**, obwohl Annas Fenster längst vorbei
+ist: Sie war ja rechtzeitig bestätigt.
+
 *Beispiel:* Ben geht als Letzter. Um 8:00 verliert sein Handy das WLAN (Fenster bis 8:15). Um 8:04
 ortet ihn die App 300 m entfernt – Beleg, **sofort scharf**. Schläft das Handy dagegen auf dem
 Sofa ein, kommt kein Beleg; um 8:15 verfällt das Fenster, nichts passiert.
 
 *Wie lang?* So lang, wie das langsamste Signal der Person beim Weggehen braucht, plus etwas
 Puffer. Die [Messung „Weggehen“](#gemessen-empfehlung-und-was-wäre-wenn) zeigt, wie lang das bei
-euch ist; die [Szenario-Vorschau](assistent.md) meldet „Bestätigungsfenster zu kurz“, wenn es
-nicht reicht. Bei „Home Assistant entscheidet“ genügt ein Fenster, das länger als die
-Mindestdauer ist.
+euch ist. *Ab 0.67.0b4* warnt der [Check-up](assistent.md#check-up-im-reiter-assistent-seit-0640b3),
+wenn das Fenster kürzer ist als das gemessene Weggehen einer Person mit Beleg (mit Knopf „Fenster
+auf … min setzen“), und die [Szenario-Vorschau](assistent.md#was-passiert-wenn--seit-0640b4) „Alle gehen weg“ rechnet mit
+dieser gemessenen Zeit – ist das Fenster zu kurz, zeigt sie ❌.
 
 **Wo stellt man ein, wie über eine Person entschieden wird?** Nicht im Profil, sondern einmal je
 Person unter **System → Anwesenheit** – das gilt dann für alle Profile und für „Bei Rückkehr“.
@@ -148,13 +162,12 @@ Damit du im Profil siehst, was gilt (*ab 0.67*):
 - Der Knopf **„Wie wird entschieden, ob jemand weg ist? System → Anwesenheit öffnen“** darunter
   springt direkt dorthin. Hast du im Profil schon etwas geändert, fragt Hauswacht vorher, ob die
   ungespeicherten Änderungen verworfen werden dürfen – also besser erst speichern.
-- Ist bei einer Person mit „Home Assistant entscheidet“ die **Mindestdauer nicht kürzer als das
-  Bestätigungsfenster**, steht eine Warnung da (der Block zeigt ⚠): So würde nie automatisch
-  scharf geschaltet. Abhilfe: Fenster verlängern oder die Mindestdauer kürzen.
 
 > **Update von 0.66:** Die bisherige Wartezeit wird mit demselben Wert zum Bestätigungsfenster.
 > Es wird jetzt **sofort nach der Bestätigung** scharf, nicht erst nach Ablauf – also meist
-> früher als bisher.
+> früher als bisher. **Achtung bei kleinen Werten:** Früher hieß „2 Minuten“ „2 Minuten nach der
+> Bestätigung“, jetzt „die Bestätigung muss innerhalb von 2 Minuten kommen“. Bei „Hauswacht
+> bestätigt“ reicht das oft nicht – der Check-up zeigt es an.
 
 Statt automatisch scharf zu schalten, kann Hauswacht auch nur erinnern: siehe
 [Erinnerung „Alle weg“](benachrichtigungen.md#erinnerung-alle-weg-anlage-unscharf).

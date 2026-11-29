@@ -150,7 +150,20 @@ def build_facts(
         names=names,
         conflicts=_conflict_summary(main, options),
         conflict_minutes=conflict_minutes(options),
+        leave_needed=_leave_needed(main),
     )
+
+
+def _leave_needed(main: Any) -> dict[str, int]:
+    """Gemessen: Minuten, bis beim Weggehen alle Signale „weg“ sagen (ab genug Messungen)."""
+    observer = getattr(main, "homecoming", None)
+    if observer is None or not observer.enabled:
+        return {}
+    return {
+        person: int(v["needed_minutes"])
+        for person, v in observer.departure_advice().items()
+        if v.get("status") != "few" and v.get("needed_minutes") is not None
+    }
 
 
 def _conflict_summary(main: Any, options: Mapping[str, Any]) -> dict[str, Any]:

@@ -113,11 +113,12 @@ decides") protects against that – see [three ways per person](#three-ways-per-
 *From 0.67* ([ADR 0022](../entwicklung/adr/0022-anwesenheit-ueberarbeitet.md), German). The
 window replaces the former waiting time:
 
-1. The **first "away" signal of the last person** listed in the profile opens the window (e.g.
-   their Wi-Fi is gone).
-2. If this person counts as surely away **within the window** – with proof, after the door or
-   after the minimum duration, depending on the [way](#three-ways-per-person) –, the profile is
-   armed **at once**.
+1. The **first "away" signal of the last person who needs proof** opens the window (e.g. their
+   Wi-Fi is gone). Persons with "Hauswacht confirms" and "one is enough (after a door)" need
+   proof.
+2. If this person counts as surely away **within the window** – with proof or after the door,
+   depending on the [way](#three-ways-per-person) –, the profile is armed **at once** as soon as
+   everyone else is away too.
 3. If they only count as away afterwards, the window has **expired**: nothing is armed, and you
    get a system message ("not armed automatically"). If they come back and leave again,
    everything starts over.
@@ -125,14 +126,28 @@ window replaces the former waiting time:
 While the last person still counts as home (a signal still says "home"), no window runs – but it
 starts with the first "away" signal.
 
+**No window with "Home Assistant decides"** (*from 0.67.0b4*): there is no second step – the
+value says "away", the minimum duration runs out, done; the minimum duration **is** the
+confirmation. Such persons neither open nor limit the window, they simply count as soon as their
+minimum duration is over. If Home Assistant decides for **all** ticked persons, the profile hides
+the field ("No confirmation window needed"). With mixed persons, it says below the field whom it
+applies to.
+
+*Mixed example:* Anna ("Hauswacht confirms") leaves at 8:00, her Wi-Fi is gone (window until
+8:15), at 8:06 the app locates her outside – confirmed. Ben ("Home Assistant decides", 60 s) only
+leaves at 9:30; at 9:31 he is away → **armed at once**, although Anna's window is long over: she
+was confirmed in time.
+
 *Example:* Ben leaves last. At 8:00 his phone loses the Wi-Fi (window until 8:15). At 8:04 the app
 locates him 300 m away – proof, **armed at once**. If instead the phone falls asleep on the sofa,
 no proof comes; at 8:15 the window expires and nothing happens.
 
 *How long?* As long as the person's slowest signal needs when leaving, plus some buffer. The
-[measurement "leaving"](#measured-recommendation-and-what-if) shows how long that is for you; the
-[scenario preview](setup-wizard.md) reports "confirmation window too short" if it is not enough.
-With "Home Assistant decides" a window longer than the minimum duration is enough.
+[measurement "leaving"](#measured-recommendation-and-what-if) shows how long that is for you.
+*From 0.67.0b4* the [check-up](setup-wizard.md#check-up-in-the-assistant-tab-since-0640b3) warns if the window is shorter than the measured
+leaving of a person with proof (with the button "set the confirmation window to … min"), and the
+[scenario preview](setup-wizard.md#what-happens-if--since-0640b4) "everyone leaves" uses this measured time – if the window is
+too short, it shows ❌.
 
 **Where do you set how a person is decided?** Not in the profile, but once per person under
 **System → Presence** – it then applies to all profiles and to "On return". So that you see in the
@@ -144,13 +159,12 @@ profile what applies (*from 0.67*):
 - The button **"How is it decided whether someone is away? Open System → Presence"** below jumps
   straight there. If you have already changed something in the profile, Hauswacht first asks
   whether the unsaved changes may be discarded – so better save first.
-- If a person with "Home Assistant decides" has a **minimum duration not shorter than the
-  confirmation window**, a warning is shown (the block shows ⚠): it would then never arm
-  automatically. Remedy: lengthen the window or shorten the minimum duration.
 
 > **Update from 0.66:** the former waiting time becomes the confirmation window with the same
 > value. The profile now arms **at once after the confirmation**, not only after it ran out – so
-> usually earlier than before.
+> usually earlier than before. **Careful with small values:** "2 minutes" used to mean "2 minutes
+> after the confirmation", now it means "the confirmation must come within 2 minutes". With
+> "Hauswacht confirms" that is often not enough – the check-up shows it.
 
 Instead of arming automatically, Hauswacht can also just remind you: see
 [Reminder "everyone away"](notifications.md#reminder-everyone-away-system-disarmed).

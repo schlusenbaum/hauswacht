@@ -175,7 +175,11 @@ class AutomationRunner:
             for pid in profile_ids(options)
             if auto_enabled(options, pid) and (back := parse_return(options, pid)).active
         }
-        self.engine.configure(configs, returns)
+        # Ohne Beleg (Mindestdauer statt Bestätigungsfenster): „Home Assistant entscheidet“ und
+        # der eigene Auslöser für „alle weg“ (ADR 0022)
+        direct = {p for p, rule in self.proof.rules.items() if rule.mode == MODE_HA}
+        direct |= {cfg.away_entity for cfg in configs.values() if cfg.away_entity}
+        self.engine.configure(configs, returns, direct)
         raw = options.get(OPT_HOMECOMING_SIGNALS, {})
         self.signals = {
             str(person): tuple(e for e in entities if isinstance(e, str))

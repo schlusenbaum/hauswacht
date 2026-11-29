@@ -22,14 +22,14 @@ diese Regel keine Irrtümer (dagegen schützt der Beleg).
 from __future__ import annotations
 
 import statistics
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations
 from typing import Any
 
 from .departure import DEPARTURE_EARLY, DEPARTURE_WINDOW, DepartureVerdict
 from .homecoming import EARLIEST, DoorIndex, DoorOpening
-from .presence_rules import MODE_ALL, MODE_ONE, PersonRules
+from .presence_rules import MODE_ALL, MODE_HA, MODE_ONE, PersonRules
 
 EVAL_DAYS = 14  # so weit zurück wird nachgerechnet
 MIN_TRIPS = 5  # so viele Weggänge braucht eine Empfehlung
@@ -351,12 +351,14 @@ def house(
     persons: Sequence[str],
     window_minutes: int,
     now: float,
+    direct: Collection[str] = (),
 ) -> dict[str, Any]:
     """Wie oft wäre ein Profil mit „Scharf, wenn alle weg“ scharf geworden?
 
     ``away``: je Person die „weg“-Zeiten aus :func:`simulate`; zählen nur, wenn sie im
     Bestätigungsfenster bestätigt waren. Das Haus ist leer, wo sich die Zeiten **aller**
-    Personen überschneiden; seit 0.67 wird es dann **sofort** scharf (ADR 0022).
+    Personen überschneiden; seit 0.67 wird es dann **sofort** scharf (ADR 0022). ``direct``:
+    Personen mit „Home Assistant entscheidet“ – für sie gilt kein Fenster.
 
     - ``armed``: so oft scharf
     - ``wrong``: davon war mindestens eine Person vermutlich gar nicht weg
@@ -369,7 +371,8 @@ def house(
         mine = _union(
             (s, e if e is not None else now, w, d)
             for s, e, w, d, spread in away.get(person, ())
-            if spread <= window  # erst nach dem Fenster bestätigt: hätte nicht scharf geschaltet
+            # erst nach dem Fenster bestätigt: hätte nicht scharf geschaltet (nur mit Beleg)
+            if person in direct or spread <= window
         )
         empty = mine if empty is None else _intersect(empty, mine)
     armed = [x for x in (empty or []) if x[1] > x[0]]
@@ -435,6 +438,7 @@ def whatif(data: WhatIfInput) -> dict[str, Any]:
         }
         _o, current_away[person] = simulate(rule, own, hist)
         _p, advised_away[person] = simulate(recommend(rule, own, hist), own, hist)
+    direct = {p for p, r in data.rules.items() if r.mode == MODE_HA}
     for pid, (members, delay) in data.profiles.items():
         if not members or any(p not in data.persons for p in members):
             result["profiles"][pid] = {"observed": False}
@@ -442,7 +446,7 @@ def whatif(data: WhatIfInput) -> dict[str, Any]:
         result["profiles"][pid] = {
             "observed": True,
             "delay": delay,
-            "current": house(current_away, members, delay, data.now),
-            "advised": house(advised_away, members, delay, data.now),
+            "current": house(current_away, members, delay, data.now, direct),
+            "advised": house(advised_away, members, delay, data.now, direct),
         }
     return result

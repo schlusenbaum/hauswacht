@@ -32,11 +32,15 @@ PENDING = AlarmView("away", AlarmState.PENDING)
 
 
 def engine(
-    *, away: tuple[str, ...] = (A, B), back: ReturnConfig | None = None, delay: int = 15
+    *,
+    away: tuple[str, ...] = (A, B),
+    back: ReturnConfig | None = None,
+    delay: int = 15,
+    direct: tuple[str, ...] = (),
 ) -> AutomationEngine:
     e = AutomationEngine()
     configs = {"away": AutoConfig(away_persons=away, away_delay=delay)} if away else {}
-    e.configure(configs, {"away": back} if back else {})
+    e.configure(configs, {"away": back} if back else {}, direct)
     e.begin({p: True for p in e.persons}, 0.0)
     return e
 
@@ -86,6 +90,41 @@ def test_confirmed_too_late_notes_expiry() -> None:
     e = engine()
     actions = e.presence({A: False, B: False}, 2000, DISARMED, {A: 0, B: 100})
     assert actions == [Note("AutoArmExpired", "away", {"minutes": 15})]
+
+
+def test_ha_decides_has_no_window() -> None:
+    """„Home Assistant entscheidet“ für alle: kein Fenster, die Mindestdauer bestätigt."""
+    e = engine(delay=2, direct=(A, B))
+    # A ist weg, B wartet noch auf die Mindestdauer: kein Fenster, kein Timer
+    assert e.presence({A: False, B: None}, 10, DISARMED, {A: 0, B: 5}) == []
+    assert e.away_due == {}
+    # B erst lange danach weg (viel später als 2 min): trotzdem sofort scharf
+    assert e.presence({A: False, B: False}, 5000, DISARMED, {A: 0, B: 4900}) == [
+        Arm("away", REASON_AWAY)
+    ]
+
+
+def test_ha_person_neither_opens_nor_limits_the_window() -> None:
+    """Gemischt: das Fenster gilt nur für die Person mit Beleg (B), nicht für A (Home Assistant)."""
+    e = engine(delay=2, direct=(A,))
+    # B: WLAN weg um 0 -> Fenster bis 120; A wartet noch auf seine Mindestdauer
+    actions = e.presence({A: None, B: None}, 10, DISARMED, {A: 5, B: 0})
+    assert actions == [Note("AutoArmScheduled", "away", {"minutes": 2}), StartTimer("away", 110)]
+    # B bestätigt um 100 (im Fenster): Timer weg, aber kein „abgebrochen“
+    assert e.presence({A: None, B: False}, 100, DISARMED, {A: 5, B: 0}) == [CancelTimer("away")]
+    # A erst um 400 nach der Mindestdauer weg: sofort scharf, obwohl das Fenster längst vorbei ist
+    actions = e.presence({A: False, B: False}, 400, DISARMED, {A: 340, B: 0})
+    assert actions == [Note("AutoArmConfirmed", "away", {"seconds": 100}), Arm("away", REASON_AWAY)]
+
+
+def test_ha_person_leaving_last_does_not_open_window() -> None:
+    """A (Home Assistant) geht zuletzt – das Fenster misst nur B ab seinem ersten „weg“."""
+    e = engine(delay=15, direct=(A,))
+    # B: WLAN weg um 0, Beleg um 600 – A „weg“ um 180, nach der Mindestdauer um 240
+    e.presence({A: True, B: None}, 0, DISARMED, {A: None, B: 0})
+    e.presence({A: False, B: None}, 240, DISARMED, {A: 180, B: 0})
+    actions = e.presence({A: False, B: False}, 600, DISARMED, {A: 180, B: 0})
+    assert Arm("away", REASON_AWAY) in actions
 
 
 def test_unknown_never_counts_as_away() -> None:
