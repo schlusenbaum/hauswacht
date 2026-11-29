@@ -20,6 +20,7 @@ Wer gar keine Ortung hat, gilt nie als weg (sichere Seite).
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -457,25 +458,39 @@ FROZEN_AFTER = 24 * 3600  # Sekunden
 _DIGITS = 6  # Koordinaten auf etwa 10 cm vergleichen
 
 
+def location_digest(latitude: float, longitude: float, salt: str = "") -> str:
+    """Kurzer Prüfwert einer gerundeten Position (0.67) – statt der Koordinaten gespeichert.
+
+    Für „eingefroren“ zählt nur „gleich wie vorher oder nicht“. Der Prüfwert ist absichtlich kurz
+    (8 Zeichen): Sehr viele Orte haben denselben Wert, aus der Datei lässt sich kein Standort
+    zurückrechnen.
+    """
+    text = f"{salt}|{round(latitude, _DIGITS):.{_DIGITS}f}|{round(longitude, _DIGITS):.{_DIGITS}f}"
+    return hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
 class FrozenLocations:
-    """Merkt sich je Ortung, seit wann sie exakt dieselben Koordinaten meldet.
+    """Merkt sich je Ortung, seit wann sie exakt dieselbe Position meldet.
 
     Eine echte Ortung schwankt immer ein wenig. Meldet sie über ``FROZEN_AFTER`` hinweg exakt
     dieselbe Position außerhalb von Zuhause, ist der Standort vorgetäuscht oder die App hängt –
     dann zählt sie nicht als Beleg für „weg“ (sichere Seite: niemand gilt fälschlich als weg).
     Bewegt sie sich wieder, zählt sie sofort wieder.
+
+    Gespeichert wird seit 0.67 **keine Position**, nur ein kurzer Prüfwert (``location_digest``).
     """
 
-    def __init__(self) -> None:
-        self.seen: dict[str, tuple[float, float, float]] = {}  # Entität -> (lat, lon, seit)
+    def __init__(self, salt: str = "") -> None:
+        self.salt = salt
+        self.seen: dict[str, tuple[str, float]] = {}  # Entität -> (Prüfwert, seit)
 
     def see(self, entity_id: str, latitude: float, longitude: float, now: float) -> bool:
-        """Koordinaten notieren. ``True``, wenn sich der Stand geändert hat (speichern)."""
-        lat, lon = round(latitude, _DIGITS), round(longitude, _DIGITS)
+        """Position notieren. ``True``, wenn sich der Stand geändert hat (speichern)."""
+        digest = location_digest(latitude, longitude, self.salt)
         known = self.seen.get(entity_id)
-        if known is not None and known[0] == lat and known[1] == lon:
+        if known is not None and known[0] == digest:
             return False
-        self.seen[entity_id] = (lat, lon, now)
+        self.seen[entity_id] = (digest, now)
         return True
 
     def frozen_for(self, entity_id: str, now: float) -> float | None:
@@ -483,20 +498,26 @@ class FrozenLocations:
         known = self.seen.get(entity_id)
         if known is None:
             return None
-        seconds = now - known[2]
+        seconds = now - known[1]
         return seconds if seconds >= FROZEN_AFTER else None
 
-    def dump(self) -> dict[str, list[float]]:
-        return {k: [v[0], v[1], v[2]] for k, v in self.seen.items()}
+    def dump(self) -> dict[str, list[Any]]:
+        return {k: [v[0], v[1]] for k, v in self.seen.items()}
 
-    def load(self, data: Any) -> None:
+    def load(self, data: Any) -> bool:
+        """Gespeicherten Stand laden. ``True``, wenn alte Koordinaten umgewandelt wurden
+        (dann sofort speichern, damit keine Position mehr in der Datei steht)."""
         if not isinstance(data, Mapping):
-            return
+            return False
+        converted = False
         for entity_id, value in data.items():
-            if (
-                isinstance(entity_id, str)
-                and isinstance(value, list | tuple)
-                and len(value) == 3
-                and all(_number(v) is not None for v in value)
-            ):
-                self.seen[entity_id] = (float(value[0]), float(value[1]), float(value[2]))
+            if not isinstance(entity_id, str) or not isinstance(value, list | tuple):
+                continue
+            if len(value) == 2 and isinstance(value[0], str) and _number(value[1]) is not None:
+                self.seen[entity_id] = (value[0], float(value[1]))
+            elif len(value) == 3 and all(_number(v) is not None for v in value):
+                # bis 0.66: [lat, lon, seit] – in einen Prüfwert umwandeln
+                digest = location_digest(float(value[0]), float(value[1]), self.salt)
+                self.seen[entity_id] = (digest, float(value[2]))
+                converted = True
+        return converted

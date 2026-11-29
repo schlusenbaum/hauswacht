@@ -11,6 +11,7 @@ merkt sich Hauswacht (auch über einen Neustart hinweg).
 from __future__ import annotations
 
 import logging
+import secrets
 from typing import Any
 
 from homeassistant.core import HomeAssistant, State
@@ -22,7 +23,7 @@ from .core.away_proof import Fix, FrozenLocations, Home, geofence_fix, is_locato
 _LOGGER = logging.getLogger(__name__)
 DATA_FROZEN = f"{DOMAIN}_frozen_locations"
 STORE_KEY = f"{DOMAIN}.frozen_locations"
-STORE_VERSION = 1
+STORE_VERSION = 1  # Inhalt seit 0.67: Prüfwerte statt Koordinaten (Umwandlung beim Laden)
 SAVE_DELAY = 60  # Sekunden
 
 
@@ -35,15 +36,25 @@ class FrozenStore:
 
     async def async_load(self) -> None:
         stored = await self._store.async_load()
-        if stored:
-            self.data.load(stored.get("seen"))
+        salt = stored.get("salt") if isinstance(stored, dict) else None
+        if not isinstance(salt, str) or not salt:
+            salt = secrets.token_hex(8)
+        self.data.salt = salt
+        if stored and self.data.load(stored.get("seen")):
+            # Alte Datei mit Koordinaten (bis 0.66): sofort überschreiben
+            await self._store.async_save(self._dump())
+        elif not stored or stored.get("salt") != salt:
+            await self._store.async_save(self._dump())
+
+    def _dump(self) -> dict[str, Any]:
+        return {"salt": self.data.salt, "seen": self.data.dump()}
 
     def note(self, entity_id: str, state: State) -> None:
         lat, lon = state.attributes.get("latitude"), state.attributes.get("longitude")
         if not isinstance(lat, int | float) or not isinstance(lon, int | float):
             return
         if self.data.see(entity_id, float(lat), float(lon), _updated(state)):
-            self._store.async_delay_save(lambda: {"seen": self.data.dump()}, SAVE_DELAY)
+            self._store.async_delay_save(self._dump, SAVE_DELAY)
 
     def frozen_for(self, entity_id: str, state: State) -> float | None:
         """Eingefroren (Sekunden) – nur außerhalb von Zuhause; zuhause zählt eine Ortung nie."""

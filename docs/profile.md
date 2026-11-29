@@ -411,7 +411,10 @@ Standort vorgetäuscht oder die App hängt. Dann zählt sie **nicht** als Beleg 
 „kann geortet werden“ – bis sie sich wieder bewegt (dann sofort wieder). Der
 [Assistent](assistent.md#was-geprüft-wird) zeigt dazu eine Warnung. Eine Ortung, die zuhause steht
 (z. B. ein Tablet), ist davon nie betroffen. Wann sich die Koordinaten zuletzt geändert haben,
-merkt sich Hauswacht auch über einen Neustart hinweg.
+merkt sich Hauswacht auch über einen Neustart hinweg – *ab 0.67* **ohne die Position zu
+speichern**: In der Datei steht je Tracker nur ein kurzer Prüfwert (8 Zeichen) und die Uhrzeit.
+Für „hat sich bewegt oder nicht“ reicht das; einen Standort kann man daraus nicht zurückrechnen.
+Eine alte Datei mit Koordinaten wird beim ersten Start von 0.67 sofort umgewandelt.
 
 *Beispiel:* Ein Handy meldet über die App seit Tagen dieselbe Position in einer anderen Stadt,
 obwohl die Person zuhause ist (vorgetäuschter Standort). Ohne diese Regel könnte das Haus bei

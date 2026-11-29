@@ -387,7 +387,10 @@ location is faked or the app is stuck. Then it does **not** count as proof, nor 
 located" – until it moves again (then immediately again). The
 [assistant](setup-wizard.md#what-is-checked) shows a warning about it. A location that sits at home
 (e.g. a tablet) is never affected. Hauswacht remembers when the coordinates last changed, even
-across a restart.
+across a restart – *from 0.67* **without storing the position**: the file only holds a short check
+value (8 characters) and the time per tracker. That is enough for "moved or not"; a location cannot
+be calculated back from it. An old file with coordinates is converted immediately on the first
+start of 0.67.
 
 *Example:* a phone has reported the same position in another town for days via the app, although
 the person is at home (faked location). Without this rule the house could be armed while the
