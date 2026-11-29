@@ -129,6 +129,8 @@ const TEXTS = {
     measSaveMd: "Bericht speichern",
     measSaveCsv: "Tabelle speichern (CSV)",
     measResetArrival: "Heimkommen zurücksetzen",
+    profileOff: "Profil aus",
+    autoOff: "Automatik aus",
     smpShow: "Einzelwerte prüfen",
     smpHide: "Einzelwerte ausblenden",
     smpTitle: "Einzelwerte",
@@ -404,6 +406,8 @@ const TEXTS = {
     measSaveMd: "Save report",
     measSaveCsv: "Save table (CSV)",
     measResetArrival: "Reset homecoming",
+    profileOff: "profile off",
+    autoOff: "automation off",
     smpShow: "Check single values",
     smpHide: "Hide single values",
     smpTitle: "Single values",
@@ -1683,7 +1687,8 @@ class HauswachtPanel extends HTMLElement {
       : `<div class="tool">${this._btn("profile:", "+ " + this._t("addProfile"))}</div>`;
     const cards = d.profiles
       .map((p) => {
-        const head = `${escHtml(p.name)}${p.button ? ` <span class="muted">· ${escHtml(view._l("button", p.button))}</span>` : ""}`;
+        const off = p.enabled === false ? this._t("profileOff") : p.auto_enabled === false ? this._t("autoOff") : "";
+        const head = `${escHtml(p.name)}${p.button ? ` <span class="muted">· ${escHtml(view._l("button", p.button))}</span>` : ""}${off ? ` <span class="muted">· <b>${escHtml(off)}</b></span>` : ""}`;
         return `<ha-card><div class="wrap"><div class="head"><div class="t">${head}</div>${this._btn(`profile:${p.id}`, this._t("edit"))}</div>${view._kv(view._profileRows(p))}</div></ha-card>`;
       })
       .join("");
