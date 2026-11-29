@@ -25,3 +25,5 @@ Wichtige Entscheidungen mit Kontext, Abwägung und Folgen.
 | [0019](0019-konfiguration-herunterladen.md) | Konfiguration herunterladen: alles für die Fehlersuche, Platzhalter statt Namen und Geheimnisse (angenommen, 0.65.0b8) |
 | [0020](0020-debug-log.md) | Debug-Log: Entscheidungen nachvollziehen, ohne Namen und Geheimnisse; kein Verlauf im Export (angenommen, 0.65.0b9) |
 | [0021](0021-anwesenheit-je-person.md) | Anwesenheit je Person: Signale fürs Ankommen und Weggehen, „eines reicht (nach Tür)“, Empfehlung mit „Was wäre wenn“ (umgesetzt, 0.66) |
+| [0022](0022-anwesenheit-ueberarbeitet.md) | Anwesenheit überarbeitet: drei Wege je Person („Home Assistant entscheidet“, „Hauswacht bestätigt“, „eines reicht“), Bestätigungsfenster statt Wartezeit, Hinweis bei Widerspruch (angenommen, 0.67) |
+| [0023](0023-profil-und-automatik-schalter.md) | Profil an/aus, Automatik an/aus und neu gegliederte Profilseite (angenommen, 0.67) |
