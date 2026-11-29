@@ -175,5 +175,6 @@ def test_save_person_trigger() -> None:
     change = save_homecoming(_options(), data)
     assert change.options is not None
     assert change.options["presence_trigger"] == {
-        "person.anna": {"entity": "input_boolean.anna_weg", "away": "on"}
+        "person.anna": {"entity": "input_boolean.anna_weg", "away": ["on"]}
     }
+    assert change.options["presence_leave_mode"] == {"person.anna": "ha"}

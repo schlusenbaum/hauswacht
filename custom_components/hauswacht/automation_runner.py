@@ -74,20 +74,20 @@ from .core.away_proof import (
 )
 from .core.debug_log import describe
 from .core.homecoming import DIRECTION_HINT as DIRECTION_APPROACH
-from .core.homecoming import direction_hint, presence
+from .core.homecoming import direction_hint, is_direction, presence
 from .core.notify_events import NotifyEvent
 from .core.presence_rules import (
     DEFAULT_RULES,
     MODE_ONE,
     Signal,
+    ha_value,
     parse_presence_rules,
-    trigger_value,
 )
 from .core.profiles import profile_ids
 from .core.returning import ReturnConfig, parse_return
 from .core.state_machine import AlarmState
 from .core.texts import tr
-from .presence_proof import locatable, person_fixes
+from .presence_proof import ha_raw, locatable, person_fixes
 
 if TYPE_CHECKING:
     from .runtime import HauswachtRuntime
@@ -109,6 +109,8 @@ class AutomationRunner:
         self.engine = AutomationEngine()
         self._unsubs: list[CALLBACK_TYPE] = []
         self._away_timers: dict[str, CALLBACK_TYPE] = {}
+        self._recheck: CALLBACK_TYPE | None = None  # Mindestdauer „weg“ (ADR 0022)
+        self._recheck_due = float("inf")
         self._shown: tuple[Any, ...] = ()  # zuletzt angezeigter Stand (Anwesenheit)
         self.signals: dict[str, tuple[str, ...]] = {}
         self.ssids: frozenset[str] = frozenset()
@@ -253,6 +255,10 @@ class AutomationRunner:
         for cancel in self._away_timers.values():
             cancel()
         self._away_timers.clear()
+        if self._recheck is not None:
+            self._recheck()
+            self._recheck = None
+            self._recheck_due = float("inf")
 
     @callback
     def on_disarmed(self) -> None:
@@ -335,16 +341,38 @@ class AutomationRunner:
             return False, {"kind": "simulated"}
         rule = self.proof.rules.get(person)
         if rule is not None and rule.trigger is not None:
-            # Eigener Auslöser der Person: er allein entscheidet, ohne Beleg
-            state = self._state(rule.trigger)
-            value = trigger_value(state, rule.trigger_away)
-            return self.proof.judge_trigger(person, value, now), {"kind": "entity", "state": state}
+            # „Home Assistant entscheidet“ (ADR 0022): die Entität allein, ohne Beleg
+            raw = ha_raw(self.hass, rule)
+            value = ha_value(raw, rule)
+            result = self.proof.judge_trigger(person, value, now, rule.trigger_min)
+            why: dict[str, Any] = {
+                "kind": "entity",
+                "entity": rule.trigger,
+                "state": raw if isinstance(raw, str) or raw is None else str(raw),
+            }
+            if result is None and value is False:
+                until = self.proof.waiting_until(person, rule.trigger_min)
+                why = {**why, "kind": "waiting", "until": until}
+                if until is not None:
+                    self._recheck_at(until)
+            return result, why
         signals = self.signals.get(person, ())
         values = {person: person_value(self._state(person))}
+        own = rule or DEFAULT_RULES
         for signal in signals:
             state = self._state(signal)
-            if not direction_hint(state):
-                values[signal] = presence(state, self.ssids)
+            if direction_hint(state):
+                continue
+            value = presence(state, self.ssids)
+            obj = self.hass.states.get(signal)
+            if (
+                value is not True
+                and obj is not None
+                and is_direction(obj.state, obj.attributes)
+                and not own.leaves(signal, direction=True)
+            ):
+                continue  # Richtungssensor: standardmäßig nur fürs Ankommen (ADR 0022)
+            values[signal] = value
         combined = combine(list(values.values()))
         rules_set = person in self.proof.rules
         fixes = (
@@ -509,6 +537,24 @@ class AutomationRunner:
             for owner in self._owners.get(entity_id, ()):
                 self.engine.note_approach(owner, now)
         self._evaluate(now)
+
+    @callback
+    def _recheck_at(self, when: float) -> None:
+        """Mindestdauer „weg“ (ADR 0022): zu diesem Zeitpunkt noch einmal bewerten."""
+        if self._recheck is not None and self._recheck_due <= when:
+            return
+        if self._recheck is not None:
+            self._recheck()
+        delay = max(0.0, when - dt_util.utcnow().timestamp()) + 0.05
+        self._recheck_due = when
+
+        @callback
+        def _fire(_now: datetime) -> None:
+            self._recheck = None
+            self._recheck_due = float("inf")
+            self._evaluate(dt_util.utcnow().timestamp())
+
+        self._recheck = async_call_later(self.hass, delay, _fire)
 
     @callback
     def _evaluate(self, now: float) -> None:

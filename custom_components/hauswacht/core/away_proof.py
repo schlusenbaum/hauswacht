@@ -270,6 +270,7 @@ class AwayTracker:
         self._left_by: dict[str, dict[str, list[float]]] = {}  # Person -> Signal -> „weg“-Zeiten
         self._left_home: dict[str, float] = {}  # Person -> wann sie zuletzt nicht mehr zuhause war
         self._trigger: dict[str, tuple[str, float]] = {}  # „eines reicht“: welches Signal, wann
+        self._ha_since: dict[str, float] = {}  # „Home Assistant entscheidet“: seit wann „weg“
 
     def note_door(self, now: float) -> None:
         self.doors = prune_doors([*self.doors, now], now)
@@ -390,21 +391,51 @@ class AwayTracker:
             return False
         return None
 
-    def judge_trigger(self, person: str, value: bool | None, now: float) -> bool | None:
-        """Eigener Auslöser der Person: er allein entscheidet, ohne Beleg.
+    def judge_trigger(
+        self, person: str, value: bool | None, now: float, minimum: float = 0.0
+    ) -> bool | None:
+        """„Home Assistant entscheidet“ (ADR 0022): die Entität allein entscheidet, ohne Beleg.
 
-        True zuhause, False weg, None unbekannt (zählt nie als weg).
+        True zuhause (sofort), False weg – erst wenn „weg“ mindestens ``minimum`` Sekunden stabil
+        ist (davor None, ``waiting_until`` sagt, bis wann). None unbekannt (zählt nie als weg).
         """
         if value is True:
+            self._ha_since.pop(person, None)
             self._set_home(person, now)
             return True
         self._leave_home(person, now)
         if value is None:
+            self._ha_since.pop(person, None)
             return None
+        since = self._ha_since.setdefault(person, now)
         if person not in self._proven:
+            if now - since < minimum:
+                return None
             self._proven.add(person)
             self._kind[person] = (PROOF_TRIGGER, now)
         return False
+
+    def waiting_until(self, person: str, minimum: float) -> float | None:
+        """„Home Assistant entscheidet“: bis wann die Mindestdauer noch läuft (sonst None)."""
+        since = self._ha_since.get(person)
+        if since is None or person in self._proven:
+            return None
+        return since + minimum
+
+    def first_left(self, person: str) -> float | None:
+        """Erstes „weg“ seit dem letzten Zuhause – Beginn des Bestätigungsfensters (ADR 0022).
+
+        „Home Assistant entscheidet“: seit wann die Entität „weg“ sagt. Sonst das erste Signal,
+        das nach dem Zuhause auf „weg“ wechselte; ohne solches der Zeitpunkt, an dem die Person
+        nicht mehr als zuhause galt.
+        """
+        if person in self._ha_since:
+            return self._ha_since[person]
+        start = self._home_since.get(person, float("-inf"))
+        left = [t for t in self._left.get(person, []) if t >= start]
+        if left:
+            return min(left)
+        return self._left_home.get(person)
 
     def _one_left(
         self, person: str, rules: PersonRules, leave: Iterable[Signal]
@@ -426,7 +457,9 @@ class AwayTracker:
 
     def mark_proven(self, person: str, kind: str, now: float) -> None:
         """Beleg von außen setzen (Simulation im Testmodus)."""
-        self._home.discard(person)
+        if person in self._home:
+            self._leave_home(person, now)
+        self._left_home.setdefault(person, now)
         self._proven.add(person)
         self._kind[person] = (kind, now)
 
