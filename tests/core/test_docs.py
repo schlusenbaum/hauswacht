@@ -128,3 +128,31 @@ def test_every_english_page_is_linked_from_the_english_index() -> None:
     index = (ROOT / "docs" / "en" / "README.md").read_text(encoding="utf-8")
     missing = [en for en in PAGES.values() if en != "README.md" and f"({en}" not in index]
     assert missing == []
+
+
+_OWN = re.compile(
+    r"https://(?:github\.com/schlusenbaum/hauswacht/blob/main|"
+    r"raw\.githubusercontent\.com/schlusenbaum/hauswacht/main)/([^\s)\"'`>]+)"
+)
+
+
+def test_links_to_own_repository_exist() -> None:
+    """Absolute Links aufs eigene Repository (Doku, Karten, Blueprints) zeigen auf Vorhandenes."""
+    sources = [*_markdown_files(), *ROOT.glob("custom_components/hauswacht/**/*.js")]
+    sources += [*ROOT.glob("custom_components/hauswacht/**/*.py"), *ROOT.glob("blueprints/**/*")]
+    problems: list[str] = []
+    for path in sources:
+        if not path.is_file():
+            continue
+        for raw in _OWN.findall(path.read_text(encoding="utf-8")):
+            ref = raw.rstrip(".,;:")
+            if "$" in ref or "{" in ref:
+                continue  # zusammengesetzt (z. B. Blueprint-Import im Code)
+            page, _, anchor = ref.partition("#")
+            target = ROOT / page
+            name = path.relative_to(ROOT)
+            if not target.exists():
+                problems.append(f"{name}: {ref} fehlt")
+            elif anchor and target.suffix == ".md" and anchor not in _anchors(target):
+                problems.append(f"{name}: Anker {ref} fehlt")
+    assert problems == []
