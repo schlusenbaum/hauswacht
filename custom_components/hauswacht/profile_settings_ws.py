@@ -39,6 +39,7 @@ from .core.profiles import (
     MAX_REACTION_TIME,
     PANEL_MODES,
     profile_behaviour,
+    profile_enabled,
     profile_info,
     profile_settings,
 )
@@ -107,7 +108,12 @@ def _profile(options: Any, pid: str) -> dict[str, Any]:
             "auto_away_delay": auto.away_delay,
             "auto_away_entity": auto.away_entity,
             "auto_away_entity_state": auto.away_entity_state,
+            "auto_away_entity_min": auto.away_entity_min,
         },
+        # Profil an/aus und Automatik an/aus (ADR 0023)
+        "enabled": profile_enabled(options, pid),
+        "auto_enabled": options.get("profiles", {}).get(pid, {}).get("auto_enabled", True)
+        is not False,
         # „Bei Rückkehr“ (ADR 0015)
         "return": return_to_storage(parse_return(options, pid)),
         "arm_on_close": {
@@ -269,7 +275,10 @@ def build_profile_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
                 "auto_away_delay": DEFAULT_AWAY_DELAY,
                 "auto_away_entity": None,
                 "auto_away_entity_state": "on",
+                "auto_away_entity_min": 60,
             },
+            "enabled": True,
+            "auto_enabled": True,
             "return": return_to_storage(ReturnConfig()),
             "arm_on_close": {"enabled": False, "doors": [], "settle": DEFAULT_SETTLE},
             "passage": passage_from_input({}),

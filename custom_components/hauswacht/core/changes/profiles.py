@@ -41,7 +41,17 @@ def automation_from_input(data: Mapping[str, Any]) -> dict[str, Any]:
         # Eigener Auslöser für „alle weg“ (ADR 0018)
         "auto_away_entity": data.get("auto_away_entity") or None,
         "auto_away_entity_state": data.get("auto_away_entity_state") or DEFAULT_AWAY_ENTITY_STATE,
+        # Mindestdauer des eigenen Auslösers in Sekunden (ADR 0022)
+        "auto_away_entity_min": _seconds(data.get("auto_away_entity_min"), 60),
     }
+
+
+def _seconds(value: Any, default: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(0, min(1800, number))
 
 
 def arm_on_close_from_input(data: Mapping[str, Any]) -> dict[str, Any]:
@@ -169,6 +179,19 @@ def save_profile(
     if isinstance(data.get("exit_detect"), Mapping):
         # Ausgangserkennung (ADR 0014)
         stored["exit_detect"] = exit_from_input(data["exit_detect"])
+    # Profil an/aus und Automatik an/aus (ADR 0023) – Standard an, nur „aus“ wird gespeichert
+    for key in ("enabled", "auto_enabled"):
+        if key not in data:
+            continue
+        if data[key] is False:
+            stored[key] = False
+        else:
+            stored.pop(key, None)
+    others_on = [
+        pid for pid, p in profiles.items() if pid != new_id and p.get("enabled", True) is not False
+    ]
+    if stored.get("enabled", True) is False and not others_on:
+        return failed({"base": "last_profile"})
     profiles[new_id] = stored
     new[OPT_PROFILES] = profiles
     return Change(options=new, item_id=new_id)
