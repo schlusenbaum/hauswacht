@@ -6,7 +6,7 @@ jemand zuhause ist, soll Hauswacht eine stille Wartezeit lang prüfen, ob dessen
 meldet. Dafür braucht es zwei Zahlen je Person:
 
 - **Wie lange dauert es**, bis nach dem Rausgehen ALLE Signale der Person "weg" melden?
-  Daraus ergibt sich die empfohlene Wartezeit.
+  Daraus ergibt sich das empfohlene Bestätigungsfenster (bis 0.66: Wartezeit).
 - **Schweigepausen:** Wie oft melden alle Signale "weg", obwohl gar keine Tür aufging
   (schlafendes Handy, WLAN-Aussetzer)? Eine Pause, die länger ist als die Wartezeit, würde
   später einen Einbruch als "Rausgehen" durchgehen lassen – dann gibt es einen Warnhinweis.
@@ -189,7 +189,7 @@ def wait_advice(verdicts: Sequence[DepartureVerdict], days: float) -> dict[str, 
     ``status``:
 
     - ``few``: noch zu wenig gemessen (weniger als 3× Rausgehen oder unter 2 Tagen)
-    - ``ok``: Rausgehen wird zuverlässig erkannt; ``wait`` ist die empfohlene Wartezeit
+    - ``ok``: Rausgehen wird zuverlässig erkannt; ``wait`` ist das empfohlene Bestätigungsfenster
     - ``slow``: die Signale merken das Rausgehen erst nach mehr als 15 Minuten
     - ``pauses``: alle Signale schweigen manchmal länger als die Wartezeit, ohne dass eine Tür
       aufging. Pausen, die gleichzeitig bei mehreren Personen beginnen (WLAN-Ausfall), zählen

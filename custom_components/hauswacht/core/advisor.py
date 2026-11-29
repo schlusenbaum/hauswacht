@@ -116,7 +116,7 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
         "de": {
             "text": "Profil {profile_name}: „Scharf, wenn alle weg“ folgt der Entität „{entity}“ "
             "– Hauswacht prüft dabei nicht selbst, ob wirklich alle weg sind.",
-            "why": "Zeigt „{entity}“ den Zustand „{state}“, schaltet Hauswacht nach der Wartezeit "
+            "why": "Zeigt „{entity}“ den Zustand „{state}“, schaltet Hauswacht sofort "
             "scharf – egal, was Handys und Ortungen sagen. Ist jemand zuhause und die Entität "
             "irrt sich, gibt es einen Fehlalarm. Die Prüfung mit Beleg (ein schlafendes Handy "
             "macht niemanden abwesend) gilt hier nicht.",
@@ -124,8 +124,8 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
         "en": {
             "text": "Profile {profile_name}: “arm when all away” follows the entity “{entity}” – "
             "Hauswacht does not check itself whether everyone is really away.",
-            "why": "When “{entity}” shows the state “{state}”, Hauswacht arms after the waiting "
-            "time – whatever phones and locations say. If someone is home and the entity is "
+            "why": "When “{entity}” shows the state “{state}”, Hauswacht arms at once "
+            "– whatever phones and locations say. If someone is home and the entity is "
             "wrong, there is a false alarm. The check with proof (a sleeping phone makes nobody "
             "absent) does not apply here.",
         },

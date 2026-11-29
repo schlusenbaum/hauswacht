@@ -95,7 +95,7 @@ LABELS: Mapping[str, Mapping[str, str]] = {
         "auto_arm_time": "Scharf um",
         "auto_disarm_time": "Unscharf um",
         "auto_away_persons": "Scharf, wenn alle weg",
-        "auto_away_delay": "Wartezeit „alle weg“",
+        "auto_away_delay": "Bestätigungsfenster „alle weg“",
         "auto_away_entity": "Eigener Auslöser „alle weg“",
         "return_mode": "Bei Rückkehr",
         "return_persons": "Bei Rückkehr – Personen",
@@ -159,7 +159,7 @@ LABELS: Mapping[str, Mapping[str, str]] = {
         "auto_arm_time": "Arm at",
         "auto_disarm_time": "Disarm at",
         "auto_away_persons": "Arm when all away",
-        "auto_away_delay": "Waiting time “all away”",
+        "auto_away_delay": "Confirmation window “all away”",
         "auto_away_entity": "Own trigger “all away”",
         "return_mode": "On return",
         "return_persons": "On return – persons",
@@ -1022,7 +1022,7 @@ def _profile_step(
         if pid is None and new in (None, "", [], RETURN_OFF):
             continue
         if key == "auto_away_delay" and not after.get("auto_away_persons"):
-            continue  # ohne „alle weg“ spielt die Wartezeit keine Rolle
+            continue  # ohne „alle weg“ spielt das Bestätigungsfenster keine Rolle
         changes.append(_diff(b, key, old if pid is not None else None, new, kind=kind))
     name = after.get("name", new_id)
     return {
