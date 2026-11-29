@@ -246,9 +246,15 @@ class AutomationEngine:
                 else:
                     actions.append(Note("AutoArmExpired", pid, {"minutes": cfg.away_delay}))
                 continue
-            self.away_done.discard(pid)
+            if any(current.get(p) is True for p in cfg.away_sources):
+                self.away_done.discard(pid)  # jemand zuhause: beim nächsten Weggehen neu
             until = self._window_until(cfg, current, first, window)
-            if until is not None and until > now and alarm.state is AlarmState.DISARMED:
+            if (
+                until is not None
+                and until > now
+                and alarm.state is AlarmState.DISARMED
+                and pid not in self.away_done
+            ):
                 if self.away_due.get(pid) != until:
                     if pid in self.away_due:
                         actions.append(CancelTimer(pid))

@@ -139,23 +139,44 @@ async def test_automatic_arming_fails_with_open_window(hass: HomeAssistant) -> N
 # --- Anwesenheit ------------------------------------------------------------
 
 
-async def test_arm_when_all_away_after_delay(hass: HomeAssistant) -> None:
+async def test_arm_when_all_away_at_once(hass: HomeAssistant) -> None:
+    """Bestätigungsfenster (ADR 0022): bestätigt weg -> sofort scharf, ohne Wartezeit."""
     await _setup(hass, auto_away_persons=[A, B], auto_away_delay=15)
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _person(hass, A, "not_home")
-    await _person(hass, B, "Arbeit")
-    await _later(hass, 10)
     assert _state(hass) == AlarmControlPanelState.DISARMED
-    await _later(hass, 16)
+    await _person(hass, B, "Arbeit")
     assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert [e for e in events if e.data["type"] == "AutoArmConfirmed"]
 
 
-async def test_return_within_delay_cancels(hass: HomeAssistant) -> None:
-    await _setup(hass, auto_away_persons=[A, B], auto_away_delay=15)
+async def test_signal_coming_back_cancels_window(hass: HomeAssistant) -> None:
+    """Das WLAN von B ist kurz weg (Fenster offen) und kommt zurück: Fenster abgebrochen."""
+    hass.states.async_set(SIGNAL, "on")
+    await _setup(
+        hass, {"homecoming_signals": {B: [SIGNAL]}}, auto_away_persons=[A, B], auto_away_delay=15
+    )
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _person(hass, A, "not_home")
-    await _person(hass, B, "not_home")
-    await _later(hass, 5)
-    await _person(hass, B, "home")  # z. B. Handy war nur kurz aus dem WLAN
+    hass.states.async_set(SIGNAL, "off")  # B: erstes „weg“, Person sagt noch „home“
+    await hass.async_block_till_done()
+    assert [e for e in events if e.data["type"] == "AutoArmScheduled"]
+    hass.states.async_set(SIGNAL, "on")  # doch noch da
+    await hass.async_block_till_done()
+    assert [e for e in events if e.data["type"] == "AutoArmCancelled"]
     await _later(hass, 20)
+    assert _state(hass) == AlarmControlPanelState.DISARMED
+
+
+async def test_window_expires_without_confirmation(hass: HomeAssistant) -> None:
+    """Kommt die Bestätigung erst nach dem Fenster, wird nicht scharf – mit Meldung."""
+    await _setup(hass, auto_away_persons=[A], auto_away_delay=1)
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    hass.states.async_set(A, "not_home")  # ohne Koordinaten: kein Beleg
+    await hass.async_block_till_done()
+    await _later(hass, 2)
+    assert [e for e in events if e.data["type"] == "AutoArmExpired"]
+    await _person(hass, A, "not_home")  # jetzt mit Ortung – aber zu spät
     assert _state(hass) == AlarmControlPanelState.DISARMED
 
 
@@ -170,7 +191,7 @@ async def test_away_without_location_never_arms(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     await _later(hass, 5)
     assert _state(hass) == AlarmControlPanelState.DISARMED
-    assert not [e for e in events if e.data["type"] == "AutoArmScheduled"]
+    assert not [e for e in events if e.data["type"] == "AutoArmConfirmed"]
 
 
 async def test_gps_jump_in_house_needs_door(hass: HomeAssistant) -> None:
@@ -240,8 +261,8 @@ async def test_one_signal_after_door_arms_while_person_entity_still_home(
     assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
-async def test_one_signal_coming_back_cancels(hass: HomeAssistant) -> None:
-    """Kommt das WLAN in der Wartezeit zurück, wird nicht scharf geschaltet (ADR 0021)."""
+async def test_one_signal_arms_at_once(hass: HomeAssistant) -> None:
+    """„eines reicht (nach Tür)“: Tür, dann WLAN weg – seit 0.67 sofort scharf (ADR 0022)."""
     hass.states.async_set(SIGNAL, "on")
     rules = {"homecoming_signals": {A: [SIGNAL]}, "presence_leave_mode": {A: "one"}}
     await _setup(hass, rules, auto_away_persons=[A], auto_away_delay=5)
@@ -250,11 +271,7 @@ async def test_one_signal_coming_back_cancels(hass: HomeAssistant) -> None:
     set_sensor(hass, DOOR, "off")
     hass.states.async_set(SIGNAL, "off")
     await hass.async_block_till_done()
-    await _later(hass, 1)
-    hass.states.async_set(SIGNAL, "on")  # doch noch da
-    await hass.async_block_till_done()
-    await _later(hass, 10)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_person_trigger_replaces_signals(hass: HomeAssistant) -> None:
@@ -304,9 +321,9 @@ async def test_disarm_on_arrival_only_if_armed_automatically(hass: HomeAssistant
 
 async def test_arrival_does_not_disarm_manual_arming(hass: HomeAssistant) -> None:
     await _setup(hass, auto_away_persons=[A, B], auto_disarm_on_arrival=True)
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
-    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     await _person(hass, A, "home")
     assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
 
@@ -329,10 +346,12 @@ async def _door(hass: HomeAssistant) -> None:
 
 
 async def _armed_and_away(hass: HomeAssistant, **auto: Any) -> None:
+    """Von Hand scharf, dann gehen beide (seit 0.67 würde „alle weg“ sonst sofort selbst scharf
+    schalten, ADR 0022)."""
     await _setup(hass, auto_away_persons=[A, B], auto_arrival_mode="door", **auto)
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
-    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
@@ -446,7 +465,7 @@ async def test_signal_keeps_person_home(hass: HomeAssistant) -> None:
         hass,
         {"homecoming_signals": {A: [SIGNAL]}},
         auto_away_persons=[A, B],
-        auto_away_delay=1,
+        auto_away_delay=15,  # Fenster ab dem ersten „weg“ (ADR 0022)
     )
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
@@ -721,18 +740,17 @@ async def test_simulate_unknown_person_rejected(hass: HomeAssistant) -> None:
         await _sim_presence(hass, "person.fremd", "away")
 
 
-async def test_simulated_away_arms_after_skip_wait(hass: HomeAssistant) -> None:
+async def test_simulated_away_arms_at_once(hass: HomeAssistant) -> None:
+    """Simuliert weg (mit Beleg): sofort scharf, sobald beide weg sind (ADR 0022)."""
     await _setup(hass, auto_away_persons=[A, B], auto_away_delay=15)
     await _test_mode(hass)
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _sim_presence(hass, A, "away")
-    await _sim_presence(hass, B, "away")
     assert hass.states.get(A).state == "home"  # Person in Home Assistant unverändert
     status = _presence(hass)
     assert status["persons"][A]["reason"]["kind"] == "simulated"
-    assert status["profiles"][0]["due"]
     assert _state(hass) == AlarmControlPanelState.DISARMED
-    await _service(hass, "hauswacht", "skip_wait", entity_id=PANEL)
+    await _sim_presence(hass, B, "away")
     assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
     assert [e for e in events if e.data["type"] == "PresenceSimulated"]
 
@@ -751,7 +769,7 @@ async def test_test_mode_off_resets_presence(hass: HomeAssistant) -> None:
     await _setup(hass, auto_away_persons=[A, B], auto_away_delay=15)
     await _test_mode(hass)
     await _sim_presence(hass, A, "away")
-    await _sim_presence(hass, B, "away")
+    await _sim_presence(hass, B, "away_no_proof")  # B: erstes „weg“, Beleg fehlt – Fenster offen
     assert _presence(hass)["profiles"][0]["due"]
     await _test_mode(hass, on=False)
     status = _presence(hass)
@@ -766,7 +784,6 @@ async def test_simulated_return_disarms(hass: HomeAssistant) -> None:
     await _test_mode(hass)
     await _sim_presence(hass, A, "away")
     await _sim_presence(hass, B, "away")
-    await _service(hass, "hauswacht", "skip_wait", entity_id=PANEL)
     assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
     await _sim_presence(hass, A, "home")
     assert _state(hass) == AlarmControlPanelState.DISARMED

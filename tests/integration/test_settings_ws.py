@@ -867,8 +867,8 @@ async def test_frozen_location_does_not_count(hass: HomeAssistant, hass_ws_clien
     assert first["findings"] == []  # Anna kann geortet werden
     # Gemerkt: dieselben Koordinaten schon seit 25 Stunden (statt die Uhr vorzustellen)
     store = hass.data[DATA_FROZEN]
-    lat, lon, since = store.data.seen[gps]
-    store.data.seen[gps] = (lat, lon, since - 25 * 3600)
+    digest, since = store.data.seen[gps]  # seit 0.67 nur ein Prüfwert, keine Koordinaten
+    store.data.seen[gps] = (digest, since - 25 * 3600)
     later = await _ws(hass_ws_client, hass, type="hauswacht/advisor/check", language="de")
     codes = {f["code"] for f in later["findings"]}
     assert codes == {"away_never", "location_frozen"}

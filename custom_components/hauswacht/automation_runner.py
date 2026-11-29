@@ -476,7 +476,8 @@ class AutomationRunner:
 
     @callback
     def skip_wait(self) -> list[str]:
-        """„Wartezeit überspringen“ (Testmodus): laufende „alle weg“-Wartezeiten jetzt beenden."""
+        """„Wartezeit überspringen“ (Testmodus): laufende Bestätigungsfenster jetzt beenden
+        (seit 0.67, ADR 0022 – das Fenster verfällt, wenn noch nicht alle bestätigt weg sind)."""
         done = list(self._away_timers)
         for pid in done:
             cancel = self._away_timers.get(pid)
@@ -564,7 +565,7 @@ class AutomationRunner:
         """Erstes „weg“ der Person für das Bestätigungsfenster (Simulation: wann simuliert)."""
         if self.runtime.presence_simulated(person) is not None:
             kind = self.proof.kind(person)
-            return kind[1] if kind else None
+            return kind[1] if kind else self.proof.first_left(person)
         return self.proof.first_left(person)
 
     @callback
@@ -581,7 +582,8 @@ class AutomationRunner:
         def _fire(_now: datetime) -> None:
             self._recheck = None
             self._recheck_due = float("inf")
-            self._evaluate(dt_util.utcnow().timestamp())
+            # mindestens der geplante Zeitpunkt – auch wenn die Uhr (Tests) nicht mitläuft
+            self._evaluate(max(dt_util.utcnow().timestamp(), when))
 
         self._recheck = async_call_later(self.hass, delay, _fire)
 
