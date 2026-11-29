@@ -262,13 +262,13 @@ TEXTS: Mapping[str, Mapping[str, tuple[str, str]]] = {
     },
     "leaving_ok": {
         "de": (
-            "Heimkehr-Beobachtung: {name} – Rausgehen wird zuverlässig erkannt, empfohlenes "
-            "Bestätigungsfenster {minutes} min (aus {count}× Rausgehen).",
+            "Heimkehr-Beobachtung: {name} – Rausgehen wird zuverlässig erkannt, empfohlene "
+            "Wartezeit {minutes} min (aus {count}× Rausgehen).",
             "Systemeinstellungen → Anwesenheit und Heimkehr-Beobachtung",
         ),
         "en": (
-            "Homecoming observation: {name} – leaving is detected reliably, recommended "
-            "confirmation window {minutes} min (from {count}× leaving).",
+            "Homecoming observation: {name} – leaving is detected reliably, recommended waiting "
+            "time {minutes} min (from {count}× leaving).",
             "System settings → presence and homecoming observation",
         ),
     },

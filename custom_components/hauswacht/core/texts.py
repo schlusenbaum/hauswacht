@@ -309,10 +309,10 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "dep_status_few": "{name}: noch zu wenig gemessen ({count}× Rausgehen) – die "
         "Empfehlung kommt nach mindestens 3× Rausgehen und 2 Tagen.",
         "dep_status_none": "{name}: noch nicht weggegangen, seit gemessen wird.",
-        "dep_status_ok": "{name}: Rausgehen wird zuverlässig erkannt – empfohlenes "
-        "Bestätigungsfenster {minutes} min (aus {count}× Rausgehen).",
+        "dep_status_ok": "{name}: Rausgehen wird zuverlässig erkannt – empfohlene Wartezeit "
+        "{minutes} min (aus {count}× Rausgehen).",
         "dep_status_slow": "{name}: Die Signale merken das Rausgehen erst nach bis zu {needed} "
-        "min – länger als das übliche Bestätigungsfenster (15 min). Tipp: ein schnelleres Signal "
+        "min – länger als die längste Wartezeit (15 min). Tipp: ein schnelleres Signal "
         "einrichten, z. B. den WLAN-Sensor der Companion App.",
         "dep_status_pauses": "{name}: Alle Signale haben {pauses}× länger als {minutes} min "
         "geschwiegen, ohne dass eine Tür aufging. So wäre Rausgehen nicht sicher von einem "
@@ -597,10 +597,10 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "dep_status_few": "{name}: not enough data yet ({count}× leaving) – the recommendation "
         "comes after at least 3× leaving and 2 days.",
         "dep_status_none": "{name}: has not left yet since the measurement started.",
-        "dep_status_ok": "{name}: leaving is detected reliably – recommended confirmation window "
+        "dep_status_ok": "{name}: leaving is detected reliably – recommended waiting time "
         "{minutes} min (from {count}× leaving).",
         "dep_status_slow": "{name}: the signals notice leaving only after up to {needed} min – "
-        "longer than the usual confirmation window (15 min). Tip: set up a faster signal, e.g. the "
+        "longer than the longest waiting time (15 min). Tip: set up a faster signal, e.g. the "
         "Wi-Fi sensor of the Companion app.",
         "dep_status_pauses": "{name}: all signals were silent {pauses}× for longer than "
         "{minutes} min without a door opening. Leaving could not be told apart from a break-in "
