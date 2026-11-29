@@ -59,6 +59,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Entitäts-ID bleibt).
 - **Datenschutz:** „Ortung eingefroren“ speichert keine Koordinaten mehr, nur einen kurzen
   Prüfwert.
+- Profil, „Scharf, wenn alle weg“: Neben jeder Person steht ihr Weg (z. B. „Home Assistant
+  entscheidet: die Person, ab 60 s ‚weg‘“), darunter ein Knopf direkt zu System → Anwesenheit.
+  Warnung, wenn die Mindestdauer nicht ins Bestätigungsfenster passt. Der Satz „So verhält sich
+  das:“ beschreibt das Bestätigungsfenster richtig.
 - Ausgangserkennung: „Längere Wartezeit erlauben“ steht jetzt direkt unter „Stille Wartezeit
   (Minuten)“, neben dem Feld steht das Höchstmaß. Mit Melder im Haus (keine Wartezeit) ist der
   Haken ausgeblendet.

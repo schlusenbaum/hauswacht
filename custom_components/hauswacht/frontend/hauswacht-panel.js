@@ -925,6 +925,11 @@ class HauswachtPanel extends HTMLElement {
       this._reloadAfterSave(ev.detail?.revision);
     });
     editor.addEventListener("hw-stale", () => this._reloadAfterSave());
+    // Aus dem Profil zu einer anderen Einstellung springen (z. B. System → Anwesenheit, ADR 0022)
+    editor.addEventListener("hw-goto", (ev) => {
+      this._closeEditor();
+      this._editAction(ev.detail);
+    });
     this._editor = editor;
     this.shadowRoot.appendChild(editor);
     editor.open({ hass: this._hass, settings: this._settings, profile: profileId || null });

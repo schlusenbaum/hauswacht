@@ -134,6 +134,20 @@ no proof comes; at 8:15 the window expires and nothing happens.
 [scenario preview](setup-wizard.md) reports "confirmation window too short" if it is not enough.
 With "Home Assistant decides" a window longer than the minimum duration is enough.
 
+**Where do you set how a person is decided?** Not in the profile, but once per person under
+**System → Presence** – it then applies to all profiles and to "On return". So that you see in the
+profile what applies (*from 0.67*):
+
+- Next to every name in "arm when all away" the way is shown in small print, e.g. "Ben – Home
+  Assistant decides: the person, 'away' after 60 s", "Anna – Hauswacht confirms" or "Leo – one is
+  enough (after a door)".
+- The button **"How is it decided whether someone is away? Open System → Presence"** below jumps
+  straight there. If you have already changed something in the profile, Hauswacht first asks
+  whether the unsaved changes may be discarded – so better save first.
+- If a person with "Home Assistant decides" has a **minimum duration not shorter than the
+  confirmation window**, a warning is shown (the block shows ⚠): it would then never arm
+  automatically. Remedy: lengthen the window or shorten the minimum duration.
+
 > **Update from 0.66:** the former waiting time becomes the confirmation window with the same
 > value. The profile now arms **at once after the confirmation**, not only after it ran out – so
 > usually earlier than before.

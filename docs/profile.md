@@ -138,6 +138,20 @@ euch ist; die [Szenario-Vorschau](assistent.md) meldet „Bestätigungsfenster z
 nicht reicht. Bei „Home Assistant entscheidet“ genügt ein Fenster, das länger als die
 Mindestdauer ist.
 
+**Wo stellt man ein, wie über eine Person entschieden wird?** Nicht im Profil, sondern einmal je
+Person unter **System → Anwesenheit** – das gilt dann für alle Profile und für „Bei Rückkehr“.
+Damit du im Profil siehst, was gilt (*ab 0.67*):
+
+- Neben jedem Namen bei „Scharf, wenn alle weg“ steht klein der Weg, z. B. „Ben – Home Assistant
+  entscheidet: die Person, ab 60 s ‚weg‘“, „Anna – Hauswacht bestätigt“ oder „Leo – eines reicht
+  (nach Tür)“.
+- Der Knopf **„Wie wird entschieden, ob jemand weg ist? System → Anwesenheit öffnen“** darunter
+  springt direkt dorthin. Hast du im Profil schon etwas geändert, fragt Hauswacht vorher, ob die
+  ungespeicherten Änderungen verworfen werden dürfen – also besser erst speichern.
+- Ist bei einer Person mit „Home Assistant entscheidet“ die **Mindestdauer nicht kürzer als das
+  Bestätigungsfenster**, steht eine Warnung da (der Block zeigt ⚠): So würde nie automatisch
+  scharf geschaltet. Abhilfe: Fenster verlängern oder die Mindestdauer kürzen.
+
 > **Update von 0.66:** Die bisherige Wartezeit wird mit demselben Wert zum Bestätigungsfenster.
 > Es wird jetzt **sofort nach der Bestätigung** scharf, nicht erst nach Ablauf – also meist
 > früher als bisher.

@@ -1056,3 +1056,22 @@ async def test_presence_whatif(hass: HomeAssistant, hass_ws_client: Any) -> None
     assert dict(entry.options) == before  # nichts gespeichert
     settings = await _ws(hass_ws_client, hass, type="hauswacht/settings/get")
     assert settings["system"]["homecoming"]["whatif"]["enabled"] is True
+
+
+async def test_profile_persons_show_their_way(hass: HomeAssistant, hass_ws_client: Any) -> None:
+    """Das Profil zeigt je Person, wie System → Anwesenheit entscheidet (ADR 0022)."""
+    hass.states.async_set("person.anna", "home", {"friendly_name": "Anna"})
+    hass.states.async_set("person.ben", "home", {"friendly_name": "Ben"})
+    options = {
+        "presence_default_way": "ha",
+        "presence_leave_mode": {"person.ben": "all"},
+    }
+    await setup_entry(hass, make_entry(options))
+    data = await _ws(hass_ws_client, hass, type="hauswacht/settings/get")
+    persons = {p["id"]: p for p in data["profile_edit"]["choices"]["persons"]}
+    assert persons["person.anna"]["way"] == "ha"
+    assert persons["person.anna"]["trigger"] == "person.anna"
+    assert persons["person.anna"]["min"] == 60
+    assert persons["person.anna"]["locatable"] is True
+    assert persons["person.ben"]["way"] == "all"
+    assert persons["person.ben"]["trigger"] is None
