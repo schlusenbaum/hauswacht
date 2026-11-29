@@ -208,3 +208,15 @@ def test_person_trigger_in_scenarios() -> None:
     assert leave["result"] == OK
     assert any("eigener Auslöser" in step["text"] for step in leave["steps"])
     assert found["phones_sleep:away"]["result"] == OK
+
+
+def test_all_leave_window_too_short() -> None:
+    """Bestätigungsfenster (ADR 0022) kürzer als bis zum Beleg: wird nicht scharf, mit Grund."""
+    options = _options(auto_away_persons=[ANNA, BEN], auto_away_delay=1)
+    leave = _by_key(scenarios(options, _facts()))["all_leave:away"]
+    assert leave["result"] == BAD
+    assert leave["summary"].startswith("Wird nicht scharf: Das Bestätigungsfenster (1 min)")
+    # Mit 15 Minuten: scharf, sobald die Ortung der letzten Person draußen ist
+    options = _options(auto_away_persons=[ANNA, BEN], auto_away_delay=15)
+    leave = _by_key(scenarios(options, _facts()))["all_leave:away"]
+    assert leave["result"] == OK

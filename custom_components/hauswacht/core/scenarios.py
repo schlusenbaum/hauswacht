@@ -120,8 +120,12 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "s_fix_out": "Die Ortung von {person} ist außerhalb von Zuhause.",
         "s_approach": "{person} nähert sich (Richtung).",
         "s_proven": "{person} gilt jetzt als weg ({kind}).",
-        "s_timer": "Alle weg – Profil {profile} wird in {m} Minuten scharf.",
-        "s_cancel": "Wartezeit abgebrochen – nicht mehr alle weg.",
+        "s_timer": (
+            "Bestätigungsfenster läuft ({m} Minuten): Profil {profile} wird sofort scharf, "
+            "sobald alle sicher weg sind."
+        ),
+        "s_cancel": "Bestätigungsfenster abgebrochen – nicht mehr alle weg.",
+        "s_expired": "Bestätigungsfenster verfallen – Profil {profile} wird nicht scharf.",
         "s_auto_armed": "Profil {profile} wird automatisch scharf (alle weg).",
         "s_skip_disarm": "Nicht automatisch unscharf: das Profil wurde von Hand scharf geschaltet.",
         "s_wait": "{m} Minuten später …",
@@ -148,6 +152,9 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "r_armed_after": "Scharf nach {m} Minuten – so soll es sein.",
         "r_armed_weak": "Scharf nach {m} Minuten – aber nur mit unsicherem Beleg (Tür + Signal) "
         "für {who}.",
+        "r_window_expired": "Wird nicht scharf: Das Bestätigungsfenster ({m} min) ist zu kurz – "
+        "die letzte Person ist erst nach dem Fenster sicher weg. Fenster verlängern oder "
+        "„Home Assistant entscheidet“ wählen.",
         "r_never_armed": "Wird nie scharf: {who} gilt nie als weg (keine Ortung, „Tür + Signal“ "
         "aus, Weggehen nicht auf „eines reicht“).",
         "r_stays_disarmed": "Bleibt unscharf – ein schlafendes Handy macht niemanden abwesend.",
@@ -192,8 +199,12 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "s_fix_out": "The location of {person} is outside home.",
         "s_approach": "{person} is approaching (direction).",
         "s_proven": "{person} now counts as away ({kind}).",
-        "s_timer": "Everyone away – profile {profile} arms in {m} minutes.",
-        "s_cancel": "Waiting time cancelled – not everyone is away any more.",
+        "s_timer": (
+            "Confirmation window running ({m} minutes): profile {profile} arms at once as soon "
+            "as everyone is surely away."
+        ),
+        "s_cancel": "Confirmation window cancelled – not everyone is away any more.",
+        "s_expired": "Confirmation window expired – profile {profile} is not armed.",
         "s_auto_armed": "Profile {profile} arms automatically (everyone away).",
         "s_skip_disarm": "Not disarmed automatically: the profile was armed by hand.",
         "s_wait": "{m} minutes later …",
@@ -219,6 +230,9 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "r_armed_after": "Armed after {m} minutes – as it should be.",
         "r_armed_weak": "Armed after {m} minutes – but only with an uncertain proof (door + "
         "signal) for {who}.",
+        "r_window_expired": "Does not arm: the confirmation window ({m} min) is too short – the "
+        "last person is only surely away after the window. Extend the window or choose "
+        "“Home Assistant decides”.",
         "r_never_armed": "Never arms: {who} never counts as away (no location, “door + signal” "
         "off, leaving not set to “one is enough”).",
         "r_stays_disarmed": "Stays disarmed – a sleeping phone makes nobody absent.",
@@ -260,6 +274,8 @@ class Sim:
     alarm_at: float | None = None
     disarmed_at: float | None = None
     let_in_at: float | None = None
+    auto_armed_at: float | None = None
+    expired: bool = False
     proofs: dict[str, str] = field(default_factory=dict)
     skipped_disarm: bool = False
     # Kopf des Szenarios (für das Ergebnis)
@@ -332,7 +348,11 @@ class Sim:
         for person, p in self.people.items():
             before = self.tracker.proven(person)
             if person in self.triggered:
-                value = self.tracker.judge_trigger(person, p.phone, self.now)
+                minimum = self.tracker.rules[person].trigger_min
+                value = self.tracker.judge_trigger(person, p.phone, self.now, minimum)
+                until = self.tracker.waiting_until(person, minimum)
+                if value is None and until is not None:
+                    self.timers.append(_Timer(until, "eval", person))
             elif person in self.tracker.rules:
                 phone = Signal(_phone(person), p.phone, p.phone_since)
                 value = self.tracker.judge_signals(person, [phone], self._fixes(person), self.now)
@@ -350,7 +370,14 @@ class Sim:
         return AlarmView(profile.profile_id if profile else None, self.ctx.state)
 
     def evaluate(self) -> None:
-        self.run(self.engine.presence(self._current(), self.now, self._view()))
+        current = self._current()
+        first = {
+            person: self.tracker.first_left(person)
+            if person in self.triggered
+            else (p.phone_since if p.phone is False else None)
+            for person, p in self.people.items()
+        }
+        self.run(self.engine.presence(current, self.now, self._view(), first))
 
     def phone(self, person: str, home: bool, *, quiet: bool = False) -> None:
         p = self.people[person]
@@ -417,6 +444,9 @@ class Sim:
             self.wait(min(t.due for t in exits) - self.now)
 
     def _fire(self, timer: _Timer) -> None:
+        if timer.kind == "eval":  # Mindestdauer „weg“ abgelaufen (ADR 0022)
+            self.evaluate()
+            return
         if timer.kind == "away":
             pid = timer.data
             config = self.engine.configs[pid]
@@ -470,6 +500,10 @@ class Sim:
 
     def run(self, actions: list[Any]) -> None:
         for action in actions:
+            if isinstance(action, Note) and action.kind == "AutoArmExpired":
+                self.note("s_expired", profile=self.pname(action.profile_id))
+                self.expired = True
+                continue
             if action is REFRESH or isinstance(action, Note):
                 continue
             if isinstance(action, StartTimer):
@@ -488,6 +522,7 @@ class Sim:
                         ArmRequested(profile=self.profiles[action.profile_id], confirmed=True)
                     )
                     self.engine.auto_armed_by = action.profile_id
+                    self.auto_armed_at = self.now
             elif isinstance(action, Disarm):
                 self._disarm(action)
             elif isinstance(action, LetIn) and self.ctx.state is AlarmState.PENDING:
@@ -642,10 +677,12 @@ def _all_leave(options: Mapping[str, Any], facts: Facts, lang: str, pid: str) ->
     start = sim.now
     _leave(sim, list(auto.away_persons), doors[0] if doors else None)
     sim.wait(auto.away_delay * 60 + 60)
-    if sim.ctx.state is AlarmState.DISARMED:
-        who = ", ".join(sim.name(p) for p in auto.away_persons if p not in sim.proofs)
-        return sim.result(BAD, "r_never_armed", who=who)
-    minutes = round((sim.now - start) / 60)
+    if sim.ctx.state is AlarmState.DISARMED or sim.auto_armed_at is None:
+        missing = [sim.name(p) for p in auto.away_persons if p not in sim.proofs]
+        if sim.expired and not missing:
+            return sim.result(BAD, "r_window_expired", m=auto.away_delay)
+        return sim.result(BAD, "r_never_armed", who=", ".join(missing))
+    minutes = max(1, round((sim.auto_armed_at - start) / 60))
     weak = [p for p in auto.away_persons if sim.proofs.get(p) in ("weak", "one")]
     if weak:
         return sim.result(WARN, "r_armed_weak", m=minutes, who=", ".join(map(sim.name, weak)))
