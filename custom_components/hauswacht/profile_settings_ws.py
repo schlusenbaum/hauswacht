@@ -28,9 +28,8 @@ from .core.passage import MAX_DURATION as PASSAGE_MAX_DURATION
 from .core.passage import MAX_PATH_AFTER as PASSAGE_MAX_AFTER
 from .core.passage import parse_passage, passage_from_input
 from .core.presence_rules import (
+    DEFAULT_RULES,
     MODE_HA,
-    default_rule,
-    default_way,
     leaves_by_door,
     parse_presence_rules,
 )
@@ -195,7 +194,8 @@ def _person_choice(
 ) -> dict[str, Any]:
     """Eine Person für „Scharf, wenn alle weg“, mit ihrem Weg unter System → Anwesenheit."""
     person = state.entity_id
-    rule = ways.get(person) or default_rule(person, default_way(options))
+    # Fehlt die Person, gilt „Hauswacht bestätigt“ (ausdrücklich gewählt oder Standard)
+    rule = ways.get(person, DEFAULT_RULES)
     ha = rule.mode == MODE_HA
     return {
         "id": person,

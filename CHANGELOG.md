@@ -63,6 +63,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   entscheidet: die Person, ab 60 s ‚weg‘“), darunter ein Knopf direkt zu System → Anwesenheit.
   Warnung, wenn die Mindestdauer nicht ins Bestätigungsfenster passt. Der Satz „So verhält sich
   das:“ beschreibt das Bestätigungsfenster richtig.
+- System → Anwesenheit: Wer bei Standard „Home Assistant entscheidet“ ausdrücklich „Hauswacht
+  bestätigt“ wählt, sieht nach dem Speichern auch wieder „Hauswacht bestätigt“ (wurde falsch als
+  „Home Assistant entscheidet“ angezeigt; geschaltet wurde richtig).
 - Ausgangserkennung: „Längere Wartezeit erlauben“ steht jetzt direkt unter „Stille Wartezeit
   (Minuten)“, neben dem Feld steht das Höchstmaß. Mit Melder im Haus (keine Wartezeit) ist der
   Haken ausgeblendet.

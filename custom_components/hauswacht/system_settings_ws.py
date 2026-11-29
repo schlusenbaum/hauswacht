@@ -37,7 +37,7 @@ from .core.controls import (
 )
 from .core.homecoming import direction_hint, is_direction, presence
 from .core.presence_rules import (
-    default_rule,
+    DEFAULT_RULES,
     default_way,
     leaves_by_door,
     parse_presence_rules,
@@ -92,10 +92,11 @@ def _presence_rules(options: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """Weg je Person (ADR 0022) und Ankommen/Weggehen je Signal (ADR 0021) – für jede Person."""
     persons = tuple(_presence_persons(options))
     rules = parse_presence_rules(options, persons)
-    way = default_way(options)
     result = {}
     for person in persons:
-        rule = rules.get(person) or default_rule(person, way)
+        # Fehlt die Person, hat sie ausdrücklich „Hauswacht bestätigt“ (Standard-Regeln): Mit
+        # ``persons`` nimmt parse_presence_rules beim Standard-Weg „ha“ alle anderen auf.
+        rule = rules.get(person, DEFAULT_RULES)
         result[person] = {
             "arrive_off": sorted(rule.arrive_off),
             "leave_off": sorted(rule.leave_off),

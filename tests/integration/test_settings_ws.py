@@ -1065,6 +1065,7 @@ async def test_profile_persons_show_their_way(hass: HomeAssistant, hass_ws_clien
     options = {
         "presence_default_way": "ha",
         "presence_leave_mode": {"person.ben": "all"},
+        "homecoming_persons": ["person.anna", "person.ben"],
     }
     await setup_entry(hass, make_entry(options))
     data = await _ws(hass_ws_client, hass, type="hauswacht/settings/get")
@@ -1075,3 +1076,7 @@ async def test_profile_persons_show_their_way(hass: HomeAssistant, hass_ws_clien
     assert persons["person.anna"]["locatable"] is True
     assert persons["person.ben"]["way"] == "all"
     assert persons["person.ben"]["trigger"] is None
+    # Auch System → Anwesenheit zeigt Bens ausdrücklich gewählten Weg (nicht den Standard)
+    presence = data["system"]["homecoming"]["presence"]
+    assert presence["person.ben"]["mode"] == "all"
+    assert presence["person.anna"]["mode"] == "ha"
