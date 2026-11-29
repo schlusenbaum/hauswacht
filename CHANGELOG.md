@@ -6,6 +6,24 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.67.0b2] - 2026-11-29
+
+### Geändert
+
+- Profil, „Scharf, wenn alle weg“: Neben jeder Person steht ihr Weg (z. B. „Home Assistant
+  entscheidet: die Person, ab 60 s ‚weg‘“), darunter ein Knopf direkt zu System → Anwesenheit.
+  Warnung, wenn die Mindestdauer nicht ins Bestätigungsfenster passt. Der Satz „So verhält sich
+  das:“ beschreibt das Bestätigungsfenster richtig.
+- Ausgangserkennung: „Längere Wartezeit erlauben“ steht jetzt direkt unter „Stille Wartezeit
+  (Minuten)“, neben dem Feld steht das Höchstmaß. Mit Melder im Haus (keine Wartezeit) ist der
+  Haken ausgeblendet.
+
+### Korrigiert
+
+- System → Anwesenheit: Wer bei Standard „Home Assistant entscheidet“ ausdrücklich „Hauswacht
+  bestätigt“ wählt, sieht nach dem Speichern auch wieder „Hauswacht bestätigt“ (wurde falsch als
+  „Home Assistant entscheidet“ angezeigt; geschaltet wurde richtig).
+
 ## [0.67.0b1] - 2026-11-29
 
 **Anwesenheit überarbeitet, Profil und Automatik an/aus, Profilseite neu gegliedert**
@@ -59,16 +77,6 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Entitäts-ID bleibt).
 - **Datenschutz:** „Ortung eingefroren“ speichert keine Koordinaten mehr, nur einen kurzen
   Prüfwert.
-- Profil, „Scharf, wenn alle weg“: Neben jeder Person steht ihr Weg (z. B. „Home Assistant
-  entscheidet: die Person, ab 60 s ‚weg‘“), darunter ein Knopf direkt zu System → Anwesenheit.
-  Warnung, wenn die Mindestdauer nicht ins Bestätigungsfenster passt. Der Satz „So verhält sich
-  das:“ beschreibt das Bestätigungsfenster richtig.
-- System → Anwesenheit: Wer bei Standard „Home Assistant entscheidet“ ausdrücklich „Hauswacht
-  bestätigt“ wählt, sieht nach dem Speichern auch wieder „Hauswacht bestätigt“ (wurde falsch als
-  „Home Assistant entscheidet“ angezeigt; geschaltet wurde richtig).
-- Ausgangserkennung: „Längere Wartezeit erlauben“ steht jetzt direkt unter „Stille Wartezeit
-  (Minuten)“, neben dem Feld steht das Höchstmaß. Mit Melder im Haus (keine Wartezeit) ist der
-  Haken ausgeblendet.
 
 ### Beim Update
 
