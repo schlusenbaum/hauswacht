@@ -125,7 +125,7 @@ def _with_pin(**extra: Any) -> dict[str, Any]:
     from custom_components.hauswacht.core.pin import hash_pin  # noqa: PLC0415
 
     hashed = hash_pin("2468")
-    user = {"name": "Christian", "pin_salt": hashed.salt, "pin_digest": hashed.digest}
+    user = {"name": "Ben", "pin_salt": hashed.salt, "pin_digest": hashed.digest}
     return {"users": {"c": user}, **extra}
 
 

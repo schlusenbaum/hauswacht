@@ -56,7 +56,7 @@ block **Measurements**:
 
   | Person | Came home (with door) | Left through a door | longest time until "away" | Silent pauses (longest) |
   |---|---|---|---|---|
-  | Christian | 23 (21) | 4 | 95 s | 2 (6 min) |
+  | Ben | 23 (21) | 4 | 95 s | 2 (6 min) |
 
   Each column heading has an **ⓘ**: hovering shows the explanation, tapping (phone, tablet)
   shows it right below the table, tapping again hides it. Below, **"What do the columns
@@ -117,9 +117,9 @@ As soon as there are homecomings **with door**, the report contains a section **
 proof – entry delay needed per person"**. Example:
 
 ```
-- Christian: at least 60 s (latest detection after opening: 48 s; 30 homecomings with
+- Ben: at least 60 s (latest detection after opening: 48 s; 30 homecomings with
   door, 2 without door – those would be ignored)
-- Niklas: at least 5 s (latest detection after opening: 0 s; 22 homecomings with door,
+- Leo: at least 5 s (latest detection after opening: 0 s; 22 homecomings with door,
   23 without door – those would be ignored)
 ```
 
@@ -190,7 +190,7 @@ look it up:
 | **Signal too slow** – the person really left, but their last signal only reported "away" after more than 15 minutes | A door opened shortly before the pause, just more than 15 minutes before | a faster signal; with iCloud3, add the Companion app as "Mobile App" (otherwise iCloud3 only notices leaving the zone at its next poll) |
 | **Door without a contact** – out through the garage, basement or patio | No door in the history, but the person was out | add the door with a contact as an entry door |
 
-**Example:** Finja goes through the front door at 17:07. Her iPhone only reports the location
+**Example:** Mia goes through the front door at 17:07. Her iPhone only reports the location
 "Town" at 17:22:52 – 15½ minutes later. Hauswacht finds no door in the 15 minutes before and
 counts a silent pause, although she really left (cause "signal too slow").
 
@@ -211,11 +211,11 @@ the recommendation or warning also appears as a [check hint](overview.md#check-h
 **Overview**). Example:
 
 ```
-- Christian: leaving is detected reliably – recommended waiting time 3 min (from 12× leaving).
-- Niklas: all signals were silent 9× for longer than 4 min without a door opening. Leaving
+- Ben: leaving is detected reliably – recommended waiting time 3 min (from 12× leaving).
+- Leo: all signals were silent 9× for longer than 4 min without a door opening. Leaving
   could not be told apart from a break-in reliably. Tip: set up a second signal, e.g. the
   Companion app with its Wi-Fi sensor.
-- Finja: not enough data yet (1× leaving) – the recommendation comes after at least
+- Mia: not enough data yet (1× leaving) – the recommendation comes after at least
   3× leaving and 2 days.
 ```
 
@@ -265,7 +265,7 @@ count.
 reported "home" shortly before the door opened (up to 3 minutes). If the phone is usually already
 asleep when the person leaves, exit detection will rarely help them.
 
-> *Example:* "Niklas: when leaving, 2 of 9× with a sign of life shortly before." – His iPhone is
+> *Example:* "Leo: when leaving, 2 of 9× with a sign of life shortly before." – His iPhone is
 > usually already asleep when he leaves. Exit detection would rarely recognise him.
 
 **b) "Still here" after the door.** Someone with a sign of life stays home while a door opens
@@ -273,10 +273,10 @@ asleep when the person leaves, exit detection will rarely help them.
 again? On a break-in, exit detection will raise the alarm as soon as everyone who was home has
 reported again. **A break-in would stay silent for at most this long.**
 
-> *Example:* "Christian: stays home while a door opens – reports again typically after 20 s, at
+> *Example:* "Ben: stays home while a door opens – reports again typically after 20 s, at
 > the latest after 45 s." – A break-in would stay silent for at most 45 s.
 >
-> "Finja: … reports again typically after 60 s, but 3 of 12× not at all for 15 minutes." – In
+> "Mia: … reports again typically after 60 s, but 3 of 12× not at all for 15 minutes." – In
 > those cases the alarm would only come at the end of the waiting time.
 
 The cross-check: **"home" after leaving.** Do the signals of someone who is just leaving still

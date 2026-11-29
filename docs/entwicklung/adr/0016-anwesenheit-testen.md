@@ -32,7 +32,7 @@ Rückkehr“), mit ihrem Status **für Hauswacht** und dem Grund:
 | nähert sich | „Richtung: nähert sich (vor 3 min) – verlängerte Eingangsverzögerung bis 18:17“ |
 
 Darunter je Profil, was die Automatik daraus macht: „Abwesend: alle weg → scharf in 14:32“,
-„Abwesend: wartet auf Petra (unbekannt)“. Das gilt **auch ohne Testmodus** (nur ansehen, ohne
+„Abwesend: wartet auf Anna (unbekannt)“. Das gilt **auch ohne Testmodus** (nur ansehen, ohne
 Knöpfe) – es ist das Werkzeug zur Fehlersuche.
 
 ### 2. Simulieren – nur im Testmodus

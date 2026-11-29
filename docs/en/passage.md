@@ -7,7 +7,7 @@ trigger.
 
 Two typical cases:
 
-- **Someone comes home at night.** "Night" is armed, Finja opens the front door, the entry delay
+- **Someone comes home at night.** "Night" is armed, Mia opens the front door, the entry delay
   runs. She enters her PIN at the keypad and presses a profile key – no alarm, and the house stays
   in "Night". Nobody has to arm again afterwards.
 - **Briefly out, e.g. taking out the bins.** PIN and a profile key at the keypad – then a
@@ -47,7 +47,7 @@ This is how it works:
 3. The entry delay ends, the system stays armed. The **opened door** is free **until it is closed
    again**. The sensors on the way are free until the door is closed plus the follow-up time
    (default 60 seconds).
-4. The message "Finja (Keypad hallway) let in (front door) – profile Night stays armed" replaces
+4. The message "Mia (Keypad hallway) let in (front door) – profile Night stays armed" replaces
    the message about the entry delay.
 
 PIN and **"Disarm"** disarms completely, as before.
@@ -58,8 +58,8 @@ If "disarm via push button" is on (see [notifications](notifications.md)), the m
 entry delay has **[Let in]** next to **[Disarm]** – if the profile allows the passage. Whoever taps
 must be allowed to **disarm** as a Home Assistant user (as with the "Disarm" button).
 
-Examples: Finja is at the door and taps "Let in" herself. Or you are in bed, the phone shows
-"front door opened", you see it is Niklas and tap "Let in". It has to happen during the entry
+Examples: Mia is at the door and taps "Let in" herself. Or you are in bed, the phone shows
+"front door opened", you see it is Leo and tap "Let in". It has to happen during the entry
 delay; after that it is an alarm.
 
 ### Let in by phone
@@ -89,7 +89,7 @@ only that at the end the person is let in instead of disarming; the profile stay
 
 - **One homecoming lets in once.** For the next door opening the phone must have been away again
   first.
-- The message reads e.g. "Finja (phone) let in (front door) – profile Night stays armed" – a wrong
+- The message reads e.g. "Mia (phone) let in (front door) – profile Night stays armed" – a wrong
   let-in is noticed at once.
 - **Only one of the two:** "On return" has exactly one level – either "Disarm with door proof" or
   "Let in". The same homecoming cannot disarm and only let in at the same time.
@@ -103,7 +103,7 @@ only that at the end the person is let in instead of disarming; the profile stay
 > "On return" at **Nothing**.
 
 **If two come one after the other**, every new door opening needs its own credential: once the
-door is closed after Finja, it is armed again. If Niklas comes three minutes later, the entry
+door is closed after Mia, it is armed again. If Leo comes three minutes later, the entry
 delay runs again for him.
 
 ## Going out
@@ -111,7 +111,7 @@ delay runs again for him.
 1. First, at the keypad: **PIN or card** and **any profile key** – or the passage key if you
    have one. While the profile is armed, a profile key **never** switches to another profile;
    to change, disarm first. So the passage also works if all keys are assigned to profiles.
-2. The message "Christian (Keypad hallway): passage for 5 minutes – profile Night stays armed"
+2. The message "Ben (Keypad hallway): passage for 5 minutes – profile Night stays armed"
    comes.
 3. The **first entry door that opens now** is free for the passage time – you can go out and in
    several times. All other doors stay armed (setting "all entry doors": every one).
@@ -296,7 +296,7 @@ passage"**, for [NFC stickers](control-devices.md#nfc-sticker-companion-app) and
 | Disarmed | nothing |
 
 Example: the Nuki at the front door is set to "passage". At night "Night" is armed (with
-passage): Finja unlocks with her Nuki app – Hauswacht lets her in, "Night" stays. During the day
+passage): Mia unlocks with her Nuki app – Hauswacht lets her in, "Night" stays. During the day
 "Away" is armed (without passage): unlocking disarms.
 
 ## Via action or dashboard button

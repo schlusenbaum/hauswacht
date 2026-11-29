@@ -499,12 +499,12 @@ greift.
 
 **Beispiele:**
 
-- *Christian fährt zur Arbeit:* Haustür auf, eine Minute später meldet die Companion App den
+- *Ben fährt zur Arbeit:* Haustür auf, eine Minute später meldet die Companion App den
   Standort an der Straßenecke, kurz darauf ist das WLAN weg → **weg** (Tür und Ortung).
-- *Niklas’ Handy schläft im Bett:* Um 2 Uhr fällt das WLAN weg, die App meldet seit Stunden
+- *Leos Handy schläft im Bett:* Um 2 Uhr fällt das WLAN weg, die App meldet seit Stunden
   keinen neuen Standort → **nicht weg** (kein Beleg). „Scharf, wenn alle weg“ schaltet nicht.
   Und weil er nie „weg“ war, kann es morgens auch keine falsche „Heimkehr“ geben.
-- *Home Assistant startet neu, während Petra unterwegs ist:* Keine Türöffnung bekannt, aber ihr
+- *Home Assistant startet neu, während Anna unterwegs ist:* Keine Türöffnung bekannt, aber ihr
   Handy meldet einen frischen, genauen Standort in der Stadt → **weg** (frische Ortung).
 
 Ist jemand einmal belegt weg, bleibt das so, bis die Person wieder zuhause ist – auch wenn die
@@ -532,11 +532,11 @@ wählen. Dann gilt zusätzlich als Beleg: Eine Eingangstür ging auf, und **dana
 **Zeitfenster Tür + Signal** später (Standard 5 Minuten, unter „Mehr Einstellungen“, mit
 Empfehlung aus der Messung) – wechselte ein Signal der Person von „da“ auf „weg“.
 
-| Was passiert (Zeitfenster 5 Minuten) | Ergebnis für Niklas (nur WLAN, „unsicher“) |
+| Was passiert (Zeitfenster 5 Minuten) | Ergebnis für Leo (nur WLAN, „unsicher“) |
 |---|---|
 | Haustür auf, 2 Minuten später ist sein WLAN weg | **weg** |
 | Nachts fällt sein WLAN weg, keine Tür | nicht weg – schlafendes Handy |
-| Petra geht um 7 Uhr raus, genau in den 5 Minuten danach schläft Niklas’ Handy ein | **fälschlich weg** – das ist das Restrisiko |
+| Anna geht um 7 Uhr raus, genau in den 5 Minuten danach schläft Leos Handy ein | **fälschlich weg** – das ist das Restrisiko |
 
 > **Warum „unsicher“?** Hauswacht weiß nicht, **wer** die Tür geöffnet hat. Schläft das Handy
 > zufällig kurz nach einer fremden Türöffnung ein, gilt die Person als weg. Sind dann alle weg,
@@ -635,13 +635,13 @@ Tablet) klappt sie auf. Unter der Auswahl steht in einem Satz **„So verhält s
 | **Unscharf, auch nach Scharfschalten von Hand** | Eine der Personen kommt heim (vorher mindestens 5 Minuten weg) → sofort unscharf, egal wie scharf geschaltet wurde. Keine Tür nötig | nur die Ortung – deshalb die Warnung im Formular | wenn du bequem willst und das Risiko kennst |
 | **Reinlassen (Durchgang)** | Eine Eingangstür geht auf und das Handy einer Person meldet bis zum Zeitfenster davor oder noch in der Eingangsverzögerung „zuhause“ (vorher mindestens 5 Minuten weg) → Hauswacht lässt sie **ohne PIN herein, das Profil bleibt scharf** | Ortung **und** Tür; der Rest im Haus bleibt scharf | „Nacht“: die anderen schlafen, die Anlage bleibt an. Einzelheiten unter [Reinlassen per Handy](durchgang.md#reinlassen-per-handy) |
 
-**Beispiel „Nacht“ mit Reinlassen:** Christian und Petra schlafen, die Anlage steht auf „Nacht“.
-Niklas kommt um 1 Uhr heim. Sein Handy meldet in der Einfahrt „zuhause“, eine Minute später
+**Beispiel „Nacht“ mit Reinlassen:** Ben und Anna schlafen, die Anlage steht auf „Nacht“.
+Leo kommt um 1 Uhr heim. Sein Handy meldet in der Einfahrt „zuhause“, eine Minute später
 schließt er die Haustür auf → kein Alarm, keine PIN, „Nacht“ bleibt scharf. Ein Fremder an
 derselben Tür bekommt die normale Eingangsverzögerung und dann Alarm.
 
 **Beispiel „Abwesend“ mit Türbeleg:** Alle sind weg, Hauswacht hat automatisch scharf
-geschaltet. Petra kommt vom Einkaufen, ihr Handy meldet „zuhause“, sie öffnet die Haustür →
+geschaltet. Anna kommt vom Einkaufen, ihr Handy meldet „zuhause“, sie öffnet die Haustür →
 sofort unscharf.
 
 > **Warum ist „Unscharf, auch nach Scharfschalten von Hand“ nicht die Empfehlung?** Hier reicht
@@ -657,12 +657,12 @@ Benachrichtigung in Home Assistant.
 
 **„Unscharf mit Türbeleg“ im Alltag**
 
-- *Die Ortung kommt zu spät:* Christian öffnet die Haustür, die Eingangsverzögerung läuft.
+- *Die Ortung kommt zu spät:* Ben öffnet die Haustür, die Eingangsverzögerung läuft.
   20 Sekunden später meldet sein Handy „zuhause“ → Hauswacht schaltet unscharf, noch bevor
   der Alarm kommt.
 - *Die Ortung kommt früh:* Das Handy meldet schon an der Straßenecke „zuhause“. Es passiert
   erst einmal nichts. Zwei Minuten später geht die Haustür auf → sofort unscharf.
-- *Geister-Heimkehr:* Niklas’ Handy meldet nachts „zuhause“, obwohl er unterwegs ist. Ohne
+- *Geister-Heimkehr:* Leos Handy meldet nachts „zuhause“, obwohl er unterwegs ist. Ohne
   geöffnete Tür passiert **nichts**.
 - *Einbruch:* Jemand öffnet die Tür, aber niemand ist heimgekommen → normale
   Eingangsverzögerung und Alarm.
@@ -693,7 +693,7 @@ Beide Felder zeigen eine **Empfehlung aus der Heimkehr-Beobachtung** mit Knopf
   wie die [Empfehlung für „Unscharf mit Türbeleg“](beobachtung.md#empfehlung-für-unscharf-mit-türbeleg).
 - Gültigkeit: längste Zeit von „nähert sich“ bis zur Tür plus 5 Minuten.
 
-**Beispiel:** Eingangsverzögerung 30 s, nach Annäherung 90 s. Christian fährt heim, „Nähe“
+**Beispiel:** Eingangsverzögerung 30 s, nach Annäherung 90 s. Ben fährt heim, „Nähe“
 meldet um 18:02 „nähert sich“. Um 18:06 öffnet er die Haustür, sein iPhone meldet erst nach 70 s
 „zuhause“ → unscharf, kein Alarm. Ein Einbrecher um 3 Uhr nachts, vor dem sich niemand genähert
 hat → nach 30 s Alarm wie immer.

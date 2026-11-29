@@ -757,9 +757,9 @@ Zusammenfassung von 0.63.0b1 bis 0.63.0b3 – **Anwesenheit testen** ([ADR 0016]
 
 ### Geändert
 
-- Testkarte und Einstellungsseite: klarere **Zeile je Profil**. Statt „wartet auf: Christian“
+- Testkarte und Einstellungsseite: klarere **Zeile je Profil**. Statt „wartet auf: Ben“
   steht dort jetzt zum Beispiel „Abwesend – wird scharf, wenn alle weg sind. Noch nicht weg:
-  Christian“, „ist scharf (automatisch)“ oder „nicht nötig, ‚Nacht‘ ist scharf“.
+  Ben“, „ist scharf (automatisch)“ oder „nicht nötig, ‚Nacht‘ ist scharf“.
 - Die Zeile zeigt auch, worauf **„Bei Rückkehr“** gerade wartet: „Heimkehr erkannt, wartet
   auf die Tür (noch 4:30)“ oder „Tür gesehen, wartet auf eine Heimkehr (noch 4:50)“.
 
@@ -1227,7 +1227,7 @@ Vorabversionen 0.59.0b1 bis b3).
   (vorher mindestens 5 Minuten sicher weg) und geht eine Eingangstür auf, lässt Hauswacht sie
   ohne PIN herein – wenn das Handy bis zu x Minuten vor dem Öffnen (Standard 5) oder noch
   während der Eingangsverzögerung „zuhause“ meldet. Kommt es später, bleibt der Alarm ein Alarm.
-  Eine Heimkehr lässt einmal rein. Nachricht „Finja (Handy) hereingelassen …“.
+  Eine Heimkehr lässt einmal rein. Nachricht „Mia (Handy) hereingelassen …“.
 - „Unscharf mit Türbeleg“ und Handy-Reinlassen schließen sich im selben Profil aus (Prüfung auf
   der Einstellungsseite und im Dialog).
 - Ereignis `PhoneArrivalNoted`.
@@ -1319,8 +1319,8 @@ Vorabversionen 0.59.0b1 bis b3).
 
 ### Behoben
 - **Handys standen doppelt in der Empfängerliste** – einmal als Dienst der Home-Assistant-App
-  (technischer Name, z. B. „2211133g xiaomi13“), einmal als Benachrichtigungs-Entität („Xiaomi 13
-  Christian“). Jetzt steht jedes Handy einmal da, als Dienst mit dem Namen aus Home Assistant –
+  (technischer Name, z. B. „pixel 7 ben“), einmal als Benachrichtigungs-Entität („Xiaomi 13
+  Ben“). Jetzt steht jedes Handy einmal da, als Dienst mit dem Namen aus Home Assistant –
   nur der Dienst kann Knöpfe, Aufräumen und wichtige Hinweise. Früher gewählte App-Entitäten
   stellt Hauswacht einmalig auf den Dienst desselben Handys um und schickt bis dahin schon
   darüber.
@@ -1891,7 +1891,7 @@ Getestet über die Vorabversionen 0.53.0b1 bis 0.53.0b3.
   bis zu 2 Minuten, erkennt die Karte und fragt Name und Benutzer ab. Schon vorher gelesene Karten
   stehen direkt zur Auswahl, Nummern lassen sich weiter eintippen.
 - **Karten deaktivieren:** Eine deaktivierte Karte schaltet nichts. Wird sie benutzt, kommt eine
-  Nachricht („Die deaktivierte Karte ‚Geldbörse‘ (Christian) wurde an Keypad Flur benutzt“), und
+  Nachricht („Die deaktivierte Karte ‚Geldbörse‘ (Ben) wurde an Keypad Flur benutzt“), und
   es zählt als Fehlversuch für die Sperre. Bei Schloss-Kennungen: Nachricht, kein Fehlversuch.
 - **PIN-Liste** (Benutzer und PINs → PINs): wer hat PIN bzw. Bedrohungs-PIN, wann zuletzt benutzt;
   Benutzer antippen: PIN bzw. Bedrohungs-PIN setzen, ändern, entfernen. PINs selbst sind nie
@@ -1920,7 +1920,7 @@ Getestet über die Vorabversionen 0.53.0b1 bis 0.53.0b3.
   - steht im Benutzer-Dialog „Schlüsselbund (04A1B2C3)“ statt nur der Nummer – bei Verlust ist
     klar, welche Karte zu löschen ist,
   - zeigen Logbuch, „Geändert von“ und Nachrichten, welche Karte benutzt wurde:
-    „Christian · Schlüsselbund (Keypad Flur)“,
+    „Ben · Schlüsselbund (Keypad Flur)“,
   - zeigt die Systemübersicht „Schlüsselbund …B2C3“.
   - Wird eine Karte entfernt, verschwindet ihr Name mit. Die Namen werden in der
     Diagnose-Datei entfernt (sie enthalten die Kartennummern).

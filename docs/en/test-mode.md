@@ -104,18 +104,18 @@ One line per person: **home**, **away** or **unknown** – and why. Examples:
 
 | Display | Meaning |
 |---|---|
-| Niklas: **home** – home according to: Niklas iPhone Wi-Fi | At least one signal says "home". |
-| Finja: **away** – Proof: fresh location outside (14:32) | A fresh, accurate location is outside the home zone. |
+| Leo: **home** – home according to: Leo iPhone Wi-Fi | At least one signal says "home". |
+| Mia: **away** – Proof: fresh location outside (14:32) | A fresh, accurate location is outside the home zone. |
 | Martin: **away** – Proof: door + signal (uncertain) | The door opened, then the signal reported "away" (only if allowed for him). |
 | Anna: **away** – Proof: door + one of the signals | "Detect leaving: one is enough (after a door)" – the door opened, then one of her leaving signals reported "away" (from 0.66.0b1). Without "after a door" it says "one of the signals (no door, uncertain)". |
-| Niklas: **home** – all signals "away", but no proof | Everything says "away", but there is no proof. For Hauswacht he still counts as **not away**. |
-| Finja: **unknown** – unclear: Finja iPhone (unknown) | A signal currently delivers nothing usable. *From 0.66.0b13* its real state is shown in brackets – e.g. `unknown` or `unavailable` (often shortly after a restart) or "does not exist" if the entity is missing (renamed or deleted). |
+| Leo: **home** – all signals "away", but no proof | Everything says "away", but there is no proof. For Hauswacht he still counts as **not away**. |
+| Mia: **unknown** – unclear: Mia iPhone (unknown) | A signal currently delivers nothing usable. *From 0.66.0b13* its real state is shown in brackets – e.g. `unknown` or `unavailable` (often shortly after a restart) or "does not exist" if the entity is missing (renamed or deleted). |
 
 Above that, **for each profile with automation or "On return"**, one line about what is going on:
 
 | Display | Meaning |
 |---|---|
-| **Away** – arms when everyone is away. Not away yet: Niklas, Finja | The automation is waiting. These people do not count as away yet. |
+| **Away** – arms when everyone is away. Not away yet: Leo, Mia | The automation is waiting. These people do not count as away yet. |
 | **Away** – all away, armed in 4:12 | Everyone is away, the waiting time is running. Afterwards the profile is switched on. |
 | **Away** – is armed (automatically). On return: disarm with door proof | The profile is armed. "(automatically)" means the automation switched it on. |
 | **Away** – is armed. On return: disarm with door proof – homecoming seen, waiting for the door (4:30 left) | Someone came home. If an entry door opens within that time, the system disarms. |

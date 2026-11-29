@@ -56,7 +56,7 @@ Heimkehr-Beobachtung** → Block **Messungen**:
 
   | Person | Heimgekommen (mit Tür) | Rausgegangen mit Tür | längste Zeit bis „weg“ | Schweigepausen (längste) |
   |---|---|---|---|---|
-  | Christian | 23 (21) | 4 | 95 s | 2 (6 min) |
+  | Ben | 23 (21) | 4 | 95 s | 2 (6 min) |
 
   Hinter jeder Spaltenüberschrift steht ein **ⓘ**: Mauszeiger drauf zeigt die Erklärung,
   Antippen (Handy, Tablet) zeigt sie direkt unter der Tabelle, nochmal Antippen blendet sie aus.
@@ -119,9 +119,9 @@ Sobald es Heimkehrten **mit Tür** gibt, enthält der Bericht einen Abschnitt **
 Türbeleg – nötige Eingangsverzögerung je Person“**. Beispiel:
 
 ```
-- Christian: mindestens 60 s (längste Erkennung nach dem Öffnen: 48 s; 30 Heimkehrten mit
+- Ben: mindestens 60 s (längste Erkennung nach dem Öffnen: 48 s; 30 Heimkehrten mit
   Tür, 2 ohne Tür – die würden ignoriert)
-- Niklas: mindestens 5 s (längste Erkennung nach dem Öffnen: 0 s; 22 Heimkehrten mit Tür,
+- Leo: mindestens 5 s (längste Erkennung nach dem Öffnen: 0 s; 22 Heimkehrten mit Tür,
   23 ohne Tür – die würden ignoriert)
 ```
 
@@ -193,7 +193,7 @@ der Person in Home Assistant:
 | **Signal zu langsam** – die Person ist wirklich gegangen, aber ihr letztes Signal meldete erst nach mehr als 15 Minuten „weg“ | Kurz vor der Pause ging eine Tür auf, nur länger als 15 Minuten davor | schnelleres Signal; bei iCloud3 die Companion App als „Mobile App“ eintragen (sonst merkt iCloud3 das Verlassen der Zone erst bei der nächsten Abfrage) |
 | **Tür ohne Kontakt** – raus durch Garage, Keller oder Terrasse | Keine Tür im Verlauf, die Person war aber unterwegs | Tür mit Kontakt als Eingangstür eintragen |
 
-**Beispiel:** Finja geht um 17:07 durch die Haustür. Ihr iPhone meldet den Ort „Stadt“ erst um
+**Beispiel:** Mia geht um 17:07 durch die Haustür. Ihr iPhone meldet den Ort „Stadt“ erst um
 17:22:52 – 15½ Minuten später. Hauswacht findet in den 15 Minuten davor keine Tür und zählt eine
 Schweigepause, obwohl sie wirklich weg war (Ursache „Signal zu langsam“).
 
@@ -214,11 +214,11 @@ Sätze stehen auf der Einstellungsseite in der Karte **Anwesenheit und Heimkehr-
 und Empfehlung bzw. Warnhinweis erscheinen zusätzlich als [Prüfhinweis](uebersicht.md#prüfhinweise) (Tab **Übersicht**). Beispiel:
 
 ```
-- Christian: Rausgehen wird zuverlässig erkannt – empfohlene Wartezeit 3 min (aus 12× Rausgehen).
-- Niklas: Alle Signale haben 9× länger als 4 min geschwiegen, ohne dass eine Tür aufging.
+- Ben: Rausgehen wird zuverlässig erkannt – empfohlene Wartezeit 3 min (aus 12× Rausgehen).
+- Leo: Alle Signale haben 9× länger als 4 min geschwiegen, ohne dass eine Tür aufging.
   So wäre Rausgehen nicht sicher von einem Einbruch zu unterscheiden. Tipp: ein zweites
   Signal einrichten, z. B. die Companion App mit WLAN-Sensor.
-- Finja: noch zu wenig gemessen (1× Rausgehen) – die Empfehlung kommt nach mindestens
+- Mia: noch zu wenig gemessen (1× Rausgehen) – die Empfehlung kommt nach mindestens
   3× Rausgehen und 2 Tagen.
 ```
 
@@ -269,7 +269,7 @@ selbst und Richtungssensoren zählen nicht.
 deren Handy kurz vor dem Öffnen (bis 3 Minuten) „zuhause“ gemeldet hat. Schläft das Handy beim
 Rausgehen meist schon, nützt die Ausgangserkennung dieser Person wenig.
 
-> *Beispiel:* „Niklas: beim Rausgehen 2 von 9× mit Lebenszeichen kurz vorher.“ – Sein iPhone
+> *Beispiel:* „Leo: beim Rausgehen 2 von 9× mit Lebenszeichen kurz vorher.“ – Sein iPhone
 > schläft meistens schon, wenn er geht. Die Ausgangserkennung würde ihn selten erkennen.
 
 **b) „Noch da“ nach der Tür.** Jemand mit Lebenszeichen bleibt zuhause, während eine Tür aufgeht
@@ -278,10 +278,10 @@ seiner Signale wieder mit „zuhause“? Die Ausgangserkennung wird bei einem Ei
 sobald sich alle, die zuhause waren, wieder gemeldet haben. **So lange bliebe ein Einbruch
 höchstens still.**
 
-> *Beispiel:* „Christian: bleibt zuhause, während eine Tür aufgeht – meldet sich typisch nach
+> *Beispiel:* „Ben: bleibt zuhause, während eine Tür aufgeht – meldet sich typisch nach
 > 20 s, spätestens nach 45 s wieder.“ – Ein Einbruch bliebe höchstens 45 s still.
 >
-> „Finja: … meldet sich typisch nach 60 s wieder, aber 3 von 12× 15 Minuten lang gar nicht.“
+> „Mia: … meldet sich typisch nach 60 s wieder, aber 3 von 12× 15 Minuten lang gar nicht.“
 > – In diesen Fällen käme der Alarm erst am Ende der Wartezeit.
 
 Dazu gehört die Gegenprobe: **„zuhause“ nach dem Rausgehen.** Melden die Signale von jemandem,

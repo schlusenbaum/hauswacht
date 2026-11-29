@@ -57,7 +57,7 @@ Genutzt an drei Stellen – **eine Regel, eine Stelle**:
 
 1. **Check-up** (Reiter Assistent): alle Befunde, sortiert nach Fehler → Warnung → Tipp.
 2. **Seitenblätter**: Vor dem Speichern prüft die Seite die geplante Änderung und zeigt neue
-   Befunde direkt am Feld („Niklas hat keine Ortung – mit ihm in der Liste wird ‚Nacht‘ nie
+   Befunde direkt am Feld („Leo hat keine Ortung – mit ihm in der Liste wird ‚Nacht‘ nie
    automatisch scharf.“). Speichern bleibt möglich – es ist ein Hinweis, kein Verbot.
 3. **Prüfhinweise** (Übersicht, Reparaturen): Die bestehenden Prüfhinweise (`core/checks.py`)
    bleiben; Befunde der Stufe „Fehler“ erscheinen zusätzlich dort.
@@ -79,7 +79,7 @@ Messwerte zählen nur, wenn die Messung genug Daten hat (wie bei den Empfehlunge
 Neu im Kern: `core/scenarios.py`. Ein **Szenario** ist eine kurze Abfolge von Ereignissen mit
 Zeiten, z. B.:
 
-> 23:00 Petra nähert sich · 23:04 Haustür auf · 23:04:20 Petras Handy „zuhause“
+> 23:00 Anna nähert sich · 23:04 Haustür auf · 23:04:20 Annas Handy „zuhause“
 
 Die Simulation spielt das gegen die **aktuellen** (oder die vorgeschlagenen) Einstellungen durch
 und liefert den Ablauf als Sätze mit Ergebnis:
@@ -105,7 +105,7 @@ geschrieben):
 | WLAN fällt aus (alle WLAN-Signale gleichzeitig weg) | niemand gilt als weg |
 
 Jede Zeile zeigt ✅ (wie erwartet), ⚠️ (knapp, z. B. weniger als 10 s Reserve) oder ❌ (anders als
-erwartet, z. B. „Petra: Alarm nach 30 s – ihr Handy braucht bis 38 s“). Ein ❌ ist zugleich ein
+erwartet, z. B. „Anna: Alarm nach 30 s – ihr Handy braucht bis 38 s“). Ein ❌ ist zugleich ein
 Befund der Prüfung (Abschnitt 2).
 
 Die Standard-Szenarien werden außerdem die **Sicherheitstabelle** für die Ausgangserkennung

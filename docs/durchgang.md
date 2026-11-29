@@ -7,7 +7,7 @@ lösen weiter aus.
 
 Zwei typische Fälle:
 
-- **Jemand kommt nachts heim.** „Nacht“ ist scharf, Finja öffnet die Haustür, die
+- **Jemand kommt nachts heim.** „Nacht“ ist scharf, Mia öffnet die Haustür, die
   Eingangsverzögerung läuft. Sie gibt am Keypad ihren PIN ein und drückt eine Profil-Taste –
   kein Alarm, und das Haus bleibt in „Nacht“. Niemand muss danach wieder scharf schalten.
 - **Kurz raus, z. B. den Müll rausbringen.** PIN und eine Profil-Taste am Keypad – dann
@@ -48,7 +48,7 @@ So läuft es ab:
 3. Die Eingangsverzögerung endet, die Anlage bleibt scharf. Die **geöffnete Tür** ist frei,
    **bis sie wieder zu ist**. Die Melder auf dem Weg sind frei, bis die Tür zu ist und dann noch
    die Nachlaufzeit (Standard 60 Sekunden).
-4. Die Nachricht „Finja (Keypad Flur) hereingelassen (Haustür) – Profil Nacht bleibt scharf“
+4. Die Nachricht „Mia (Keypad Flur) hereingelassen (Haustür) – Profil Nacht bleibt scharf“
    ersetzt die Nachricht zur Eingangsverzögerung.
 
 Mit PIN und **„Unscharf“** wird wie bisher ganz unscharf geschaltet.
@@ -60,8 +60,8 @@ Nachricht zur Eingangsverzögerung neben **[Unscharf]** auch **[Reinlassen]** �
 den Durchgang erlaubt. Wer tippt, muss als Home-Assistant-Benutzer **unscharf schalten** dürfen
 (wie beim Knopf „Unscharf“).
 
-Beispiele: Finja steht an der Tür und tippt selbst auf „Reinlassen“. Oder du liegst im Bett, das
-Handy zeigt „Haustür geöffnet“, du siehst, dass es Niklas ist, und tippst „Reinlassen“. Es muss
+Beispiele: Mia steht an der Tür und tippt selbst auf „Reinlassen“. Oder du liegst im Bett, das
+Handy zeigt „Haustür geöffnet“, du siehst, dass es Leo ist, und tippst „Reinlassen“. Es muss
 während der Eingangsverzögerung passieren; danach ist es ein Alarm.
 
 ### Reinlassen per Handy
@@ -92,7 +92,7 @@ geschaltet, sondern hereingelassen wird; das Profil bleibt scharf:
 
 - **Eine Heimkehr lässt einmal rein.** Für die nächste Türöffnung muss das Handy erst wieder weg
   gewesen sein.
-- Die Nachricht lautet z. B. „Finja (Handy) hereingelassen (Haustür) – Profil Nacht bleibt
+- Die Nachricht lautet z. B. „Mia (Handy) hereingelassen (Haustür) – Profil Nacht bleibt
   scharf“ – ein Reinlassen, das nicht stimmt, fällt so sofort auf.
 - **Nur eins von beiden:** „Bei Rückkehr“ hat genau eine Stufe – entweder „Unscharf mit
   Türbeleg“ oder „Reinlassen“. Dieselbe Heimkehr kann nicht zugleich unscharf schalten und nur
@@ -107,7 +107,7 @@ geschaltet, sondern hereingelassen wird; das Profil bleibt scharf:
 > „Bei Rückkehr“ auf **Nichts** lassen.
 
 **Kommen zwei nacheinander**, braucht jede neue Türöffnung ihren eigenen Ausweis: Ist die Tür
-nach Finja zu, ist sie wieder scharf. Kommt Niklas drei Minuten später, läuft für ihn wieder die
+nach Mia zu, ist sie wieder scharf. Kommt Leo drei Minuten später, läuft für ihn wieder die
 Eingangsverzögerung.
 
 ## Rausgehen
@@ -116,7 +116,7 @@ Eingangsverzögerung.
    Durchgang-Taste, falls du eine hast. Solange das Profil scharf ist, schaltet eine Profil-Taste
    **nie** auf ein anderes Profil um; wer wechseln will, schaltet erst unscharf. So geht der
    Durchgang auch, wenn alle Tasten mit Profilen belegt sind.
-2. Die Nachricht „Christian (Keypad Flur): Durchgang für 5 Minuten – Profil Nacht bleibt scharf“
+2. Die Nachricht „Ben (Keypad Flur): Durchgang für 5 Minuten – Profil Nacht bleibt scharf“
    kommt.
 3. Die **erste Eingangstür, die jetzt aufgeht**, ist für die Durchgangszeit frei – du kannst
    mehrmals raus und rein. Alle anderen Türen bleiben scharf (Einstellung „alle Eingangstüren“:
@@ -304,7 +304,7 @@ Durchgang“** ein, beim [NFC-Aufkleber](bedienteile.md#nfc-aufkleber-companion-
 | Unscharf | nichts |
 
 Beispiel: Das Nuki an der Haustür steht auf „Durchgang“. Nachts ist „Nacht“ scharf (mit
-Durchgang): Finja schließt mit ihrer Nuki-App auf – Hauswacht lässt sie herein, „Nacht“ bleibt.
+Durchgang): Mia schließt mit ihrer Nuki-App auf – Hauswacht lässt sie herein, „Nacht“ bleibt.
 Tagsüber ist „Abwesend“ scharf (ohne Durchgang): Aufschließen schaltet unscharf.
 
 ## Per Aktion oder Dashboard-Knopf

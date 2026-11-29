@@ -57,8 +57,8 @@ In der Liste steht bei jeder Person der Stand, z. B. „alle Rechte · PIN · 2 
 im Seitenblatt der Person, Karten in der Karte „Karten, Anhänger und Schloss-Kennungen“. Wird ein
 Benutzer gelöscht, werden seine Karten mit gelöscht.
 
-- **Gemeinsamer PIN:** Mehrere Benutzer dürfen denselben PIN haben („gemeinsamer PIN (Christian,
-  Petra)“, bei englischer Sprache „shared PIN (…)“). Eine Aktion ist erlaubt, wenn **mindestens einer** dieser Benutzer sie darf.
+- **Gemeinsamer PIN:** Mehrere Benutzer dürfen denselben PIN haben („gemeinsamer PIN (Ben,
+  Anna)“, bei englischer Sprache „shared PIN (…)“). Eine Aktion ist erlaubt, wenn **mindestens einer** dieser Benutzer sie darf.
 - **Gesperrter oder abgelaufener Ausweis:** wird abgelehnt wie ein falscher; zusätzlich geht
   eine Systemmeldung „gesperrter Ausweis“ raus.
 - **Ohne PIN** (Push-Knopf, Dashboard-Knöpfe, NFC-Aufkleber): Ist das Home-Assistant-Konto einem
@@ -75,8 +75,8 @@ hat („PIN“ bzw. „Kein PIN“). Im Seitenblatt der Person: **Neuer PIN** un
 PINs werden nur als Hash gespeichert – Hauswacht kann sie nie anzeigen, auch nicht hier. Wer
 seinen PIN vergessen hat, bekommt einen neuen.
 
-**Beispiel:** Petra soll einen PIN bekommen. Personen und Bedienteile → bei Petra **Bearbeiten** →
-Neuer PIN `2580` → Speichern. In der Liste steht jetzt bei Petra „PIN“.
+**Beispiel:** Anna soll einen PIN bekommen. Personen und Bedienteile → bei Anna **Bearbeiten** →
+Neuer PIN `2580` → Speichern. In der Liste steht jetzt bei Anna „PIN“.
 
 ## Rechte
 
@@ -161,7 +161,7 @@ Wichtig zu wissen:
 Wer gezwungen wird, die Anlage auszuschalten, gibt seinen **Bedrohungs-PIN** ein:
 
 - Die Anlage schaltet **ganz normal**; Bedienfeld, Logbuch und Dashboard sehen unauffällig aus
-  („geändert von Petra“).
+  („geändert von Anna“).
 - Heimlich geht ein Notruf mit höchster Priorität an die **Empfänger Bedrohungsalarm**
   (Benachrichtigungen). Keine Sirene, keine sichtbare Meldung, nie über Lautsprecher.
 - Der Bedrohungs-PIN wirkt auch, wenn der Benutzer das Recht sonst nicht hätte, und auch am

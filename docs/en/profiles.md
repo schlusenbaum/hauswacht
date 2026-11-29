@@ -474,12 +474,12 @@ works.
 
 **Examples:**
 
-- *Christian drives to work:* front door opens, a minute later the Companion app reports the
+- *Ben drives to work:* front door opens, a minute later the Companion app reports the
   location at the street corner, shortly after the Wi-Fi is gone → **away** (door and location).
-- *Niklas's phone sleeps in bed:* at 2 am the Wi-Fi drops, the app has not reported a new
+- *Leoss phone sleeps in bed:* at 2 am the Wi-Fi drops, the app has not reported a new
   location for hours → **not away** (no proof). "Arm when all away" does not arm. And since he
   was never "away", there can be no false "homecoming" in the morning either.
-- *Home Assistant restarts while Petra is out:* no door opening known, but her phone reports a
+- *Home Assistant restarts while Anna is out:* no door opening known, but her phone reports a
   fresh, precise location in town → **away** (fresh location).
 
 Once someone is proven away, that stays so until the person is home again – even if the location
@@ -507,11 +507,11 @@ the person's box. Then this also counts as proof: an entry door opened, and **af
 the **time window door + signal** later (default 5 minutes, under "More settings", with a
 recommendation from the measurement) – a signal of the person changed from "there" to "away".
 
-| What happens (time window 5 minutes) | Result for Niklas (Wi-Fi only, "uncertain") |
+| What happens (time window 5 minutes) | Result for Leo (Wi-Fi only, "uncertain") |
 |---|---|
 | Front door opens, 2 minutes later his Wi-Fi is gone | **away** |
 | At night his Wi-Fi drops, no door | not away – sleeping phone |
-| Petra goes out at 7 am, exactly in the 5 minutes after that Niklas's phone falls asleep | **wrongly away** – this is the residual risk |
+| Anna goes out at 7 am, exactly in the 5 minutes after that Leoss phone falls asleep | **wrongly away** – this is the residual risk |
 
 > **Why "uncertain"?** Hauswacht does not know **who** opened the door. If the phone happens to
 > fall asleep shortly after someone else opened the door, the person counts as away. If everyone
@@ -605,12 +605,12 @@ right away with the level and the time window.
 | **Disarm, also after arming by hand** | One of the persons comes home (away for at least 5 minutes before) → disarmed at once, no matter how it was armed. No door needed | only the location – hence the warning in the form | if you want convenience and know the risk |
 | **Let in (passage)** | An entry door opens and a person's phone reports "home" up to the time window before or while the entry delay is running (away for at least 5 minutes before) → Hauswacht lets them in **without PIN, the profile stays armed** | location **and** door; the rest of the house stays armed | "Night": the others sleep, the system stays on. Details at [let in by phone](passage.md#let-in-by-phone) |
 
-**Example "Night" with let in:** Christian and Petra are asleep, the system is on "Night". Niklas
+**Example "Night" with let in:** Ben and Anna are asleep, the system is on "Night". Leo
 comes home at 1 am. His phone reports "home" in the driveway, a minute later he unlocks the front
 door → no alarm, no PIN, "Night" stays armed. A stranger at the same door gets the normal entry
 delay and then the alarm.
 
-**Example "Away" with door proof:** everyone is away, Hauswacht armed automatically. Petra comes
+**Example "Away" with door proof:** everyone is away, Hauswacht armed automatically. Anna comes
 back from shopping, her phone reports "home", she opens the front door → disarmed at once.
 
 > **Why is "Disarm, also after arming by hand" not the recommendation?** Here the phone alone is
@@ -625,11 +625,11 @@ armed, the safe side – and you get a notification in Home Assistant.
 
 **"Disarm with door proof" in everyday life**
 
-- *The location comes too late:* Christian opens the front door, the entry delay runs. 20
+- *The location comes too late:* Ben opens the front door, the entry delay runs. 20
   seconds later his phone reports "home" → Hauswacht disarms before the alarm comes.
 - *The location comes early:* the phone already reports "home" at the street corner. Nothing
   happens yet. Two minutes later the front door opens → disarmed at once.
-- *Phantom homecoming:* Niklas's phone reports "home" at night although he is out. Without an
+- *Phantom homecoming:* Leoss phone reports "home" at night although he is out. Without an
   opened door, **nothing** happens.
 - *Burglary:* someone opens the door, but nobody has come home → normal entry delay and alarm.
 
@@ -658,7 +658,7 @@ button (the persons need to be in the observation for this):
   [recommendation for "Disarm with door proof"](observations.md#recommendation-for-disarm-with-door-proof).
 - Validity: longest time from "towards" to the door plus 5 minutes.
 
-**Example:** entry delay 30 s, after approach 90 s. Christian drives home, Proximity reports
+**Example:** entry delay 30 s, after approach 90 s. Ben drives home, Proximity reports
 "towards" at 18:02. At 18:06 he opens the front door, his iPhone only reports "home" after 70 s →
 disarmed, no alarm. A burglar at 3 am, before whom nobody approached → alarm after 30 s as always.
 

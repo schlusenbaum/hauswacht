@@ -29,7 +29,7 @@ def test_every_template_is_valid(lang: str) -> None:
 def test_templates_match_hauswacht_texts() -> None:
     assert default_title(NotifyEvent.ARMED) == "Hauswacht: scharf"
     armed = default_message(NotifyEvent.ARMED)
-    assert render(armed, EXAMPLE_VALUES_DE) == "Profil Abwesend scharf geschaltet (Christian)."
+    assert render(armed, EXAMPLE_VALUES_DE) == "Profil Abwesend scharf geschaltet (Ben)."
     # Ohne bekannte Person keine leeren Klammern
     assert render(armed, {**EXAMPLE_VALUES_DE, "wer": ""}) == "Profil Abwesend scharf geschaltet."
     assert "{sensor}" in default_message(NotifyEvent.ALARM, "en")

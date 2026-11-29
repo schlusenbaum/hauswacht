@@ -58,7 +58,7 @@ EXAMPLE_VALUES_DE: Mapping[str, str] = {
     "profil": "Abwesend",
     "melder": "Küchenfenster (Küche)",
     "offen": "Terrassentür (Wohnzimmer)",
-    "wer": "Christian",
+    "wer": "Ben",
     "sekunden": "30",
     "uhrzeit": "22:15",
     "regel": "Tür, dann Keller",

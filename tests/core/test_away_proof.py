@@ -97,12 +97,12 @@ def test_check_hint_for_person_without_location() -> None:
 
     overview = {
         "profiles": [],
-        "monitoring": {"homecoming": {"no_fix": ["Niklas"]}, "infrastructure": [{"ok": True}]},
+        "monitoring": {"homecoming": {"no_fix": ["Leo"]}, "infrastructure": [{"ok": True}]},
     }
     found = [f for f in run_checks(overview, "de") if f["code"] == "away_no_fix"]
     assert len(found) == 1
     assert found[0]["severity"] == "warning"
-    assert found[0]["text"].startswith("Niklas kann nicht als weg erkannt werden")
+    assert found[0]["text"].startswith("Leo kann nicht als weg erkannt werden")
 
 
 def test_weak_proof_door_then_signal_left() -> None:
@@ -147,7 +147,7 @@ def test_check_hint_for_weak_proof() -> None:
 
     overview = {
         "profiles": [],
-        "monitoring": {"homecoming": {"weak_proof": ["Niklas"]}, "infrastructure": [{"ok": True}]},
+        "monitoring": {"homecoming": {"weak_proof": ["Leo"]}, "infrastructure": [{"ok": True}]},
     }
     found = [f for f in run_checks(overview, "de") if f["code"] == "away_weak"]
     assert len(found) == 1

@@ -16,7 +16,7 @@ recipients and events", "Own texts" and [speech](#speech-speakers).
   "Speech"; the duress alarm never goes to speakers.
 - **Each phone only once:** the Home Assistant app offers a service (`mobile_app_…`) for every
   phone and now also a notification entity. Hauswacht only shows the service – with the phone's
-  name from Home Assistant, e.g. "Xiaomi 13 Christian" instead of "2211133g xiaomi13" – because
+  name from Home Assistant, e.g. "Pixel 7 Ben" instead of "pixel 7 ben" – because
   only it supports buttons, tidying up and critical alerts. App entities chosen earlier are
   switched to the same phone's service once.
 - **Per event** (expandable sections): on/off and own recipients.
@@ -163,7 +163,7 @@ right "May arm", and only work if the system is still disarmed.
 As soon as a profile is armed but **not everything is monitored**, this message comes – whether
 via keypad, card, push button or automation:
 
-> Profile Night is armed (Christian, Keypad). Not monitored: Entrance: front door contact – open,
+> Profile Night is armed (Ben, Keypad). Not monitored: Entrance: front door contact – open,
 > bypassed until disarming; Basement window – unavailable, monitored again as soon as it reports.
 
 Listed are:
@@ -175,7 +175,7 @@ Listed are:
 | **Open sensor that only appears in trigger rules** | until it closes and opens again |
 
 **Only one message:** if "Armed" is switched on, the gaps are simply part of that message
-("Profile Night armed (Christian). Not monitored: …"). The separate note only comes if "Armed" is
+("Profile Night armed (Ben). Not monitored: …"). The separate note only comes if "Armed" is
 off.
 
 Plus an entry under notifications in Home Assistant and the event `ArmedWithGaps` (see

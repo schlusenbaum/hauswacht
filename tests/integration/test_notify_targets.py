@@ -13,8 +13,8 @@ from custom_components.hauswacht.notify_targets import (
 
 from .conftest import make_entry, setup_entry
 
-ENTITY = "notify.xiaomi_13"
-SERVICE = "mobile_app_2211133g_xiaomi13"
+ENTITY = "notify.pixel_7"
+SERVICE = "mobile_app_pixel_7_ben"
 
 
 def _phone(hass: HomeAssistant) -> list:
@@ -23,7 +23,7 @@ def _phone(hass: HomeAssistant) -> list:
     er.async_get(hass).async_get_or_create(
         "notify", "mobile_app", "phone1", config_entry=app, suggested_object_id="xiaomi_13"
     )
-    hass.states.async_set(ENTITY, "unknown", {"friendly_name": "Xiaomi 13 Christian"})
+    hass.states.async_set(ENTITY, "unknown", {"friendly_name": "Pixel 7 Ben"})
     return async_mock_service(hass, "notify", SERVICE)
 
 
@@ -31,7 +31,7 @@ async def test_phone_listed_once_with_its_name(hass: HomeAssistant) -> None:
     _phone(hass)
     choices = notify_choices(hass)
     phone = [c for c in choices if "13" in c["name"]]
-    assert phone == [{"id": SERVICE, "name": "Xiaomi 13 Christian", "kind": "app"}]
+    assert phone == [{"id": SERVICE, "name": "Pixel 7 Ben", "kind": "app"}]
     assert canonical_targets(hass, [ENTITY, SERVICE]) == [SERVICE]
 
 

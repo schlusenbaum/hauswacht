@@ -8,7 +8,7 @@ Die Home-Assistant-App (mobile_app) bietet für jedes Handy zwei Wege:
   Text.
 
 In der Auswahl stand dasselbe Handy deshalb doppelt, einmal mit dem technischen Dienstnamen
-(„2211133g xiaomi13“) und einmal mit dem Namen aus Home Assistant („Xiaomi 13 Christian“).
+(„pixel 7 ben“) und einmal mit dem Namen aus Home Assistant („Pixel 7 Ben“).
 Hauswacht zeigt jetzt nur den Dienst – mit dem schönen Namen der Entität – und schickt auch an
 früher gewählte App-Entitäten über den Dienst, damit Knöpfe und Aufräumen funktionieren.
 """

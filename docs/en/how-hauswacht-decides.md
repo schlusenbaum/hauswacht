@@ -64,7 +64,7 @@ How to read it:
   time, the profile stays armed, otherwise there is an alarm afterwards – see
   [detect going out without a PIN](passage.md#detect-going-out-without-a-pin-exit-detection).
 
-**Example:** "Night" is armed. Petra comes home at 11 pm, the front door opens → 30 s entry
+**Example:** "Night" is armed. Anna comes home at 11 pm, the front door opens → 30 s entry
 delay. Her phone reports "home" after 12 s, the profile is set to "disarm with door proof" →
 disarmed, no alarm. A burglar through the same door → nobody comes home, nobody types a PIN →
 alarm after 30 s. A burglar through the basement window → type window → alarm at once.
@@ -104,12 +104,12 @@ flowchart TD
 - **Guest mode:** as long as it is on, the automation does not arm
   ([guest mode](profiles.md#guest-mode)).
 
-**Example:** "Away" arms when Christian and Petra are away, waiting time 15 minutes. Both leave
-at 8:00, Petra's phone reports a location in town at 8:04 → from now on both are away for sure,
-the waiting time runs → armed at 8:19. If Christian comes back at 8:10 because he forgot
+**Example:** "Away" arms when Ben and Anna are away, waiting time 15 minutes. Both leave
+at 8:00, Anna's phone reports a location in town at 8:04 → from now on both are away for sure,
+the waiting time runs → armed at 8:19. If Ben comes back at 8:10 because he forgot
 something, the waiting time stops.
 
-What the automation is doing right now ("arms when everyone is away. Not away yet: Niklas") is
+What the automation is doing right now ("arms when everyone is away. Not away yet: Leo") is
 shown on the [test card](test-mode.md#testing-presence) and on the settings page under System →
 Presence.
 
@@ -147,7 +147,7 @@ flowchart TD
 | **Disarm, also after arming by hand** | Also after arming by hand, without a door | With a warning: a phone that reports "home" after a pause disarms – even if nobody is at the door |
 | **Let in (passage)** | Coming home at night, "Night" should stay armed | Does not disarm, only opens the door ([passage](passage.md)) |
 
-**Example:** "Night" is set to "Disarm with door proof". Niklas comes home at 1 am. His iPhone joins the
+**Example:** "Night" is set to "Disarm with door proof". Leo comes home at 1 am. His iPhone joins the
 Wi-Fi at 1:02, the front door opens at 1:03 → both within the time window → disarmed. If his
 iPhone only reports once he is inside (door at 1:03, Wi-Fi at 1:03:40), it works just the same –
 as long as it happens within the entry delay. How long this takes for you is measured by the
@@ -188,7 +188,7 @@ flowchart TD
 - **Direction** only counts as "arrived" (home) or "moving away" (away). "Approaching" does not
   make anyone home.
 
-**Example:** Niklas only has ping. Without a location there is never safe proof for him. If
+**Example:** Leo only has ping. Without a location there is never safe proof for him. If
 "door + signal" is allowed for him, he counts as away when a door opened and his ping then
 reports "away". Otherwise he stays "not away" for Hauswacht, and "everyone away" waits for him.
 

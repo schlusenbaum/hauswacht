@@ -38,7 +38,7 @@ async def test_debug_log_shows_decisions_without_secrets(
     caplog.set_level(logging.DEBUG, logger="custom_components.hauswacht")
     await setup_entry(
         hass,
-        make_entry({"users": {"p": _user("Petra Beispiel")}, "notify_system": [f"notify.{PHONE}"]}),
+        make_entry({"users": {"p": _user("Anna Beispiel")}, "notify_system": [f"notify.{PHONE}"]}),
     )
     # Unscharf: Tür auf zählt nicht
     set_sensor(hass, DOOR, "on")
@@ -66,7 +66,7 @@ async def test_debug_log_shows_decisions_without_secrets(
         r.getMessage() for r in caplog.records if r.name.startswith("custom_components.hauswacht")
     )
     assert "Alarm quittiert (Profil night)" in everything
-    for secret in (PIN, "Petra", "Beispiel"):
+    for secret in (PIN, "Anna", "Beispiel"):
         assert secret not in everything, secret
 
 

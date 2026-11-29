@@ -50,35 +50,35 @@ async def _arm(hass: HomeAssistant) -> None:
 
 
 async def test_own_pin_shows_user(hass: HomeAssistant) -> None:
-    await setup_entry(hass, make_entry({"users": {"p": user("Petra", "1357")}}))
+    await setup_entry(hass, make_entry({"users": {"p": user("Anna", "1357")}}))
     assert _panel(hass).attributes["code_format"] == "number"
     await _arm(hass)
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="1357")
     state = _panel(hass)
     assert state.state == AlarmControlPanelState.DISARMED
-    assert state.attributes["changed_by"] == "Petra"
+    assert state.attributes["changed_by"] == "Anna"
 
 
 async def test_shared_pin(hass: HomeAssistant) -> None:
-    users = {"c": user("Christian", "2468"), "p": user("Petra", "2468")}
+    users = {"c": user("Ben", "2468"), "p": user("Anna", "2468")}
     await setup_entry(hass, make_entry({"users": users}))
     await _arm(hass)
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="2468")
-    assert _panel(hass).attributes["changed_by"] == "shared PIN (Christian, Petra)"
+    assert _panel(hass).attributes["changed_by"] == "shared PIN (Ben, Anna)"
 
 
 async def test_rights_any_user(hass: HomeAssistant) -> None:
     users = {
-        "n": user("Niklas", "1111", can_disarm=False),
-        "c": user("Christian", "2222", can_disarm=False),
-        "p": user("Petra", "2222"),
+        "n": user("Leo", "1111", can_disarm=False),
+        "c": user("Ben", "2222", can_disarm=False),
+        "p": user("Anna", "2222"),
     }
     await setup_entry(hass, make_entry({"users": users}))
     await _arm(hass)
     with pytest.raises(ServiceValidationError):
         await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="1111")
     assert _panel(hass).state == AlarmControlPanelState.ARMED_NIGHT
-    # gemeinsamer PIN: Petra darf, also erlaubt
+    # gemeinsamer PIN: Anna darf, also erlaubt
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="2222")
     assert _panel(hass).state == AlarmControlPanelState.DISARMED
 
@@ -105,7 +105,7 @@ async def test_blocked_or_expired_pin(hass: HomeAssistant, extra: dict) -> None:
 async def test_duress_pin_disarms_and_alerts_silently(hass: HomeAssistant) -> None:
     alert = async_mock_service(hass, "notify", WATCH)
     options = {
-        "users": {"p": user("Petra", "1357", duress="7531")},
+        "users": {"p": user("Anna", "1357", duress="7531")},
         "duress_notify": [WATCH],
     }
     await setup_entry(hass, make_entry(options))
@@ -113,7 +113,7 @@ async def test_duress_pin_disarms_and_alerts_silently(hass: HomeAssistant) -> No
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="7531")
     state = _panel(hass)
     assert state.state == AlarmControlPanelState.DISARMED
-    assert state.attributes["changed_by"] == "Petra"  # unauffällig
+    assert state.attributes["changed_by"] == "Anna"  # unauffällig
     assert len(alert) == 1
     assert "duress PIN" in alert[0].data["message"]
     notifications = _async_get_or_create_notifications(hass)
@@ -123,7 +123,7 @@ async def test_duress_pin_disarms_and_alerts_silently(hass: HomeAssistant) -> No
 async def test_duress_works_even_without_right(hass: HomeAssistant) -> None:
     async_mock_service(hass, "notify", WATCH)
     options = {
-        "users": {"n": user("Niklas", "1111", duress="9999", can_disarm=False)},
+        "users": {"n": user("Leo", "1111", duress="9999", can_disarm=False)},
         "duress_notify": [WATCH],
     }
     await setup_entry(hass, make_entry(options))
@@ -137,7 +137,7 @@ async def test_linked_user_rights_for_push(hass: HomeAssistant, hass_admin_user:
     options = {
         "push_disarm": True,
         "profiles": {"night": {"notify": [PHONE]}},
-        "users": {"n": user("Niklas", can_end_alarm=False, ha_user=hass_admin_user.id)},
+        "users": {"n": user("Leo", can_end_alarm=False, ha_user=hass_admin_user.id)},
     }
     await setup_entry(hass, make_entry(options))
     await _arm(hass)
@@ -163,22 +163,22 @@ async def test_automation_shows_automatik(hass: HomeAssistant) -> None:
 async def test_repair_issue_when_not_everyone_has_pin(hass: HomeAssistant) -> None:
     from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
 
-    users = {"c": user("Christian", "1357"), "p": user("Petra")}
+    users = {"c": user("Ben", "1357"), "p": user("Anna")}
     await setup_entry(hass, make_entry({"users": users}))
     issue = ir.async_get(hass).async_get_issue("hauswacht", "users_without_pin")
     assert issue is not None
-    assert "Petra" in issue.translation_placeholders["people"]
+    assert "Anna" in issue.translation_placeholders["people"]
 
 
 async def test_repair_issue_names_master_pin(hass: HomeAssistant) -> None:
     from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
 
-    users = {"master": {**user("Master-PIN", "8642")}, "p": user("Petra")}
+    users = {"master": {**user("Master-PIN", "8642")}, "p": user("Anna")}
     await setup_entry(hass, make_entry({"users": users}))
     issue = ir.async_get(hass).async_get_issue("hauswacht", "users_without_pin")
     assert issue is not None
     assert issue.translation_key == "users_master_pin_only"
-    assert issue.translation_placeholders["people"] == "Petra"
+    assert issue.translation_placeholders["people"] == "Anna"
 
 
 async def test_no_repair_issue_when_all_have_pin(hass: HomeAssistant) -> None:
@@ -187,7 +187,7 @@ async def test_no_repair_issue_when_all_have_pin(hass: HomeAssistant) -> None:
     # Konten ohne Hauswacht-Benutzer (Dienste, Wandtablet) sind keine Personen ohne PIN
     for name in ("Grafana", "mqtt-user", "Tablett"):
         await hass.auth.async_create_user(name)
-    users = {"c": user("Christian", "1357"), "p": user("Petra", "1357")}
+    users = {"c": user("Ben", "1357"), "p": user("Anna", "1357")}
     await setup_entry(hass, make_entry({"users": users}))
     assert ir.async_get(hass).async_get_issue("hauswacht", "users_without_pin") is None
 

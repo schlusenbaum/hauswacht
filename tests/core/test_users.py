@@ -36,9 +36,9 @@ def fake_verify(code: str | None, stored: PinHash | None) -> bool:
     return stored is not None and code == stored.digest
 
 
-CHRISTIAN = User("c", "Christian", pin=ph("1111"), duress_pin=ph("9111"), ha_user="ha-c")
-PETRA = User("p", "Petra", pin=ph("1111"), can_disarm=False)
-NIKLAS = User("n", "Niklas", pin=ph("2222"), can_disarm=False)
+CHRISTIAN = User("c", "David", pin=ph("1111"), duress_pin=ph("9111"), ha_user="ha-c")
+PETRA = User("p", "Carla", pin=ph("1111"), can_disarm=False)
+NIKLAS = User("n", "Emil", pin=ph("2222"), can_disarm=False)
 GAST = User("g", "Gast", pin=ph("3333"), valid_from=1000.0, valid_until=2000.0)
 GESPERRT = User("x", "Alt", pin=ph("4444"), active=False)
 ALL = (CHRISTIAN, PETRA, NIKLAS, GAST, GESPERRT)
@@ -51,18 +51,18 @@ def match(code: str, now: float = 1500.0):  # type: ignore[no-untyped-def]
 def test_single_user_pin() -> None:
     m = match("2222")
     assert m.users == (NIKLAS,)
-    assert label(m.users) == "Niklas"
+    assert label(m.users) == "Emil"
 
 
 def test_shared_pin_shows_all_names() -> None:
     m = match("1111")
     assert set(m.users) == {CHRISTIAN, PETRA}
-    assert label(m.users) == "gemeinsamer PIN (Christian, Petra)"
+    assert label(m.users) == "gemeinsamer PIN (Carla, David)"
 
 
 def test_rights_if_any_user_may() -> None:
-    assert allowed(match("1111").users, Action.DISARM)  # Christian darf
-    assert not allowed(match("2222").users, Action.DISARM)  # Niklas nicht
+    assert allowed(match("1111").users, Action.DISARM)  # David darf
+    assert not allowed(match("2222").users, Action.DISARM)  # Emil nicht
     assert allowed(match("2222").users, Action.ARM)
 
 
@@ -102,16 +102,16 @@ def test_has_codes_and_ha_user() -> None:
 
 def test_pin_conflicts() -> None:
     # normaler PIN darf keinem Bedrohungs-PIN gleichen
-    assert pin_conflicts("9111", ALL, kind="pin", verify=fake_verify) == ["Christian"]
+    assert pin_conflicts("9111", ALL, kind="pin", verify=fake_verify) == ["David"]
     assert pin_conflicts("1111", ALL, kind="pin", verify=fake_verify) == []  # gemeinsam ok
     # auch der eigene Bedrohungs-PIN zählt
-    assert pin_conflicts("9111", ALL, kind="pin", exclude="c", verify=fake_verify) == ["Christian"]
+    assert pin_conflicts("9111", ALL, kind="pin", exclude="c", verify=fake_verify) == ["David"]
     # Bedrohungs-PIN darf keinem normalen gleichen
-    assert pin_conflicts("2222", ALL, kind="duress", verify=fake_verify) == ["Niklas"]
+    assert pin_conflicts("2222", ALL, kind="duress", verify=fake_verify) == ["Emil"]
     # eigener alter Bedrohungs-PIN zählt beim Ersetzen nicht
     assert pin_conflicts("9111", ALL, kind="duress", exclude="c", verify=fake_verify) == []
     assert pin_conflicts("9111", ALL, kind="duress", exclude="p", verify=fake_verify) == [
-        "Christian"
+        "David"
     ]
 
 
@@ -121,7 +121,7 @@ def test_parse_users_with_legacy_pin() -> None:
         "pin_digest": "bb",
         "users": {
             "u1": {
-                "name": "Petra",
+                "name": "Carla",
                 "pin_salt": "s",
                 "pin_digest": "d",
                 "can_disarm": False,
@@ -132,7 +132,7 @@ def test_parse_users_with_legacy_pin() -> None:
         },
     }
     users = parse_users(options)
-    assert [u.name for u in users] == [LEGACY_USER_NAME, "Petra"]
+    assert [u.name for u in users] == [LEGACY_USER_NAME, "Carla"]
     petra = users[1]
     assert petra.pin == PinHash(salt="s", digest="d")
     assert petra.can_disarm is False
@@ -155,16 +155,16 @@ def test_migrate_legacy_pin() -> None:
 
 
 def test_people_without_pin() -> None:
-    only_me = [User("c", "Christian", pin=ph("1111"), ha_user="ha-c")]
+    only_me = [User("c", "David", pin=ph("1111"), ha_user="ha-c")]
     # Home-Assistant-Konten ohne Hauswacht-Benutzer (Grafana, MQTT, Tablet) zählen nicht
     assert people_without_pin(only_me) == []
-    users = [*only_me, User("p", "Petra"), User("f", "Finja", pin=ph("2222"))]
-    assert people_without_pin(users) == ["Petra"]
+    users = [*only_me, User("p", "Carla"), User("f", "Mia", pin=ph("2222"))]
+    assert people_without_pin(users) == ["Carla"]
     # ohne PINs ist alles egal
-    assert people_without_pin([User("p", "Petra")]) == []
+    assert people_without_pin([User("p", "Carla")]) == []
     # Master-PIN zählt nicht als Person
-    master = [User("master", "Master-PIN", pin=ph("9999")), User("c", "Christian")]
-    assert people_without_pin(master, ignore=["master"]) == ["Christian"]
+    master = [User("master", "Master-PIN", pin=ph("9999")), User("c", "David")]
+    assert people_without_pin(master, ignore=["master"]) == ["David"]
 
 
 # --- Rechte je Bereich -------------------------------------------------------
@@ -242,9 +242,9 @@ def test_card_pin_parsed() -> None:
 
 
 def test_label_in_english() -> None:
-    users = (User("c", "Christian"), User("p", "Petra"))
-    assert label(users, "en") == "shared PIN (Christian, Petra)"
-    assert label(users[:1], "en") == "Christian"
+    users = (User("c", "David"), User("p", "Carla"))
+    assert label(users, "en") == "shared PIN (Carla, David)"
+    assert label(users[:1], "en") == "David"
 
 
 def test_tag_names_parsed_for_own_cards_only() -> None:
@@ -252,7 +252,7 @@ def test_tag_names_parsed_for_own_cards_only() -> None:
         {
             "users": {
                 "c": {
-                    "name": "Christian",
+                    "name": "David",
                     "tags": ["04-a1-b2", "0011"],
                     "tag_names": {"04a1b2": " Schlüsselbund ", "FREMD": "x", "0011": ""},
                 }
@@ -267,13 +267,13 @@ def test_tag_names_parsed_for_own_cards_only() -> None:
 
 def test_identity_label_with_card_name() -> None:
     users = parse_users(
-        {"users": {"c": {"name": "Christian", "tags": ["AB12"], "tag_names": {"AB12": "Uhr"}}}}
+        {"users": {"c": {"name": "David", "tags": ["AB12"], "tag_names": {"AB12": "Uhr"}}}}
     )
     assert tag_credential("ab-12", users) == "Uhr"
     assert tag_credential("FFFF", users) == ""
     identity = Identity(kind="card", users=users, credential=tag_credential("AB12", users))
-    assert identity_label(identity) == "Christian · Uhr"
-    assert identity_label(Identity(kind="pin", users=users)) == "Christian"
+    assert identity_label(identity) == "David · Uhr"
+    assert identity_label(Identity(kind="pin", users=users)) == "David"
 
 
 def test_disabled_cards_do_not_match_but_are_recognised() -> None:
@@ -281,7 +281,7 @@ def test_disabled_cards_do_not_match_but_are_recognised() -> None:
         {
             "users": {
                 "c": {
-                    "name": "Christian",
+                    "name": "David",
                     "tags": ["AA11"],
                     "tags_disabled": ["BB22", "AA11"],  # doppelt: aktiv gewinnt
                     "tag_names": {"BB22": "Geldbörse"},
@@ -295,7 +295,7 @@ def test_disabled_cards_do_not_match_but_are_recognised() -> None:
     assert not match_tag("BB22", users, 0).ok
     found = disabled_tag("bb-22", users)
     assert found is not None
-    assert found[0].name == "Christian"
+    assert found[0].name == "David"
     assert found[1] == "Geldbörse"
     assert disabled_tag("AA11", users) is None
 
