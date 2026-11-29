@@ -33,6 +33,8 @@ WS_TYPE = f"{DOMAIN}/overview"
 WS_HOMECOMING = f"{DOMAIN}/homecoming/report"
 WS_RESET = f"{DOMAIN}/measurements/reset"
 RESET_PARTS = ("homecoming", "arrival", "departure", "silence")
+WS_SAMPLES = f"{DOMAIN}/measurements/samples"
+WS_IGNORE = f"{DOMAIN}/measurements/ignore"
 ISSUE_PREFIX = "check_"
 ISSUE_TRANSLATION = "check_finding"
 REFRESH = timedelta(hours=1)
@@ -103,6 +105,52 @@ def ws_measurements_reset(
     connection.send_result(msg["id"], {"ok": True})
 
 
+def _samples(main: Any) -> dict[str, Any]:
+    """Einzelwerte und was daraus folgt (Empfehlung Türbeleg je Person, Eingänge je Tür)."""
+    from .core.homecoming import door_proof_advice, entry_stats  # noqa: PLC0415
+
+    observer = main.homecoming
+    return {
+        "samples": observer.samples(),
+        "proof": door_proof_advice(observer.stats()),
+        "entry": entry_stats(observer.entry_timings()),
+    }
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): WS_SAMPLES})
+@callback
+def ws_measurement_samples(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Einzelne Messwerte zum Prüfen (0.67). Schaltet nichts."""
+    main = _main(hass)
+    if main is None or main.homecoming is None:
+        connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
+        return
+    connection.send_result(msg["id"], _samples(main))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): WS_IGNORE, vol.Required("id"): str, vol.Required("ignored"): bool}
+)
+@callback
+def ws_measurement_ignore(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Einen Einzelwert nicht (mehr) mitzählen – z. B. einen Ausreißer (0.67)."""
+    main = _main(hass)
+    if main is None or main.homecoming is None:
+        connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
+        return
+    if not main.homecoming.set_ignored(msg["id"], msg["ignored"]):
+        connection.send_error(msg["id"], "unknown_sample", "Diesen Messwert gibt es nicht.")
+        return
+    _LOGGER.info("Messwert %s mitzählen: %s", msg["id"].split("|", 1)[0], not msg["ignored"])
+    connection.send_result(msg["id"], _samples(main))
+
+
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
     if hass.data.get(DATA_WS):
@@ -110,6 +158,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_overview)
     websocket_api.async_register_command(hass, ws_homecoming_report)
     websocket_api.async_register_command(hass, ws_measurements_reset)
+    websocket_api.async_register_command(hass, ws_measurement_samples)
+    websocket_api.async_register_command(hass, ws_measurement_ignore)
     hass.data[DATA_WS] = True
 
 
