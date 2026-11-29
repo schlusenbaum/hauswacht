@@ -43,7 +43,8 @@ NIGHT = range(0, 6)  # Stunden, die als „nachts“ gelten
 
 
 # „weg“-Zeit für die Haus-Zeile: ab, bis (None = noch weg), fälschlich, Tür davor
-Away = tuple[float, float | None, bool, float]
+# (ab, bis, fälschlich, Tür, Sekunden vom ersten „weg“ bis bestätigt – fürs Fenster)
+Away = tuple[float, float | None, bool, float, float]
 Span = tuple[float, float, bool, float]
 
 
@@ -150,8 +151,9 @@ class History:
     now: float
     window: float  # s: Zeitfenster nach der Tür (wie „Tür + Signal“)
     is_night: Callable[[float], bool] = lambda _t: False
-    # s: Wartezeit im Profil. Kürzere Irrtümer hätten nicht scharf geschaltet – Hauswacht bricht
-    # ab, sobald die Person wieder zuhause ist – und zählen deshalb nicht als „fälschlich“.
+    # s: Bestätigungsfenster im Profil (ADR 0022, Anzeige). Seit 0.67 wird sofort scharf, sobald
+    # die letzte Person im Fenster bestätigt weg ist – jeder Irrtum, der als „weg“ zählt, hätte
+    # scharf geschaltet. Wer erst nach dem Fenster bestätigt ist, macht nicht scharf (``house``).
     wait: float = DEFAULT_WAIT * 60
 
 
@@ -174,14 +176,15 @@ def simulate(
             found = max(known) if known and len(known) == len(per) else None
         if found is not None:
             delays.append(found)
-            away.append((trip.door + found, trip.back, False, trip.door))
+            first = min(d for d in per if d is not None)
+            away.append((trip.door + found, trip.back, False, trip.door, found - first))
     mistakes: int | None = None
     night = 0
     if rules.mode == MODE_ONE:
         backs: dict[float, float | None] = {}
         for s in leave:
             for flip in hist.flips.get(s, ()):
-                if not flip.mistake or flip.duration < hist.wait:
+                if not flip.mistake:
                     continue
                 if rules.door and (
                     flip.door_before is None or not 0 <= flip.at - flip.door_before <= hist.window
@@ -191,7 +194,7 @@ def simulate(
         events = _count_events(backs)
         mistakes = len(events)
         night = sum(1 for t in events if hist.is_night(t))
-        away.extend((t, backs.get(t), True, t) for t in events)
+        away.extend((t, backs.get(t), True, t, 0.0) for t in events)
     median = statistics.median(delays) if delays else None
     return Outcome(len(hist.trips), len(delays), median, mistakes, night), away
 
@@ -206,10 +209,8 @@ def signal_summary(signal: str, hist: History) -> dict[str, Any]:
         "seen": len(delays),  # bei so vielen Weggängen sagte das Signal „weg“
         "median": round(statistics.median(delays)) if delays else None,
         "mistakes": len(_count_events(f.at for f in flips if f.mistake)),
-        # davon so lang, dass sie scharf geschaltet hätten (länger als die Wartezeit)
-        "mistakes_long": len(
-            _count_events(f.at for f in flips if f.mistake and f.duration >= hist.wait)
-        ),
+        # seit 0.67 (Bestätigungsfenster, sofort scharf) hätte jeder Irrtum scharf geschaltet
+        "mistakes_long": len(_count_events(f.at for f in flips if f.mistake)),
         "longest_mistake": round(max((f.duration for f in flips if f.mistake), default=0)) or None,
     }
 
@@ -348,31 +349,35 @@ def _intersect(a: Sequence[Span], b: Sequence[Span]) -> list[Span]:
 def house(
     away: Mapping[str, Sequence[Away]],
     persons: Sequence[str],
-    delay_minutes: int,
+    window_minutes: int,
     now: float,
 ) -> dict[str, Any]:
     """Wie oft wäre ein Profil mit „Scharf, wenn alle weg“ scharf geworden?
 
-    ``away``: je Person die „weg“-Zeiten aus :func:`simulate`. Das Haus ist leer, wo sich die
-    Zeiten **aller** Personen überschneiden; scharf wird es, wenn das mindestens die Wartezeit
-    lang so bleibt.
+    ``away``: je Person die „weg“-Zeiten aus :func:`simulate`; zählen nur, wenn sie im
+    Bestätigungsfenster bestätigt waren. Das Haus ist leer, wo sich die Zeiten **aller**
+    Personen überschneiden; seit 0.67 wird es dann **sofort** scharf (ADR 0022).
 
     - ``armed``: so oft scharf
     - ``wrong``: davon war mindestens eine Person vermutlich gar nicht weg
     - ``short``: davon kam jemand nach weniger als 10 Minuten zurück
     - ``after``: typische Minuten von der Tür des Letzten bis „scharf“
     """
-    wait = delay_minutes * 60
+    window = window_minutes * 60
     empty: list[Span] | None = None
     for person in persons:
-        mine = _union((s, e if e is not None else now, w, d) for s, e, w, d in away.get(person, ()))
+        mine = _union(
+            (s, e if e is not None else now, w, d)
+            for s, e, w, d, spread in away.get(person, ())
+            if spread <= window  # erst nach dem Fenster bestätigt: hätte nicht scharf geschaltet
+        )
         empty = mine if empty is None else _intersect(empty, mine)
-    armed = [x for x in (empty or []) if x[1] - x[0] >= wait]
-    after = [x[0] + wait - x[3] for x in armed if not x[2]]
+    armed = [x for x in (empty or []) if x[1] > x[0]]
+    after = [x[0] - x[3] for x in armed if not x[2]]
     return {
         "armed": len(armed),
         "wrong": sum(1 for x in armed if x[2]),
-        "short": sum(1 for x in armed if x[1] - (x[0] + wait) < SHORT_TRIP),
+        "short": sum(1 for x in armed if x[1] - x[0] < SHORT_TRIP),
         "after": round(statistics.median(after) / 60, 1) if after else None,
     }
 
@@ -433,12 +438,10 @@ def whatif(data: WhatIfInput) -> dict[str, Any]:
         if not members or any(p not in data.persons for p in members):
             result["profiles"][pid] = {"observed": False}
             continue
-        quick = min(delay, 3)
         result["profiles"][pid] = {
             "observed": True,
             "delay": delay,
             "current": house(current_away, members, delay, data.now),
             "advised": house(advised_away, members, delay, data.now),
-            "advised_quick": {"delay": quick, **house(advised_away, members, quick, data.now)},
         }
     return result
