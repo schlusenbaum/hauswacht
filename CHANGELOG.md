@@ -6,6 +6,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Geändert
+
+- System → Anwesenheit: „Beleg für ‚weg‘“ und „Zählt als Ortung (Geofence)“ erscheinen nur noch
+  bei „Hauswacht bestätigt“ – bei den anderen Wegen spielen sie keine Rolle. Gespeicherte Werte
+  bleiben erhalten.
+
 ## [0.67.0b3] - 2026-11-29
 
 ### Korrigiert

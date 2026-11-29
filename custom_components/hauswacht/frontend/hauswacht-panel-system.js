@@ -1145,7 +1145,7 @@ class HauswachtSystemEditor extends HTMLElement {
     if (k === "homecoming") {
       const persons = [...new Set([...d.persons, ...d.signal_persons])];
       const signals = persons
-        .map((p, i) => `<div class="box"><b>${se((d.person_choices.find((c) => c.id === p) || { name: p }).name)}</b>${this._entityList(`sig:${i}`, d.signals[p] || [], d.signal_choices)}${this._presenceTable(p, d)}${this._presRule(p, d).mode === "one" ? "" : this._weakPick(p, d)}${this._geofencePick(p, d)}</div>`)
+        .map((p, i) => `<div class="box"><b>${se((d.person_choices.find((c) => c.id === p) || { name: p }).name)}</b>${this._entityList(`sig:${i}`, d.signals[p] || [], d.signal_choices)}${this._presenceTable(p, d)}${this._presRule(p, d).mode === "all" ? this._weakPick(p, d) + this._geofencePick(p, d) : ""}</div>`)
         .join("");
       return `<h2>${se(this._t("homecoming"))}</h2>
         ${this._chk("observe", d.observe, this._t("observe"))}
