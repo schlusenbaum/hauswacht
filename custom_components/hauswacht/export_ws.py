@@ -145,6 +145,7 @@ def _entities(hass: HomeAssistant, main: Any) -> dict[str, Any]:
 async def build_export(hass: HomeAssistant, main: Any, language: str) -> dict[str, Any]:
     """Alles für die Fehlersuche – mit Platzhaltern statt echter Namen und Geheimnisse."""
     from .advisor_ws import build_facts, check  # noqa: PLC0415
+    from .core.profiles import active_options  # noqa: PLC0415
     from .core.scenarios import scenarios  # noqa: PLC0415
     from .overview import build_overview  # noqa: PLC0415
     from .system_settings_ws import _measurements  # noqa: PLC0415
@@ -169,7 +170,7 @@ async def build_export(hass: HomeAssistant, main: Any, language: str) -> dict[st
         "measurements": _safely(lambda: _measurements(main)),
         "findings": _safely(lambda: check(hass, main, options, language)),
         "scenarios": _safely(
-            lambda: scenarios(options, build_facts(hass, main, options), language)
+            lambda: scenarios(active_options(options), build_facts(hass, main, options), language)
         ),
         "entities": _safely(lambda: _entities(hass, main)),
     }

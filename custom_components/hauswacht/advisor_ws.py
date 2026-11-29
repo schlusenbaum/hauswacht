@@ -40,7 +40,7 @@ from .core.away_proof import parse_proof_settings
 from .core.changes import Change
 from .core.homecoming import DIRECTION_AWAY, DIRECTION_HOME, DIRECTION_NEUTRAL, door_proof_advice
 from .core.homecoming import entry_stats as entry_stats_of
-from .core.profiles import profile_behaviour, profile_ids
+from .core.profiles import active_options, profile_behaviour, profile_ids
 from .core.returning import parse_return
 from .core.scenarios import scenarios
 from .core.sensor_types import SensorType, default_type, excluded_sensors
@@ -150,7 +150,8 @@ def build_facts(
 def check(
     hass: HomeAssistant, main: Any, options: Mapping[str, Any], language: str
 ) -> list[dict[str, Any]]:
-    return advise(options, build_facts(hass, main, options), language)
+    active = active_options(options)  # ausgeschaltete Profile prüft der Check-up nicht
+    return advise(active, build_facts(hass, main, active), language)
 
 
 def _language(hass: HomeAssistant, wanted: str | None) -> str:
@@ -294,7 +295,9 @@ def ws_advisor_scenarios(
     options = main.entry.options
     facts = build_facts(hass, main, options)
     language = _language(hass, msg.get("language"))
-    connection.send_result(msg["id"], {"scenarios": scenarios(options, facts, language)})
+    connection.send_result(
+        msg["id"], {"scenarios": scenarios(active_options(options), facts, language)}
+    )
 
 
 @websocket_api.require_admin

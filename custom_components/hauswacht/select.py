@@ -40,7 +40,10 @@ class HauswachtProfileSelect(HauswachtEntity, SelectEntity):
 
     def __init__(self, entry: HauswachtConfigEntry, runtime: HauswachtRuntime) -> None:
         super().__init__(entry, "profile", runtime)
-        self._attr_options = [info.name for info in profile_infos(self.runtime.options)]
+        # Nur eingeschaltete Profile (ADR 0023)
+        self._attr_options = [
+            info.name for info in profile_infos(self.runtime.options) if info.enabled
+        ]
 
     @property
     def current_option(self) -> str | None:

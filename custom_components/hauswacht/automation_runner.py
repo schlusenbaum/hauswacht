@@ -83,7 +83,7 @@ from .core.presence_rules import (
     ha_value,
     parse_presence_rules,
 )
-from .core.profiles import profile_ids
+from .core.profiles import auto_enabled, profile_ids
 from .core.returning import ReturnConfig, parse_return
 from .core.state_machine import AlarmState
 from .core.texts import tr
@@ -157,10 +157,12 @@ class AutomationRunner:
         configs = {
             pid: cfg
             for pid in profile_ids(options)
-            if (cfg := parse_automation(options, pid)).enabled
+            if auto_enabled(options, pid) and (cfg := parse_automation(options, pid)).enabled
         }
         returns = {
-            pid: back for pid in profile_ids(options) if (back := parse_return(options, pid)).active
+            pid: back
+            for pid in profile_ids(options)
+            if auto_enabled(options, pid) and (back := parse_return(options, pid)).active
         }
         self.engine.configure(configs, returns)
         raw = options.get(OPT_HOMECOMING_SIGNALS, {})

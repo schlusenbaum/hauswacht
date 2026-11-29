@@ -51,6 +51,7 @@ class ProfileInfo:
     name: str
     icon: str
     panel_mode: str | None
+    enabled: bool = True  # Profil an/aus (ADR 0023)
 
 
 def _bounded_int(value: Any, default: int, minimum: int, maximum: int) -> int:
@@ -91,7 +92,63 @@ def profile_info(options: Mapping[str, Any], profile_id: str) -> ProfileInfo:
         name=str(stored.get("name") or profile_id),
         icon=str(stored.get("icon") or DEFAULT_ICON),
         panel_mode=mode if mode in PANEL_MODES else None,
+        enabled=profile_enabled(options, profile_id),
     )
+
+
+OPT_PROFILE_ENABLED = "enabled"  # Profil an/aus (ADR 0023), Standard an
+OPT_AUTO_ENABLED = "auto_enabled"  # Automatik an/aus (ADR 0023), Standard an
+
+
+def profile_enabled(options: Mapping[str, Any], profile_id: str) -> bool:
+    """Ist das Profil an? Ein ausgeschaltetes lässt sich nicht scharf schalten (ADR 0023)."""
+    return _stored(options, profile_id).get(OPT_PROFILE_ENABLED, True) is not False
+
+
+def auto_enabled(options: Mapping[str, Any], profile_id: str) -> bool:
+    """Läuft die Automatik des Profils? Nur, wenn Profil und Automatik an sind (ADR 0023)."""
+    stored = _stored(options, profile_id)
+    return profile_enabled(options, profile_id) and stored.get(OPT_AUTO_ENABLED, True) is not False
+
+
+def enabled_profile_ids(options: Mapping[str, Any]) -> tuple[str, ...]:
+    return tuple(pid for pid in profile_ids(options) if profile_enabled(options, pid))
+
+
+def active_options(options: Mapping[str, Any]) -> dict[str, Any]:
+    """Optionen ohne ausgeschaltete Profile – für Check-up und Szenarien (ADR 0023)."""
+    view = dict(options)
+    view["profiles"] = {
+        pid: data
+        for pid, data in _stored_profiles(options).items()
+        if profile_enabled(options, str(pid))
+    }
+    return view
+
+
+def set_profile_flag(
+    options: Mapping[str, Any], profile_id: str, key: str, value: bool, *, armed: bool
+) -> dict[str, Any]:
+    """Profil an/aus oder Automatik an/aus setzen (ADR 0023). Fehler als ``ValueError``:
+
+    - ``profile_armed``: ausschalten nur, wenn das Profil unscharf ist
+    - ``last_profile``: mindestens ein Profil muss an bleiben
+    """
+    if key not in (OPT_PROFILE_ENABLED, OPT_AUTO_ENABLED) or profile_id not in profile_ids(options):
+        raise ValueError("unknown")
+    if key == OPT_PROFILE_ENABLED and not value:
+        if armed:
+            raise ValueError("profile_armed")
+        if enabled_profile_ids(options) == (profile_id,):
+            raise ValueError("last_profile")
+    new = dict(options)
+    profiles = {k: dict(v) for k, v in _stored_profiles(options).items() if isinstance(v, Mapping)}
+    if value:
+        profiles[profile_id].pop(key, None)  # Standard an: nichts speichern
+    else:
+        profiles[profile_id][key] = False
+    new["profiles"] = profiles
+    return new
 
 
 def profile_infos(options: Mapping[str, Any]) -> list[ProfileInfo]:
@@ -110,15 +167,15 @@ def find_profile(options: Mapping[str, Any], reference: str) -> str | None:
 
 
 def profile_for_mode(options: Mapping[str, Any], mode: str) -> str | None:
-    """Das Profil, das einem Bedienfeld-Knopf zugeordnet ist."""
+    """Das Profil, das einem Bedienfeld-Knopf zugeordnet ist (nur eingeschaltete, ADR 0023)."""
     for info in profile_infos(options):
-        if info.panel_mode == mode:
+        if info.panel_mode == mode and info.enabled:
             return info.profile_id
     return None
 
 
 def used_panel_modes(options: Mapping[str, Any]) -> tuple[str, ...]:
-    used = {info.panel_mode for info in profile_infos(options) if info.panel_mode}
+    used = {info.panel_mode for info in profile_infos(options) if info.panel_mode and info.enabled}
     return tuple(mode for mode in PANEL_MODES if mode in used)
 
 

@@ -115,11 +115,14 @@ from .core.passage import (
 from .core.profile_settings import SettingError
 from .core.profile_settings import write as write_setting
 from .core.profiles import (
+    auto_enabled,
     build_profiles,
     find_profile,
     profile_behaviour,
+    profile_enabled,
     profile_info,
     profile_infos,
+    set_profile_flag,
     stale_after_seconds,
     stale_overrides_seconds,
 )
@@ -598,6 +601,32 @@ class HauswachtRuntime:
         self._store.async_delay_save(self._storage_data, 0)
         self._notify()
 
+    async def async_set_profile_flag(self, profile_id: str, key: str, value: bool) -> None:
+        """Profil an/aus bzw. Automatik an/aus (ADR 0023) – speichert und lädt neu."""
+        main = self.main
+        armed = any(
+            area.ctx.profile is not None
+            and area.ctx.profile.profile_id == profile_id
+            and area.ctx.state is not AlarmState.DISARMED
+            for area in main.areas.values()
+        )
+        try:
+            options = set_profile_flag(main.entry.options, profile_id, key, value, armed=armed)
+        except ValueError as err:
+            code = str(err)
+            known = code in ("profile_armed", "last_profile")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key=code if known else "invalid_setting",
+                translation_placeholders={
+                    "profile": main.profile_name(profile_id),
+                    "setting": key,
+                },
+            ) from err
+        _LOGGER.info("Profil %s: %s = %s", profile_id, key, value)
+        await main._store.async_save(main._storage_data())
+        self.hass.config_entries.async_update_entry(main.entry, options=options)
+
     async def async_set_profile_setting(self, key: str, value: Any) -> None:
         """Eine Einstellung des bearbeiteten Profils ändern – nur im unscharfen Zustand."""
         if not self.all_disarmed:
@@ -1025,6 +1054,13 @@ class HauswachtRuntime:
                 translation_key="unknown_profile",
                 translation_placeholders={"profile": profile_ref},
             )
+        if not profile_enabled(self.options, profile_id):
+            # Profil aus (ADR 0023): lässt sich nicht scharf schalten
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="profile_disabled",
+                translation_placeholders={"profile": self.profile_name(profile_id)},
+            )
         sensors = self.profile_sensors(profile_id)
         engine = build_engine(
             [
@@ -1046,7 +1082,9 @@ class HauswachtRuntime:
             self.armed_sensors = sensors | engine.watched()
             self._engine = engine
             closing = parse_arm_on_close(self.entry.options, profile_id)
-            self._exit_doors = closing.doors if closing.enabled else frozenset()
+            # „Scharf beim Schließen der Tür“ gehört zur Automatik (ADR 0023)
+            closes = closing.enabled and auto_enabled(self.entry.options, profile_id)
+            self._exit_doors = closing.doors if closes else frozenset()
             self._exit_settle = closing.settle
         previous = self.changed_by
         self.changed_by = changed_by

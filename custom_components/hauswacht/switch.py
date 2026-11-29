@@ -14,10 +14,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .core.profile_settings import SWITCHES, read_switch
+from .core.profiles import (
+    OPT_AUTO_ENABLED,
+    OPT_PROFILE_ENABLED,
+    profile_ids,
+    profile_info,
+)
 from .core.tilt import parse_tilt_sources
 from .entity import HauswachtEntity
 from .profile_setting_entities import ProfileSettingEntity
-from .runtime import HauswachtConfigEntry
+from .runtime import HauswachtConfigEntry, HauswachtRuntime
 
 
 async def async_setup_entry(
@@ -34,6 +40,13 @@ async def async_setup_entry(
                 for key in SWITCHES
                 # "Gekippte Fenster erlaubt" nur, wenn es Melder mit Kippstellung gibt
                 if key != "tilt_allowed" or parse_tilt_sources(entry.options)
+            ),
+            # Profil an/aus und Automatik an/aus je Profil, in jedem Bereich (ADR 0023)
+            *(
+                ProfileFlagSwitch(entry, area, pid, flag)
+                for area in entry.runtime_data.areas.values()
+                for pid in profile_ids(area.options)
+                for flag in (OPT_PROFILE_ENABLED, OPT_AUTO_ENABLED)
             ),
         ]
     )
@@ -124,3 +137,39 @@ class ProfileSwitch(ProfileSettingEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.runtime.async_set_profile_setting(self._key, False)
+
+
+class ProfileFlagSwitch(HauswachtEntity, SwitchEntity):
+    """Profil an/aus bzw. Automatik an/aus (ADR 0023).
+
+    Ausschalten eines Profils geht nur, wenn es unscharf ist; mindestens eins bleibt an. Die
+    Automatik umfasst alles, was das Profil von selbst schaltet.
+    """
+
+    def __init__(
+        self, entry: HauswachtConfigEntry, runtime: HauswachtRuntime, profile_id: str, flag: str
+    ) -> None:
+        kind = "profile_enabled" if flag == OPT_PROFILE_ENABLED else "profile_auto"
+        super().__init__(entry, f"{kind}_{profile_id}", runtime)
+        self._profile_id = profile_id
+        self._flag = flag
+        self._attr_translation_key = kind
+        self._attr_translation_placeholders = {
+            "profile": profile_info(runtime.options, profile_id).name
+        }
+        self._attr_icon = (
+            "mdi:shield-check-outline" if flag == OPT_PROFILE_ENABLED else "mdi:robot-outline"
+        )
+
+    @property
+    def is_on(self) -> bool:
+        stored = self.runtime.entry.options.get("profiles", {}).get(self._profile_id, {})
+        if not isinstance(stored, dict):
+            return True
+        return stored.get(self._flag, True) is not False
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.runtime.async_set_profile_flag(self._profile_id, self._flag, True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.runtime.async_set_profile_flag(self._profile_id, self._flag, False)
