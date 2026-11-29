@@ -59,6 +59,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Entitäts-ID bleibt).
 - **Datenschutz:** „Ortung eingefroren“ speichert keine Koordinaten mehr, nur einen kurzen
   Prüfwert.
+- Ausgangserkennung: „Längere Wartezeit erlauben“ steht jetzt direkt unter „Stille Wartezeit
+  (Minuten)“, neben dem Feld steht das Höchstmaß. Mit Melder im Haus (keine Wartezeit) ist der
+  Haken ausgeblendet.
 
 ### Beim Update
 

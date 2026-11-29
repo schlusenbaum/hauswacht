@@ -249,7 +249,7 @@ durch.
 | Einstellung | Wert |
 |---|---|
 | **Wartezeit** (nur ohne Melder im Haus) | 1 bis 5 Minuten, Standard 3. So lange bliebe ein Einbruch ohne Melder im Haus höchstens still. Die Messung „Weggehen“ zeigt unter System → Anwesenheit, wie schnell eure Handys nach der Tür „weg“ sagen |
-| **Länger als 5 Minuten** (mit „Alle Einstellungen zeigen“, Expertenoption) | bis 15 Minuten – mit deutlichem Warnhinweis |
+| **Längere Wartezeit erlauben** (Expertenoption, nur ohne Melder im Haus) | Im Profil im Block „Rein und raus“: erst oben **„Alle Einstellungen zeigen“** einschalten, dann erscheint der Haken direkt unter **„Stille Wartezeit (Minuten)“**. Mit Haken lassen sich dort bis 15 Minuten eintragen (neben dem Feld steht „höchstens 15“) – mit deutlichem Warnhinweis. Mit Melder im Haus gibt es keine Wartezeit, deshalb fehlen dann Feld und Haken |
 
 ### Was sicher bleibt
 

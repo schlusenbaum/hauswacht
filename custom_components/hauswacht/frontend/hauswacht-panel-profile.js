@@ -58,7 +58,8 @@ const PT = {
     exitInsideNone: "Keine passenden Melder gefunden (Bewegungsmelder, Lichter, Schalter).",
     exitNoInside: "Ohne Melder im Haus gilt die stille Wartezeit für jede Öffnung der Eingangstür, solange jemand zuhause ist – auch für einen Einbruch: Die Sirene käme erst nach der Wartezeit. Die Nachricht mit „Alarm jetzt“ kommt trotzdem sofort. Empfehlung: einen Bewegungsmelder im Flur oder an der Treppe oder das Treppenlicht eintragen.",
     exitExpert: "Längere Wartezeit erlauben (bis 15 Minuten, Expertenoption)",
-    exitExpertWarn: "So lange bliebe ein Einbruch ohne Melder im Haus still. Nur wählen, wenn eure Handys wirklich so lange brauchen, um „weg“ zu melden.",
+    exitExpertWarn: "Jetzt lässt sich oben bei „Stille Wartezeit (Minuten)“ bis 15 eintragen. So lange bliebe ein Einbruch ohne Melder im Haus still. Nur wählen, wenn eure Handys wirklich so lange brauchen, um „weg“ zu melden.",
+    exitWaitMax: "höchstens {m}",
     exitNoDelay: "Das Profil hat keine Eingangsverzögerung – ohne sie gibt es nichts aufzuschieben.",
     passageOn: "Durchgang erlauben",
     passageHint: "Gedacht für Profile, die nur die Außenhaut überwachen: Melder im Haus bleiben scharf – der Durchgang hilft nur an den Außentüren. Reinkommen: in der Eingangsverzögerung PIN oder Karte und eine Profil-Taste (oder die Durchgang-Taste) am Keypad. Rausgehen: solange scharf, PIN oder Karte und irgendeine Profil-Taste (es wird nie umgeschaltet) oder die Durchgang-Taste.",
@@ -297,7 +298,8 @@ const PT = {
     exitInsideNone: "No suitable sensors found (motion sensors, lights, switches).",
     exitNoInside: "Without a sensor in the house the silent waiting time applies to every opening of the entry door while someone is home – also to a break-in: the siren would only come after the waiting time. The message with “Alarm now” still comes immediately. Recommendation: add a motion sensor in the hallway or on the stairs, or the stair light.",
     exitExpert: "Allow a longer waiting time (up to 15 minutes, expert option)",
-    exitExpertWarn: "A break-in without a sensor in the house would stay silent that long. Only choose this if your phones really take that long to report “away”.",
+    exitExpertWarn: "Now you can enter up to 15 above under “Silent waiting time (minutes)”. A break-in without a sensor in the house would stay silent that long. Only choose this if your phones really take that long to report “away”.",
+    exitWaitMax: "at most {m}",
     exitNoDelay: "The profile has no entry delay – without it there is nothing to postpone.",
     passageOn: "Allow passage",
     passageHint: "Meant for profiles that only watch the outer shell: sensors inside stay armed – the passage only helps at the outer doors. Coming in: during the entry delay, PIN or card and any profile key (or the passage key) at the keypad. Going out: while armed, PIN or card and any profile key (never switches profile) or the passage key.",
@@ -891,11 +893,12 @@ ${this._returnSection(c, lim, t)}
       : `<div class="muted">${pe(this._t("exitInsideNone"))}</div>`;
     return `<div class="chk" style="margin-top:12px"><input type="checkbox" data-x="enabled" ${x.enabled ? "checked" : ""}><span><b>${pe(this._t("exitOn"))}</b>${inf("exit_enabled")}</span></div>
       ${x.enabled && !Number(d.entry_delay) ? `<div class="warn">${pe(this._t("exitNoDelay"))}</div>` : ""}
-      ${x.enabled ? `${x.inside.length ? "" : `<label>${pe(this._t("exitWait"))}${inf("exit_wait")}</label><input class="small" type="number" min="1" max="${max}" data-x="wait" data-num="1" value="${pe(Math.min(x.wait, max))}">`}
+      ${x.enabled ? `${x.inside.length ? "" : `<label>${pe(this._t("exitWait"))}${inf("exit_wait")}</label><input class="small" type="number" min="1" max="${max}" data-x="wait" data-num="1" value="${pe(Math.min(x.wait, max))}"> <span class="muted">${pe(this._t("exitWaitMax").replace("{m}", max))}</span>
+      ${this._more("exit", `<div class="chk"><input type="checkbox" data-x="expert" ${x.expert ? "checked" : ""}><span>${pe(this._t("exitExpert"))}</span></div>${x.expert ? `<div class="warn">${pe(this._t("exitExpertWarn"))}</div>` : ""}`)}`}
       <label>${pe(this._t("exitInside"))}${inf("exit_inside")}</label><div class="scroll">${inside}</div>
       ${x.inside.length ? "" : `<div class="warn">${pe(this._t("exitNoInside"))}</div>`}` : ""}
       ${this._how("exit")}
-      ${x.enabled ? this._more("exit", `<div class="chk"><input type="checkbox" data-x="expert" ${x.expert ? "checked" : ""}><span>${pe(this._t("exitExpert"))}</span></div>${x.expert ? `<div class="warn">${pe(this._t("exitExpertWarn"))}</div>` : ""}`) : ""}`;
+`;
   }
 
   // --- Bei Rückkehr (ADR 0015) ----------------------------------------------------

@@ -241,7 +241,7 @@ home".
 | Setting | Value |
 |---|---|
 | **Waiting time** (only without a sensor in the house) | 1 to 5 minutes, default 3. A break-in without a sensor in the house would stay silent at most this long. The "leaving" measurement under System → Presence shows how quickly your phones report "away" after the door |
-| **Longer than 5 minutes** (with "Show all settings", expert option) | up to 15 minutes – with a clear warning |
+| **Allow a longer waiting time** (expert option, only without a sensor in the house) | In the profile in the block "In and out": first switch on **"Show all settings"** at the top, then the tick appears directly below **"Silent waiting time (minutes)"**. With the tick you can enter up to 15 minutes there (next to the field it says "at most 15") – with a clear warning. With a sensor in the house there is no waiting time, so field and tick are missing then |
 
 ### What stays safe
 
