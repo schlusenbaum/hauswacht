@@ -150,19 +150,15 @@ async def test_arm_when_all_away_at_once(hass: HomeAssistant) -> None:
     assert [e for e in events if e.data["type"] == "AutoArmConfirmed"]
 
 
-async def test_signal_coming_back_cancels_window(hass: HomeAssistant) -> None:
-    """Das WLAN von B ist kurz weg (Fenster offen) und kommt zurück: Fenster abgebrochen."""
-    hass.states.async_set(SIGNAL, "on")
-    await _setup(
-        hass, {"homecoming_signals": {B: [SIGNAL]}}, auto_away_persons=[A, B], auto_away_delay=15
-    )
+async def test_return_cancels_window(hass: HomeAssistant) -> None:
+    """B ist „nicht zuhause“, aber ohne Beleg (Fenster offen) und kommt zurück: abgebrochen."""
+    await _setup(hass, auto_away_persons=[A, B], auto_away_delay=15)
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _person(hass, A, "not_home")
-    hass.states.async_set(SIGNAL, "off")  # B: erstes „weg“, Person sagt noch „home“
+    hass.states.async_set(B, "not_home")  # ohne Koordinaten: erstes „weg“, Beleg fehlt
     await hass.async_block_till_done()
     assert [e for e in events if e.data["type"] == "AutoArmScheduled"]
-    hass.states.async_set(SIGNAL, "on")  # doch noch da
-    await hass.async_block_till_done()
+    await _person(hass, B, "home")  # doch noch da
     assert [e for e in events if e.data["type"] == "AutoArmCancelled"]
     await _later(hass, 20)
     assert _state(hass) == AlarmControlPanelState.DISARMED

@@ -225,36 +225,47 @@ class AutomationEngine:
                 self.home[person] = new
         actions += self._returned(now, arrived, long_away, alarm)
         first = first_left or {}
-        for pid, cfg in self.configs.items():
-            if not cfg.away_sources:
-                continue
-            window = cfg.away_delay * 60
-            values = [current.get(p) for p in cfg.away_sources]
-            if all_away_values(values):
-                # Bestätigungsfenster (ADR 0022): das erste „weg“ der letzten Person öffnet es;
-                # ist sie im Fenster bestätigt weg, sofort scharf – sonst ist es verfallen.
-                # Nur solange unscharf, und nur einmal, bis wieder jemand zuhause ist.
-                if self.away_due.pop(pid, None) is not None:
-                    actions.append(CancelTimer(pid))
-                if alarm.state is not AlarmState.DISARMED or pid in self.away_done:
-                    continue
-                self.away_done.add(pid)
-                start = max(self._left_at(p, first, now) for p in cfg.away_sources)
-                if now - start <= window:
-                    actions.append(Note("AutoArmConfirmed", pid, {"seconds": round(now - start)}))
-                    actions.append(Arm(pid, REASON_AWAY))
-                else:
-                    actions.append(Note("AutoArmExpired", pid, {"minutes": cfg.away_delay}))
-                continue
-            if any(current.get(p) is True for p in cfg.away_sources):
-                self.away_done.discard(pid)  # jemand zuhause: beim nächsten Weggehen neu
-            until = self._window_until(cfg, current, first, window)
-            if (
-                until is not None
-                and until > now
-                and alarm.state is AlarmState.DISARMED
-                and pid not in self.away_done
-            ):
+        for pid in self.configs:
+            actions += self._away_profile(pid, current, first, now=now, alarm=alarm)
+        return actions
+
+    def _away_profile(
+        self,
+        pid: str,
+        current: Mapping[str, bool | None],
+        first: Mapping[str, float | None],
+        *,
+        now: float,
+        alarm: AlarmView,
+    ) -> list[Action]:
+        """„Scharf, wenn alle weg“ eines Profils mit Bestätigungsfenster (ADR 0022)."""
+        actions: list[Action] = []
+        cfg = self.configs[pid]
+        if not cfg.away_sources:
+            return actions
+        window = cfg.away_delay * 60
+        values = [current.get(p) for p in cfg.away_sources]
+        if all_away_values(values):
+            # Bestätigungsfenster (ADR 0022): das erste „weg“ der letzten Person öffnet es;
+            # ist sie im Fenster bestätigt weg, sofort scharf – sonst ist es verfallen.
+            # Nur solange unscharf, und nur einmal, bis wieder jemand zuhause ist.
+            if self.away_due.pop(pid, None) is not None:
+                actions.append(CancelTimer(pid))
+            if alarm.state is not AlarmState.DISARMED or pid in self.away_done:
+                return actions
+            self.away_done.add(pid)
+            start = max(self._left_at(p, first, now) for p in cfg.away_sources)
+            if now - start <= window:
+                actions.append(Note("AutoArmConfirmed", pid, {"seconds": round(now - start)}))
+                actions.append(Arm(pid, REASON_AWAY))
+            else:
+                actions.append(Note("AutoArmExpired", pid, {"minutes": cfg.away_delay}))
+            return actions
+        if any(current.get(p) is True for p in cfg.away_sources):
+            self.away_done.discard(pid)  # jemand zuhause: beim nächsten Weggehen neu
+        until = self._window_until(cfg, current, first, window)
+        if until is not None and alarm.state is AlarmState.DISARMED and pid not in self.away_done:
+            if until > now:
                 if self.away_due.get(pid) != until:
                     if pid in self.away_due:
                         actions.append(CancelTimer(pid))
@@ -262,10 +273,16 @@ class AutomationEngine:
                         actions.append(Note("AutoArmScheduled", pid, {"minutes": cfg.away_delay}))
                     self.away_due[pid] = until
                     actions.append(StartTimer(pid, max(1, round(until - now))))
-                continue
+                return actions
+            # Fenster vorbei, die letzte Person ist noch nicht bestätigt: verfallen
             if self.away_due.pop(pid, None) is not None:
                 actions.append(CancelTimer(pid))
-                actions.append(Note("AutoArmCancelled", pid))
+            self.away_done.add(pid)
+            actions.append(Note("AutoArmExpired", pid, {"minutes": cfg.away_delay}))
+            return actions
+        if self.away_due.pop(pid, None) is not None:
+            actions.append(CancelTimer(pid))
+            actions.append(Note("AutoArmCancelled", pid))
         return actions
 
     def _left_at(self, person: str, first: Mapping[str, float | None], now: float) -> float:
@@ -284,12 +301,15 @@ class AutomationEngine:
     ) -> float | None:
         """Läuft gerade ein Bestätigungsfenster? Bis wann – sonst None (nur Anzeige und Ablauf).
 
-        Offen ist es, wenn alle übrigen Personen schon weg sind und die noch fehlenden ein erstes
-        „weg“ haben (z. B. das WLAN ist weg, die Ortung fehlt noch).
+        Offen ist es, wenn alle übrigen Personen schon weg sind und die noch fehlenden nicht mehr
+        als zuhause gelten und ein erstes „weg“ haben (z. B. WLAN weg, Beleg fehlt noch). Das
+        Fenster beginnt beim ersten „weg“-Signal – auch wenn das vor dem Ende von „zuhause“ war.
         """
         pending = [p for p in cfg.away_sources if current.get(p) is not False]
+        if not pending or any(current.get(p) is True for p in pending):
+            return None  # noch jemand zuhause: kein Fenster
         starts = [first.get(p) for p in pending]
-        if not pending or any(t is None for t in starts):
+        if any(t is None for t in starts):
             return None
         return max(t for t in starts if t is not None) + window
 

@@ -449,6 +449,9 @@ class Sim:
             return
         if timer.kind == "away":
             pid = timer.data
+            self.evaluate()  # erst neu bewerten (Mindestdauer endet evtl. genau jetzt)
+            if pid not in self.engine.away_due:
+                return
             config = self.engine.configs[pid]
             values = [self._current().get(p) for p in config.away_sources]
             self.run(self.engine.away_elapsed(pid, values))

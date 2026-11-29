@@ -673,6 +673,14 @@ class AutomationRunner:
     @callback
     def _away_elapsed(self, profile_id: str, _now: datetime) -> None:
         self._away_timers.pop(profile_id, None)
+        # Erst neu bewerten (z. B. endet die Mindestdauer genau jetzt) – dann erst verfallen lassen
+        due = self.engine.away_due.get(profile_id)
+        self._evaluate(max(dt_util.utcnow().timestamp(), due or 0.0))
+        if profile_id not in self.engine.away_due:
+            return  # inzwischen entschieden (scharf) oder abgebrochen
+        cancel = self._away_timers.pop(profile_id, None)
+        if cancel is not None:
+            cancel()
         cfg = self.configs.get(profile_id)
         values = [self.person_home(p) for p in cfg.away_sources] if cfg is not None else []
         self._run(self.engine.away_elapsed(profile_id, values))
