@@ -206,7 +206,7 @@ def test_person_trigger_in_scenarios() -> None:
     found = _by_key(scenarios(options, _facts(located=frozenset({ANNA}))))
     leave = found["all_leave:away"]
     assert leave["result"] == OK
-    assert any("eigener Auslöser" in step["text"] for step in leave["steps"])
+    assert any("Home Assistant entscheidet" in step["text"] for step in leave["steps"])
     assert found["phones_sleep:away"]["result"] == OK
 
 
@@ -220,3 +220,23 @@ def test_all_leave_window_too_short() -> None:
     options = _options(auto_away_persons=[ANNA, BEN], auto_away_delay=15)
     leave = _by_key(scenarios(options, _facts()))["all_leave:away"]
     assert leave["result"] == OK
+
+
+def test_return_others_leave_before_all_away_arms() -> None:
+    """Wer bei „alle weg“ nicht zählt, geht zuerst – sonst Alarm schon beim Weggehen."""
+    back = {"mode": "passage", "persons": [ANNA, BEN], "window": 5}
+    options = _options(auto_away_persons=[ANNA], auto_away_delay=15, **{"return": back})
+    found = _by_key(scenarios(options, _facts()))
+    anna = found[f"return:away:{ANNA}"]
+    texts = [s["text"] for s in anna["steps"]]
+    assert anna["result"] != BAD, anna["summary"]
+    assert texts.index("Ben geht aus dem Haus.") < texts.index("Anna geht aus dem Haus.")
+    assert "ALARM." not in texts
+
+
+def test_confirmed_window_is_not_called_cancelled() -> None:
+    options = _options(auto_away_persons=[ANNA, BEN], auto_away_delay=15)
+    found = _by_key(scenarios(options, _facts()))
+    texts = [s["text"] for s in found["all_leave:away"]["steps"]]
+    assert not any("abgebrochen" in t for t in texts)
+    assert "Profil Abwesend wird automatisch scharf (alle weg)." in texts

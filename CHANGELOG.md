@@ -6,6 +6,18 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.67.0b3] - 2026-11-29
+
+### Korrigiert
+
+- Szenario „… kommt heim“: Wer bei „Scharf, wenn alle weg“ nicht steht, geht jetzt zuerst aus
+  dem Haus. Vorher war das Profil schon scharf, wenn diese Person durch die Tür ging – die
+  Vorschau zeigte dann einen Alarm beim Weggehen und „Fehlalarm nach -8800 s“. Ein Alarm schon
+  beim Weggehen wird jetzt auch so benannt.
+- Szenario-Ablauf: „Bestätigungsfenster abgebrochen“ erscheint nur noch, wenn es wirklich
+  abgebrochen wurde – nicht mehr beim Scharfschalten.
+- Szenario-Ablauf: „gilt jetzt als weg (Home Assistant entscheidet)“ statt „(eigener Auslöser)“.
+
 ## [0.67.0b2] - 2026-11-29
 
 ### Geändert

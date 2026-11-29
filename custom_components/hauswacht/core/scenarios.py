@@ -134,7 +134,7 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "proof_weak": "Tür + Signal – unsicher",
         "proof_one_door": "Tür, danach eines der Signale weg (eines reicht)",
         "proof_one": "eines der Signale weg, ohne Tür – unsicher",
-        "proof_trigger": "eigener Auslöser",
+        "proof_trigger": "Home Assistant entscheidet",
         # Ergebnisse
         "r_alarm_after": "Alarm nach {s} s – so soll es sein.",
         "r_alarm_now": "Sofort Alarm – so soll es sein.",
@@ -143,6 +143,8 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "r_disarmed_now": "Unscharf, sobald die Tür aufgeht – ohne PIN, ohne Alarm.",
         "r_disarmed_before": "Unscharf, schon bevor die Tür aufgeht – ohne PIN, ohne Alarm.",
         "r_let_in": "Reingelassen nach {s} s – das Profil bleibt scharf, kein Alarm.",
+        "r_alarm_leaving": "Alarm schon beim Weggehen: Das Profil war scharf, während noch jemand "
+        "durch die Tür ging. Prüfen, wer bei „Scharf, wenn alle weg“ steht.",
         "r_false_alarm": "Fehlalarm nach {s} s: das Handy meldet sich zu spät. Abhilfe: längere "
         "Eingangsverzögerung (Vorschlag im Check-up).",
         "r_pin_needed": "Nichts passiert von selbst – {person} muss in der Eingangsverzögerung "
@@ -213,7 +215,7 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "proof_weak": "door + signal – uncertain",
         "proof_one_door": "door, then one of the signals away (one is enough)",
         "proof_one": "one of the signals away, without a door – uncertain",
-        "proof_trigger": "own trigger",
+        "proof_trigger": "Home Assistant decides",
         "r_alarm_after": "Alarm after {s} s – as it should be.",
         "r_alarm_now": "Immediate alarm – as it should be.",
         "r_no_alarm": "No alarm! The door does not trigger in this profile.",
@@ -221,6 +223,8 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "r_disarmed_now": "Disarmed as soon as the door opens – without PIN, without alarm.",
         "r_disarmed_before": "Disarmed even before the door opens – without PIN, without alarm.",
         "r_let_in": "Let in after {s} s – the profile stays armed, no alarm.",
+        "r_alarm_leaving": "Alarm already while leaving: the profile was armed while someone was "
+        "still going through the door. Check who is in “arm when all away”.",
         "r_false_alarm": "False alarm after {s} s: the phone reports too late. Fix: a longer "
         "entry delay (suggestion in the check-up).",
         "r_pin_needed": "Nothing happens on its own – {person} has to disarm with PIN, card or "
@@ -507,6 +511,9 @@ class Sim:
                 self.note("s_expired", profile=self.pname(action.profile_id))
                 self.expired = True
                 continue
+            if isinstance(action, Note) and action.kind == "AutoArmCancelled":
+                self.note("s_cancel")
+                continue
             if action is REFRESH or isinstance(action, Note):
                 continue
             if isinstance(action, StartTimer):
@@ -514,10 +521,11 @@ class Sim:
                 m = action.seconds // 60
                 self.note("s_timer", profile=self.pname(action.profile_id), m=m)
             elif isinstance(action, CancelTimer):
+                # Nur das Fenster-Ende entfernen – ob abgebrochen, bestätigt oder neu gestellt,
+                # sagt die Note dazu (AutoArmCancelled, AutoArmConfirmed, StartTimer)
                 self.timers = [
                     t for t in self.timers if not (t.kind == "away" and t.data == action.profile_id)
                 ]
-                self.note("s_cancel")
             elif isinstance(action, Arm):
                 if arm_allowed(self.ctx.state, guest=False) is None:
                     self.note("s_auto_armed", profile=self.pname(action.profile_id))
@@ -616,7 +624,11 @@ def _return(
     door = doors[0] if doors else None
     sim = Sim(options, facts, lang)
     sim.label(f"return:{pid}:{person}", pid, "t_return", person=facts.name(person))
-    _leave(sim, [person, *(p for p in sim.people if p != person)], door)
+    # Erst gehen alle, die bei „Scharf, wenn alle weg“ nicht zählen – sonst wäre das Profil schon
+    # scharf, wenn sie durch die Tür gehen (Fehlalarm, der mit der Heimkehr nichts zu tun hat)
+    order = [person, *(p for p in sim.people if p != person)]
+    others = [p for p in order if p not in auto.away_persons]
+    _leave(sim, [*others, *(p for p in order if p in auto.away_persons)], door)
     if auto.away_persons:
         sim.wait(auto.away_delay * 60 + 60)
     if sim.ctx.state is AlarmState.DISARMED:
@@ -649,6 +661,8 @@ def _return_verdict(sim: Sim, person: str, opened: float) -> dict[str, Any]:
         # Von Hand scharf: hier wird bewusst nicht automatisch unscharf – die Person schaltet
         # in der Eingangsverzögerung selbst unscharf (kein Fehlalarm, nur ohne Komfort)
         return sim.result(WARN, "r_pin_needed_manual", s=seconds, person=sim.name(person))
+    if sim.alarm_at is not None and sim.alarm_at < opened:
+        return sim.result(BAD, "r_alarm_leaving")
     if sim.alarm_at is not None:
         return sim.result(BAD, "r_false_alarm", s=round(sim.alarm_at - opened))
     if sim.let_in_at is not None:
