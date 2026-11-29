@@ -710,8 +710,9 @@ class AutomationRunner:
         first = {person: self._first_left(person) for person in current}
         self._run(self.engine.presence(current, now, self._alarm(), first))
         self._check_conflicts(assessed, now)
+        shown = tuple(sorted(p for p in self.conflicts.active if self.conflicts.shown(p)))
         # Anzeige (Testkarte, Einstellungsseite) nur bei einer Änderung auffrischen
-        signature = (tuple(sorted(current.items())), tuple(sorted(self.engine.away_due)))
+        signature = (tuple(sorted(current.items())), tuple(sorted(self.engine.away_due)), shown)
         if signature != self._shown:
             self._shown = signature
             if _LOGGER.isEnabledFor(logging.DEBUG):
