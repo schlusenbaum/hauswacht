@@ -28,9 +28,9 @@ async def test_disabled_profile_cannot_be_armed(hass: HomeAssistant) -> None:
     state = hass.states.get(PANEL)
     assert state is not None
     assert state.state == AlarmControlPanelState.DISARMED
-    select = hass.states.get("select.hauswacht_profil")
+    select = hass.states.get("select.hauswacht_profile")
     assert select is not None
-    assert "Nacht" not in select.attributes["options"]
+    assert not {"Nacht", "Night"} & set(select.attributes["options"])
 
 
 async def test_switch_profile_off_and_on(hass: HomeAssistant) -> None:

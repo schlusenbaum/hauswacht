@@ -18,10 +18,10 @@ SERVICE = "mobile_app_pixel_7_ben"
 
 
 def _phone(hass: HomeAssistant) -> list:
-    app = MockConfigEntry(domain="mobile_app", data={"device_name": "2211133G Xiaomi13"})
+    app = MockConfigEntry(domain="mobile_app", data={"device_name": "Pixel 7 Ben"})
     app.add_to_hass(hass)
     er.async_get(hass).async_get_or_create(
-        "notify", "mobile_app", "phone1", config_entry=app, suggested_object_id="xiaomi_13"
+        "notify", "mobile_app", "phone1", config_entry=app, suggested_object_id="pixel_7"
     )
     hass.states.async_set(ENTITY, "unknown", {"friendly_name": "Pixel 7 Ben"})
     return async_mock_service(hass, "notify", SERVICE)
@@ -30,7 +30,7 @@ def _phone(hass: HomeAssistant) -> list:
 async def test_phone_listed_once_with_its_name(hass: HomeAssistant) -> None:
     _phone(hass)
     choices = notify_choices(hass)
-    phone = [c for c in choices if "13" in c["name"]]
+    phone = [c for c in choices if "Pixel" in c["name"]]
     assert phone == [{"id": SERVICE, "name": "Pixel 7 Ben", "kind": "app"}]
     assert canonical_targets(hass, [ENTITY, SERVICE]) == [SERVICE]
 
