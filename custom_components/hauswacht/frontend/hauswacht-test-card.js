@@ -50,9 +50,11 @@ const TEXT = {
       reasonSim: "simuliert (nur für Hauswacht)",
       reasonHome: "zuhause laut: {by}",
       reasonNoProof: "alle Signale „weg“, aber kein Beleg – zählt nicht als weg",
-      reasonEntity: "eigener Auslöser, Zustand „{s}“",
+      reasonEntity: "Home Assistant entscheidet, Zustand „{s}“",
+      reasonWaiting: "Home Assistant sagt „weg“ („{s}“) – Mindestdauer läuft bis {t}",
+      conflict: "⚠ {text}",
       reasonUnclear: "unklar: {by}",
-      proofs: { fresh: "Beleg: frische Ortung außerhalb", door: "Beleg: Tür + Ortung außerhalb", weak: "Beleg: Tür + Signal (unsicher)", one_door: "Beleg: Tür + eines der Signale", one: "Beleg: eines der Signale (ohne Tür, unsicher)", trigger: "eigener Auslöser", simulated: "Beleg: simuliert", other: "Beleg vorhanden" },
+      proofs: { fresh: "Beleg: frische Ortung außerhalb", door: "Beleg: Tür + Ortung außerhalb", weak: "Beleg: Tür + Signal (unsicher)", one_door: "Beleg: Tür + eines der Signale", one: "Beleg: eines der Signale (ohne Tür, unsicher)", trigger: "Home Assistant entscheidet", simulated: "Beleg: simuliert", other: "Beleg vorhanden" },
       line: {
         otherArmed: "nicht nötig, „{other}“ ist scharf",
         armedStates: { armed: "ist scharf", arming: "wird scharf (Ausgangsverzögerung)", pending: "Eingangsverzögerung läuft", triggered: "Alarm", alarm_hold: "Alarm" },
@@ -157,9 +159,11 @@ const TEXT = {
       reasonSim: "simulated (for Hauswacht only)",
       reasonHome: "home according to: {by}",
       reasonNoProof: "all signals “away”, but no proof – does not count as away",
-      reasonEntity: "own trigger, state “{s}”",
+      reasonEntity: "Home Assistant decides, state “{s}”",
+      reasonWaiting: "Home Assistant says “away” (“{s}”) – minimum duration until {t}",
+      conflict: "⚠ {text}",
       reasonUnclear: "unclear: {by}",
-      proofs: { fresh: "Proof: fresh location outside", door: "Proof: door + location outside", weak: "Proof: door + signal (uncertain)", one_door: "Proof: door + one of the signals", one: "Proof: one of the signals (no door, uncertain)", trigger: "own trigger", simulated: "Proof: simulated", other: "Proof available" },
+      proofs: { fresh: "Proof: fresh location outside", door: "Proof: door + location outside", weak: "Proof: door + signal (uncertain)", one_door: "Proof: door + one of the signals", one: "Proof: one of the signals (no door, uncertain)", trigger: "Home Assistant decides", simulated: "Proof: simulated", other: "Proof available" },
       line: {
         otherArmed: "not needed, \"{other}\" is armed",
         armedStates: { armed: "is armed", arming: "arming (exit delay)", pending: "entry delay running", triggered: "alarm", alarm_hold: "alarm" },
@@ -297,6 +301,7 @@ const STYLE = `
   .row.sim .state { color: var(--warning-color); }
   .status { font-size: 0.85em; color: var(--secondary-text-color); }
   .status.warn { color: var(--warning-color); }
+  .state.conflict { color: var(--warning-color); }
   .status.muted { opacity: 0.7; }
   .phase { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: var(--secondary-background-color, rgba(127,127,127,.1)); }
   .rules { margin: 0 0 8px; font-size: 0.9em; }
@@ -795,6 +800,7 @@ class HauswachtTestCard extends HTMLElement {
     if (r.kind === "away") return (t.proofs[r.proof] || t.proofs.other) + (r.at ? ` (${time(r.at)})` : "");
     if (r.kind === "no_proof") return t.reasonNoProof;
     if (r.kind === "entity") return t.reasonEntity.replace("{s}", r.state ?? "–");
+    if (r.kind === "waiting") return t.reasonWaiting.replace("{s}", r.state ?? "–").replace("{t}", r.until ? time(r.until) : "–");
     if (r.kind === "unclear") return t.reasonUnclear.replace("{by}", (r.by || []).join(", ") || "–");
     return "";
   }
@@ -827,7 +833,7 @@ class HauswachtTestCard extends HTMLElement {
           .join("");
         return `<div class="row ${row.simulated ? "sim" : ""}"><ha-icon icon="${row.state === "home" ? "mdi:home-account" : row.state === "away" ? "mdi:account-arrow-right" : "mdi:account-question"}"></ha-icon>
           <div class="info"><div class="name">${esc(row.name)}: <b>${esc(t.states[row.state])}</b>${esc(approach)}</div>
-          <div class="state">${esc(this._presenceReason(row))}</div></div>
+          <div class="state">${esc(this._presenceReason(row))}</div>${row.conflict ? `<div class="state conflict">${esc(t.conflict.replace("{text}", row.conflict.text))}</div>` : ""}</div>
           <div class="btns">${btns}</div></div>`;
       })
       .join("");

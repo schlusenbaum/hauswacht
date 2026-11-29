@@ -178,6 +178,24 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "lone": "{sensor} hat innerhalb einer Stunde {count}-mal eine Auslöseregel begonnen, die "
         "nicht erfüllt wurde. Bitte Melder prüfen (Empfindlichkeit, Ausrichtung, Batterie).",
         # Automatik
+        "conflict_title": "Hauswacht: Anwesenheit widersprüchlich",
+        "conflict_ha_away": (
+            "{name}: Home Assistant sagt seit {minutes} min „weg“, Hauswacht noch nicht. "
+            "Grund: {reason} Tipp: Unter System → Anwesenheit für {name} „Home Assistant "
+            "entscheidet“ wählen oder das Signal fürs Weggehen abwählen."
+        ),
+        "conflict_hw_away": (
+            "{name}: Hauswacht sagt seit {minutes} min „weg“, Home Assistant aber „zuhause“. "
+            "„Scharf, wenn alle weg“ könnte scharf schalten, obwohl {name} da ist. Bitte prüfen, "
+            "welches Signal sich irrt (System → Anwesenheit)."
+        ),
+        "conflict_reason_home": "{names} sagt noch „zuhause“.",
+        "conflict_reason_unclear": "{names} liefert gerade nichts Brauchbares.",
+        "conflict_reason_no_proof": ("Es fehlt ein Beleg (Ortung draußen oder Tür + Ortung)."),
+        "conflict_reason_frozen": (
+            "Die Ortung meldet seit über 24 Stunden dieselbe Position und zählt nicht als Beleg."
+        ),
+        "conflict_reason_other": "Hauswacht wartet noch auf eine Bestätigung.",
         "window_expired_title": "Hauswacht: nicht automatisch scharf",
         "window_expired": (
             "Profil {profile} wurde nicht scharf geschaltet: Das Bestätigungsfenster von "
@@ -449,6 +467,25 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "lone_title": "Hauswacht: sensor often triggers alone",
         "lone": "{sensor} started a trigger rule {count} times within an hour without it being "
         "met. Please check the sensor (sensitivity, alignment, battery).",
+        "conflict_title": "Hauswacht: presence contradictory",
+        "conflict_ha_away": (
+            "{name}: Home Assistant has been saying “away” for {minutes} min, Hauswacht not yet. "
+            "Reason: {reason} Tip: under System → Presence choose “Home Assistant decides” for "
+            "{name} or untick the signal for leaving."
+        ),
+        "conflict_hw_away": (
+            "{name}: Hauswacht has been saying “away” for {minutes} min, but Home Assistant says "
+            "“home”. “Arm when everyone is away” could arm although {name} is there. Please check "
+            "which signal is wrong (System → Presence)."
+        ),
+        "conflict_reason_home": "{names} still says “home”.",
+        "conflict_reason_unclear": "{names} currently delivers nothing usable.",
+        "conflict_reason_no_proof": "Proof is missing (location outside or door + location).",
+        "conflict_reason_frozen": (
+            "The location has been reporting the same position for over 24 hours and does not "
+            "count as proof."
+        ),
+        "conflict_reason_other": "Hauswacht is still waiting for a confirmation.",
         "window_expired_title": "Hauswacht: not armed automatically",
         "window_expired": (
             "Profile {profile} was not armed: the confirmation window of {minutes} min ran out "

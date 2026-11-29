@@ -229,8 +229,11 @@ proof), `Neustart` (restart).
 
 | `type` | When | Fields |
 |---|---|---|
-| `AutoArmScheduled` | Everyone left – arming after the waiting time planned (since 0.64.0b5 only while the system is disarmed) | `profile_id`, `minutes` |
-| `AutoArmCancelled` | Planned arming cancelled (someone came back) | `profile_id` |
+| `AutoArmScheduled` | Confirmation window opened: the last person has a first “away”, the confirmation is still missing (*from 0.67*; until 0.66: arming after the waiting time planned). Only while the system is disarmed | `profile_id`, `minutes` (length of the window) |
+| `AutoArmCancelled` | Confirmation window cancelled (someone home again) | `profile_id` |
+| `AutoArmConfirmed` | *From 0.67:* everyone confirmed away within the window – arming at once | `profile_id`, `seconds` (from the last person's first “away” to the confirmation) |
+| `AutoArmExpired` | *From 0.67:* confirmation window expired – not armed (with a system message) | `profile_id`, `minutes` |
+| `PresenceConflict` | *From 0.67:* Home Assistant and Hauswacht say different things about a person for longer than the threshold ([hint on contradiction](profiles.md#hint-on-contradiction)) | `person`, `direction` (`ha_away` or `hw_away`), `reason`, `minutes` |
 | `AutoArmed` | Armed automatically | `profile_id`, `reason` |
 | `AutoArmSkipped` | Not armed (not disarmed, guest mode …) | `profile_id`, `reason`, possibly `guest_mode: true` |
 | `AutoArmFailed` | Arming failed (e.g. open windows) | `profile_id`, `reason`, `details` |

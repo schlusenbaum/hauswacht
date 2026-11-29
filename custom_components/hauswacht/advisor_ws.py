@@ -33,12 +33,14 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .core.advisor import Facts, Measured, advise, find_fix, patch
 from .core.automation import parse_automation
 from .core.away_proof import parse_proof_settings
 from .core.changes import Change
+from .core.conflicts import conflict_minutes, summary
 from .core.homecoming import DIRECTION_AWAY, DIRECTION_HOME, DIRECTION_NEUTRAL, door_proof_advice
 from .core.homecoming import entry_stats as entry_stats_of
 from .core.profiles import active_options, profile_behaviour, profile_ids
@@ -146,7 +148,20 @@ def build_facts(
         proof_needed=proof,
         frozen=frozen,
         names=names,
+        conflicts=_conflict_summary(main, options),
+        conflict_minutes=conflict_minutes(options),
     )
+
+
+def _conflict_summary(main: Any, options: Mapping[str, Any]) -> dict[str, Any]:
+    """Rückblick „Hinweis bei Widerspruch“ aller Bereiche (letzte 14 Tage)."""
+    history: list[dict[str, Any]] = []
+    for area in getattr(main, "areas", {}).values():
+        watch = getattr(getattr(area, "automation", None), "conflicts", None)
+        if watch is not None:
+            history.extend(watch.history)
+    del options
+    return summary(history, dt_util.utcnow().timestamp())
 
 
 def _geofenced(hass: HomeAssistant, person: str, geofence: frozenset[str]) -> bool:
@@ -230,6 +245,8 @@ def homecoming_payload(options: Mapping[str, Any]) -> dict[str, Any]:
         "proof_weak": sorted(proof.weak),
         "proof_weak_window": proof.weak_window,
         "proof_geofence": sorted(proof.geofence),
+        "conflict_minutes": conflict_minutes(options),
+        "conflict_notify": options.get("presence_conflict_notify") is True,
     }
 
 

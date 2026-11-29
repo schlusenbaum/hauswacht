@@ -84,6 +84,13 @@ const ST = {
     wiShort: ", davon {n}× nur kurz (nach unter 10 min wieder da)",
     wiHouseHint: "Die Wartezeit stellst du im Profil unter Automatik ein. Kürzer heißt: schneller scharf, aber auch öfter scharf, wenn jemand nur kurz rausgeht.",
     presTitle: "Welche Signale zählen?",
+    conflictTitle: "Hinweis bei Widerspruch",
+    conflictIntro: "Sagt Home Assistant (die Person) etwas anderes als Hauswacht – und das zu lange –, zeigt Hauswacht den Grund. Gilt nicht für „Home Assistant entscheidet“, dort folgt Hauswacht ohnehin der Entität.",
+    conflictMinutes: "Hinweis nach (Minuten)",
+    conflictNotify: "auch als Nachricht, wenn Home Assistant „weg“ sagt und Hauswacht nicht",
+    conflictHow: "Dauert ein Widerspruch länger als {m} min, steht der Grund bei der Person und in der Testkarte, im Check-up als Rückblick. {msg}",
+    conflictHowB: "Sagt Hauswacht „weg“ und Home Assistant „zuhause“, kommt zusätzlich eine Nachricht an die System-Empfänger.",
+    conflictHowBoth: "In beiden Richtungen kommt zusätzlich eine Nachricht an die System-Empfänger.",
     wayLabel: "Wie wird entschieden, ob {name} weg ist?",
     ways: { ha: "Home Assistant entscheidet", all: "Hauswacht bestätigt (alle Signale + Beleg)", one: "Eines reicht (nach Tür)" },
     wayHint: {
@@ -370,6 +377,13 @@ const ST = {
     wiShort: ", {n}× of them only briefly (back after less than 10 min)",
     wiHouseHint: "You set the waiting time in the profile under Automation. Shorter means: armed sooner, but also armed more often when someone only steps out briefly.",
     presTitle: "Which signals count?",
+    conflictTitle: "Hint on contradiction",
+    conflictIntro: "If Home Assistant (the person) says something different from Hauswacht – for too long –, Hauswacht shows the reason. Does not apply to “Home Assistant decides”, where Hauswacht follows the entity anyway.",
+    conflictMinutes: "Hint after (minutes)",
+    conflictNotify: "also as a message when Home Assistant says “away” and Hauswacht does not",
+    conflictHow: "If a contradiction lasts longer than {m} min, the reason is shown for the person and in the test card, and as a review in the check-up. {msg}",
+    conflictHowB: "If Hauswacht says “away” and Home Assistant “home”, a message also goes to the system recipients.",
+    conflictHowBoth: "In both directions a message also goes to the system recipients.",
     wayLabel: "How is it decided whether {name} is away?",
     ways: { ha: "Home Assistant decides", all: "Hauswacht confirms (all signals + proof)", one: "One is enough (after a door)" },
     wayHint: {
@@ -1057,7 +1071,13 @@ class HauswachtSystemEditor extends HTMLElement {
           <input class="small" type="number" min="1" max="${d.proof_max_window}" data-f="proof_window" value="${se(d.proof_window)}">
           <div class="muted">${se(recText)} ${Number(d.proof_window) === rec.minutes ? "" : `<button type="button" class="b" data-act="proof-rec" data-field="proof_window" data-value="${rec.minutes}">${se(this._t("apply"))}</button>`}</div>
           ${d.proof_weak.length || Object.values(d.presence || {}).some((r) => r.mode === "one") ? this._weakWindow(d) : ""}
-        </details></div>`;
+        </details></div>
+      <div class="box"><b>${se(this._t("conflictTitle"))}</b>
+        <div class="muted">${se(this._t("conflictIntro"))}</div>
+        <label>${se(this._t("conflictMinutes"))}</label>
+        <input class="small" type="number" min="1" max="120" data-f="conflict_minutes" value="${se(d.conflict_minutes ?? 10)}">
+        ${this._chk("conflict_notify", d.conflict_notify, this._t("conflictNotify"))}
+        <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(this._t("conflictHow").replaceAll("{m}", String(d.conflict_minutes ?? 10)).replace("{msg}", d.conflict_notify ? this._t("conflictHowBoth") : this._t("conflictHowB")))}</div></div>`;
   }
 
   _weakWindow(d) {
@@ -1296,7 +1316,7 @@ class HauswachtSystemEditor extends HTMLElement {
       case "network":
         return ["network_save", { entities: d.entities }];
       case "homecoming":
-        return ["homecoming_save", { observe: d.observe, persons: d.persons, ssids: d.ssids, signals: d.signals, proof_window: d.proof_window, proof_accuracy: d.proof_accuracy, proof_weak: d.proof_weak, proof_weak_window: d.proof_weak_window, proof_geofence: d.proof_geofence || [], presence: d.presence || {} }];
+        return ["homecoming_save", { observe: d.observe, persons: d.persons, ssids: d.ssids, signals: d.signals, proof_window: d.proof_window, proof_accuracy: d.proof_accuracy, proof_weak: d.proof_weak, proof_weak_window: d.proof_weak_window, proof_geofence: d.proof_geofence || [], presence: d.presence || {}, conflict_minutes: Number(d.conflict_minutes) || 10, conflict_notify: !!d.conflict_notify }];
       case "area":
         return ["area_save", { id: this.item, name: d.name, icon: d.icon }];
       case "page":

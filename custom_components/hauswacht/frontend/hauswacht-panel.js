@@ -141,11 +141,13 @@ const TEXTS = {
       missNoFix: "es fehlt eine Ortung: Ortung mit Standort einrichten, ein Geofence-Signal als Ortung markieren oder „Tür + Signal“ erlauben (System → Anwesenheit)",
       missFix: "Ortung nicht frisch genug oder nicht außerhalb (Zeitfenster {w} min)",
       missWeak: "Tür + Signal: letzte Tür {door}, Signal weg {left} – beides muss innerhalb von {w} min zusammenkommen",
-      entity: "eigener Auslöser, Zustand „{s}“",
+      entity: "Home Assistant entscheidet, Zustand „{s}“",
+      waiting: "Home Assistant sagt „weg“ („{s}“) – Mindestdauer läuft bis {t}",
+      conflict: "⚠ {text}",
       never: "nie",
       refresh: "Aktualisieren",
       unclear: "unklar: {by}",
-      proofs: { fresh: "frische Ortung außerhalb", door: "Tür + Ortung außerhalb", weak: "Tür + Signal (unsicher)", one_door: "Tür + eines der Signale", one: "eines der Signale (ohne Tür, unsicher)", trigger: "eigener Auslöser", simulated: "simuliert", other: "Beleg vorhanden" },
+      proofs: { fresh: "frische Ortung außerhalb", door: "Tür + Ortung außerhalb", weak: "Tür + Signal (unsicher)", one_door: "Tür + eines der Signale", one: "eines der Signale (ohne Tür, unsicher)", trigger: "Home Assistant entscheidet", simulated: "simuliert", other: "Beleg vorhanden" },
       line: {
         otherArmed: "nicht nötig, „{other}“ ist scharf",
         armedStates: { armed: "ist scharf", arming: "wird scharf (Ausgangsverzögerung)", pending: "Eingangsverzögerung läuft", triggered: "Alarm", alarm_hold: "Alarm" },
@@ -398,11 +400,13 @@ const TEXTS = {
       missNoFix: "a location is missing: set up a location with position, mark a geofence signal as location or allow “door + signal” (System → Presence)",
       missFix: "location not fresh enough or not outside (time window {w} min)",
       missWeak: "door + signal: last door {door}, signal away {left} – both must come together within {w} min",
-      entity: "own trigger, state “{s}”",
+      entity: "Home Assistant decides, state “{s}”",
+      waiting: "Home Assistant says “away” (“{s}”) – minimum duration until {t}",
+      conflict: "⚠ {text}",
       never: "never",
       refresh: "Refresh",
       unclear: "unclear: {by}",
-      proofs: { fresh: "fresh location outside", door: "door + location outside", weak: "door + signal (uncertain)", one_door: "door + one of the signals", one: "one of the signals (no door, uncertain)", trigger: "own trigger", simulated: "simulated", other: "proof available" },
+      proofs: { fresh: "fresh location outside", door: "door + location outside", weak: "door + signal (uncertain)", one_door: "door + one of the signals", one: "one of the signals (no door, uncertain)", trigger: "Home Assistant decides", simulated: "simulated", other: "proof available" },
       line: {
         otherArmed: "not needed, \"{other}\" is armed",
         armedStates: { armed: "is armed", arming: "arming (exit delay)", pending: "entry delay running", triggered: "alarm", alarm_hold: "alarm" },
@@ -594,6 +598,7 @@ const PANEL_STYLE = `
   .tool { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
   .sirentest { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
   .sirentest .warn { color: var(--error-color); margin-bottom: 6px; }
+  .report .warn { color: var(--warning-color); }
   .sirentest .st-ok { display: block; margin: 6px 0; cursor: pointer; }
   .meas { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
   .meas > .n { font-weight: 500; margin-bottom: 4px; }
@@ -1111,6 +1116,10 @@ class HauswachtPanel extends HTMLElement {
       if (r.kind === "home") return t.home.replace("{by}", (r.by || []).join(", ") || "–");
       if (r.kind === "away") return t.proofs[r.proof] || t.proofs.other;
       if (r.kind === "entity") return t.entity.replace("{s}", r.state ?? "–");
+      if (r.kind === "waiting") {
+        const until = r.until ? new Date(r.until * 1000).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "–";
+        return t.waiting.replace("{s}", r.state ?? "–").replace("{t}", until);
+      }
       if (r.kind === "no_proof") {
         // Was fehlt? (ADR 0018)
         const time = (ts) => (ts ? new Date(ts * 1000).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit" }) : t.never);
@@ -1124,7 +1133,7 @@ class HauswachtPanel extends HTMLElement {
       return "";
     };
     const persons = Object.values(st.persons)
-      .map((row) => `<div>${escHtml(row.name)}: <b>${escHtml(t.states[row.state] || row.state)}</b> <span class="muted">(${escHtml(why(row))})</span></div>`)
+      .map((row) => `<div>${escHtml(row.name)}: <b>${escHtml(t.states[row.state] || row.state)}</b> <span class="muted">(${escHtml(why(row))})</span>${row.conflict ? `<div class="warn">${escHtml(t.conflict.replace("{text}", row.conflict.text))}</div>` : ""}</div>`)
       .join("");
     const now = Date.now() / 1000;
     const profiles = (st.profiles || [])

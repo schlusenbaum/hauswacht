@@ -601,6 +601,11 @@ class HauswachtRuntime:
         self._store.async_delay_save(self._storage_data, 0)
         self._notify()
 
+    @callback
+    def save_soon(self) -> None:
+        """Gespeicherten Stand bald schreiben (z. B. Rückblick „Widerspruch“)."""
+        self._store.async_delay_save(self._storage_data, 30)
+
     async def async_set_profile_flag(self, profile_id: str, key: str, value: bool) -> None:
         """Profil an/aus bzw. Automatik an/aus (ADR 0023) – speichert und lädt neu."""
         main = self.main
@@ -680,6 +685,7 @@ class HauswachtRuntime:
 
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
+        self.automation.conflicts.load(data.get("presence_conflicts"))
         selected = data.get("selected_profile")
         self._selected_profile = selected if isinstance(selected, str) else None
         edit = data.get("edit_profile")
@@ -3344,6 +3350,8 @@ class HauswachtRuntime:
             "code_entities_hidden": self.code_entities_hidden,
             "selected_profile": self._selected_profile,
             "edit_profile": self._edit_profile,
+            # Hinweis bei Widerspruch: Rückblick der letzten 14 Tage (ADR 0022, ohne Orte)
+            "presence_conflicts": self.automation.conflicts.dump(),
         }
 
     @callback

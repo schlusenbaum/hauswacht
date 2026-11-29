@@ -85,6 +85,9 @@ class Facts:
     frozen: Mapping[str, Mapping[str, float]] = field(default_factory=dict)
     # Anzeigenamen (Personen, Türen, Ortungen)
     names: Mapping[str, str] = field(default_factory=dict)
+    # Widersprüche Home Assistant/Hauswacht der letzten 14 Tage (ADR 0022), aus ``summary``
+    conflicts: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    conflict_minutes: int = 10
 
     def name(self, entity_id: str) -> str:
         return self.names.get(entity_id, entity_id)
@@ -228,6 +231,20 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "by mistake (and the house is armed while someone is there), Hauswacht ignores this "
             "location until it moves again. If it is permanently wrong, remove it from the "
             "person's signals under System → Presence.",
+        },
+    },
+    "presence_conflicts": {
+        "de": {
+            "text": "{person}: In den letzten 14 Tagen {count}× länger als {minutes} min "
+            "widersprüchlich – {what}.",
+            "why": "Häufigster Grund: {reason} Der längste Widerspruch dauerte {longest} min. "
+            "{tip}",
+        },
+        "en": {
+            "text": "{person}: contradictory {count}× for longer than {minutes} min in the last "
+            "14 days – {what}.",
+            "why": "Most common reason: {reason} The longest contradiction lasted {longest} min. "
+            "{tip}",
         },
     },
     "way_ha_suggested": {
@@ -776,6 +793,7 @@ def _configured_persons(options: Mapping[str, Any]) -> list[str]:
 
 def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
     found = _frozen(facts, lang)
+    found.extend(_conflicts(facts, lang))
     rules = parse_presence_rules(options)
     for person, rule in sorted(triggered(options).items()):
         if rule.trigger == person:
@@ -841,6 +859,59 @@ def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[st
                         person=name,
                     )
                 ],
+            )
+        )
+    return found
+
+
+CONFLICT_WORDS: Mapping[str, Mapping[str, str]] = {
+    "ha_away": {
+        "de": "Home Assistant sagte „weg“, Hauswacht nicht",
+        "en": "Home Assistant said “away”, Hauswacht did not",
+    },
+    "hw_away": {
+        "de": "Hauswacht sagte „weg“, Home Assistant „zuhause“",
+        "en": "Hauswacht said “away”, Home Assistant “home”",
+    },
+    "tip_ha_away": {
+        "de": "Tipp: „Home Assistant entscheidet“ wählen oder das bremsende Signal fürs "
+        "Weggehen abwählen.",
+        "en": "Tip: choose “Home Assistant decides” or untick the slowing signal for leaving.",
+    },
+    "tip_hw_away": {
+        "de": "Tipp: Das Signal suchen, das zu früh „weg“ sagt, und es fürs Weggehen abwählen.",
+        "en": "Tip: find the signal that says “away” too early and untick it for leaving.",
+    },
+    "home": {"de": "ein Signal sagte noch „zuhause“.", "en": "a signal still said “home”."},
+    "unclear": {"de": "ein Signal war unklar.", "en": "a signal was unclear."},
+    "no_proof": {"de": "es fehlte ein Beleg.", "en": "proof was missing."},
+    "frozen": {"de": "die Ortung war eingefroren.", "en": "the location was frozen."},
+    "away": {"de": "Hauswacht hatte einen Beleg.", "en": "Hauswacht had proof."},
+    "": {"de": "unbekannt.", "en": "unknown."},
+}
+
+
+def _conflicts(facts: Facts, lang: str) -> list[dict[str, Any]]:
+    """Rückblick „Hinweis bei Widerspruch“ (ADR 0022)."""
+    found = []
+    for key, item in sorted(facts.conflicts.items()):
+        direction = str(item.get("direction"))
+        words = CONFLICT_WORDS.get(str(item.get("reason") or ""), CONFLICT_WORDS[""])
+        found.append(
+            _finding(
+                "presence_conflicts",
+                WARNING if direction == "hw_away" else TIP,
+                lang,
+                key=key,
+                person=facts.name(str(item.get("person"))),
+                count=item.get("count", 0),
+                minutes=facts.conflict_minutes,
+                what=CONFLICT_WORDS.get(direction, CONFLICT_WORDS[""])[lang],
+                reason=words[lang],
+                longest=round(int(item.get("longest", 0)) / 60),
+                tip=CONFLICT_WORDS[f"tip_{direction}"][lang]
+                if f"tip_{direction}" in CONFLICT_WORDS
+                else "",
             )
         )
     return found

@@ -19,6 +19,7 @@ from ..away_proof import (
     OPT_AWAY_WINDOW,
     parse_proof_settings,
 )
+from ..conflicts import OPT_CONFLICT_MINUTES, OPT_CONFLICT_NOTIFY, conflict_minutes
 from ..pin import hash_pin, is_valid_pin_format
 from ..presence_rules import (
     MODE_ALL,
@@ -146,6 +147,13 @@ def save_homecoming(options: Mapping[str, Any], data: Mapping[str, Any]) -> Chan
         new[OPT_AWAY_WEAK] = sorted(proof.weak)
         new[OPT_AWAY_WEAK_WINDOW] = proof.weak_window
         new[OPT_AWAY_GEOFENCE] = sorted(proof.geofence)
+    # Hinweis bei Widerspruch (ADR 0022): Schwelle in Minuten, Richtung A auch als Nachricht
+    if "conflict_minutes" in data:
+        new[OPT_CONFLICT_MINUTES] = conflict_minutes(
+            {OPT_CONFLICT_MINUTES: data["conflict_minutes"]}
+        )
+    if "conflict_notify" in data:
+        new[OPT_CONFLICT_NOTIFY] = data["conflict_notify"] is True
     # Ankommen/Weggehen je Person (ADR 0021): nur übernehmen, wenn mitgeschickt
     if isinstance(data.get("presence"), Mapping):
         new.update(_presence(data["presence"], new[OPT_HOMECOMING_SIGNALS], default_way(new)))

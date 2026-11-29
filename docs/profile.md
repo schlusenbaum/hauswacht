@@ -55,8 +55,8 @@ Im Profil, aufklappbar unter **Automatik**. Alle Felder sind optional – leer h
 | Scharf um / Unscharf um | Uhrzeit, zu der das Profil scharf bzw. unscharf geschaltet wird |
 | Oder nach Zeitplan (Helfer) | Für **je Wochentag andere Zeiten**: ein Zeitplan-Helfer; Beginn eines Zeitblocks = scharf, Ende = unscharf, siehe [unten](#je-wochentag-andere-zeiten-zeitplan) |
 | An diesen Tagen | Tage, an denen die Uhrzeiten gelten; leer = täglich. Über Nacht siehe [unten](#uhrzeiten-über-nacht-und-scharf-von-hand) |
-| Scharf, wenn alle diese Personen weg sind | Sind alle gewählten Personen nicht zu Hause, wird nach der Wartezeit scharf geschaltet |
-| Wartezeit | Standard 15 Minuten. Kommt in dieser Zeit jemand zurück, wird nichts geschaltet |
+| Scharf, wenn alle diese Personen weg sind | Sind alle gewählten Personen sicher weg, wird **sofort** scharf geschaltet – wenn die letzte Person innerhalb des Bestätigungsfensters bestätigt weg ist (*ab 0.67*, siehe [Bestätigungsfenster](#bestätigungsfenster)) |
+| Bestätigungsfenster | Standard 15 Minuten (bis 0.66 hieß das Feld „Wartezeit“ und lief **nach** der Bestätigung). Beginnt mit dem ersten „weg“ der letzten Person. Kommt jemand zurück, wird nichts geschaltet |
 
 Sicherheitsregeln:
 
@@ -73,7 +73,39 @@ Sicherheitsregeln:
   einer Person.
 
 Handys, die nur über das WLAN erkannt werden (Ping am Router), melden im Standby manchmal kurz
-„weg“. Die Wartezeit fängt das ab.
+„weg“. Davor schützen der Beleg (bei „Hauswacht bestätigt“) bzw. die Mindestdauer (bei „Home
+Assistant entscheidet“) – siehe [Drei Wege je Person](#drei-wege-je-person).
+
+### Bestätigungsfenster
+
+*Ab 0.67* ([ADR 0022](entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)). Das Fenster ersetzt
+die bisherige Wartezeit:
+
+1. Das **erste „weg“-Signal der letzten Person**, die im Profil steht, öffnet das Fenster
+   (z. B. ihr WLAN ist weg).
+2. Gilt diese Person **innerhalb des Fensters** als sicher weg – mit Beleg, nach der Tür oder
+   nach der Mindestdauer, je nach [Weg](#drei-wege-je-person) –, wird **sofort** scharf
+   geschaltet.
+3. Gilt sie erst danach als weg, ist das Fenster **verfallen**: Es wird nicht scharf geschaltet,
+   und es kommt eine Systemmeldung („nicht automatisch scharf“). Kommt sie zurück und geht erneut,
+   beginnt alles von vorn.
+
+Solange die letzte Person noch als zuhause gilt (ein Signal sagt noch „zuhause“), läuft kein
+Fenster ab – es beginnt aber beim ersten „weg“-Signal.
+
+*Beispiel:* Ben geht als Letzter. Um 8:00 verliert sein Handy das WLAN (Fenster bis 8:15). Um 8:04
+ortet ihn die App 300 m entfernt – Beleg, **sofort scharf**. Schläft das Handy dagegen auf dem
+Sofa ein, kommt kein Beleg; um 8:15 verfällt das Fenster, nichts passiert.
+
+*Wie lang?* So lang, wie das langsamste Signal der Person beim Weggehen braucht, plus etwas
+Puffer. Die [Messung „Weggehen“](#gemessen-empfehlung-und-was-wäre-wenn) zeigt, wie lang das bei
+euch ist; die [Szenario-Vorschau](assistent.md) meldet „Bestätigungsfenster zu kurz“, wenn es
+nicht reicht. Bei „Home Assistant entscheidet“ genügt ein Fenster, das länger als die
+Mindestdauer ist.
+
+> **Update von 0.66:** Die bisherige Wartezeit wird mit demselben Wert zum Bestätigungsfenster.
+> Es wird jetzt **sofort nach der Bestätigung** scharf, nicht erst nach Ablauf – also meist
+> früher als bisher.
 
 Statt automatisch scharf zu schalten, kann Hauswacht auch nur erinnern: siehe
 [Erinnerung „Alle weg“](benachrichtigungen.md#erinnerung-alle-weg-anlage-unscharf).
@@ -150,6 +182,70 @@ Es gelten dieselben Regeln wie für die Uhrzeiten:
 
 ### Woran Hauswacht erkennt, wer zuhause ist
 
+#### Drei Wege je Person
+
+*Ab 0.67* ([ADR 0022](entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)). Unter
+**Einstellungsseite → System → Anwesenheit** wählst du im Kasten jeder Person, **wie** Hauswacht
+entscheidet. Alle drei Wege sind gleichwertig:
+
+| Weg | Weg, wenn … | Zuhause, wenn … | Gut für |
+|---|---|---|---|
+| **Home Assistant entscheidet** | die gewählte Entität einen „weg“-Wert zeigt – mindestens die **Mindestdauer** lang | die Entität einen „zuhause“-Wert zeigt | eine Anwesenheitserkennung, die schon zuverlässig läuft (Person, Geofence, eigene Automation) |
+| **Hauswacht bestätigt** | **alle** Weggehen-Signale „weg“ sagen **und** es einen [Beleg](#weg-nur-mit-beleg) gibt | ein Ankommen-Signal „zuhause“ sagt | mehrere Signale, die sich einzeln manchmal irren (WLAN, Ping, Ortung) |
+| **Eines reicht (nach Tür)** | eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ | ein Ankommen-Signal „zuhause“ sagt | schnelle, zuverlässige Signale (z. B. WLAN-Sensor der App) |
+
+**Standard:** Bei **neuen Installationen** ist es „Home Assistant entscheidet“ mit der Person
+selbst. **Bestehende Installationen** behalten beim Update ihr Verhalten (meist „Hauswacht
+bestätigt“). Der [Check-up](assistent.md) schlägt „Home Assistant entscheidet“ vor, wenn eine
+Person einen Geofence- oder Vorlagen-Tracker hat – dort liefert „Hauswacht bestätigt“ oft keinen
+Beleg.
+
+##### „Home Assistant entscheidet“
+
+Hauswacht folgt **genau einer Entität** und prüft nichts dazu – keine Ortung, keine Tür, keine
+Genauigkeit, keine eingefrorene Ortung. Du weißt, was du tust.
+
+| Einstellung | Bedeutung | Standard |
+|---|---|---|
+| Entität | Person, Tracker, Sensor, Binärsensor, Helfer (`input_boolean`, `input_select` …) oder eine Vorlage | die Person selbst |
+| Diese Werte heißen „weg“ | einer oder mehrere, mit Komma getrennt. Alle anderen Werte heißen **zuhause** | leer = Standard je Art (siehe unten) |
+| Mindestdauer „weg“ | so lange muss „weg“ stabil sein, bevor die Person als weg gilt (0 bis 1800 Sekunden). Fängt einen einzelnen Ausreißer ab. Zuhause gilt sofort | 60 Sekunden |
+| *Experte:* Attribut statt Zustand | z. B. `in_zones` oder ein eigenes Attribut. Eine Liste passt, wenn eines der Elemente passt | leer = Zustand |
+| *Experte:* eigene Werte für „zuhause“ | dann heißen nur diese Werte zuhause, die „weg“-Werte weg und **alles andere „unklar“** (zählt nicht als weg) | leer |
+| *Experte:* „unbekannt“ und „nicht verfügbar“ zählen als weg | sonst zählen sie **nie** als weg | aus, mit Warnung |
+
+Standard je Art, wenn keine Werte angegeben sind:
+
+| Art der Entität | zuhause | weg |
+|---|---|---|
+| `person`, `device_tracker` | `home` | jeder andere Wert – auch eine andere Zone wie „Arbeit“ |
+| `binary_sensor`, `input_boolean`, `switch` | `on` | `off` |
+| alles andere (`sensor`, `input_select` …) | – | **du musst Werte angeben**, sonst ist die Person nie weg (die Seite warnt) |
+
+Dieselbe Entität gilt für „Scharf, wenn alle weg“, für [Bei Rückkehr](#bei-rückkehr) (bei
+„Unscharf mit Türbeleg“ braucht es weiter die Tür) und für die
+[Ausgangserkennung](durchgang.md#rausgehen-ohne-pin-erkennen-ausgangserkennung). Unter den Feldern
+steht, was die Entität **jetzt** zeigt und was das heißt, und in einem Satz „So verhält sich das“.
+
+*Beispiele:*
+
+- **Anna** hat die Companion App, ihre Person in Home Assistant ist zuverlässig. Weg: „Home
+  Assistant entscheidet“, Entität: die Person, sonst nichts. Ist `person.anna` 60 Sekunden lang
+  nicht `home`, ist Anna weg.
+- **Ben** wird über Apple Home erkannt (Geofence, etwa 100 m). Gleiches Vorgehen: die Person
+  selbst. Hauswacht wartet nicht mehr auf eine Ortung, die ein Geofence gar nicht liefert.
+- **Familie mit `input_select.anna_status`** („Zuhause“, „Arbeit“, „Unterwegs“, „Schlafen“):
+  Entität `input_select.anna_status`, „weg“ = `Arbeit, Unterwegs`. Mit der Expertenoption „eigene
+  Werte für zuhause“ = `Zuhause, Schlafen` zählt ein unbekannter neuer Wert als „unklar“ statt
+  als zuhause.
+- **Eigene Automation:** Eine Automation hat keinen Zustand „weg“ oder „da“. Lass sie einen Helfer
+  setzen, z. B. `input_boolean.ben_weg` (an = weg), und wähle den Helfer mit „weg“ = `on`.
+
+> ⚠️ Hauswacht prüft bei diesem Weg nicht selbst. Irrt sich die Entität, während die Person
+> zuhause ist, kann „Scharf, wenn alle weg“ scharf schalten. Dafür gibt es die Mindestdauer.
+
+##### Signale bei „Hauswacht bestätigt“ und „eines reicht“
+
 Grundlage ist die **Person** in Home Assistant (`person.…`). Zusätzlich kannst du je Person
 weitere **Signale** wählen – unter **Einstellungsseite → System → Anwesenheit und
 Heimkehr-Beobachtung**, im Kasten der Person. Dieselben Signale nutzt auch die
@@ -166,15 +262,17 @@ eine HomeKit-Variable „Martin zuhause“.
 | **weg** | **alle** Signale sicher „weg“ melden **und** es einen Beleg gibt (ab 0.61, siehe [unten](#weg-nur-mit-beleg)) – oder ab 0.66 je Person „eines reicht (nach Tür)“, siehe [Ankommen und Weggehen je Signal](#ankommen-und-weggehen-je-signal) |
 | unbekannt | sonst, z. B. ein Signal ist „nicht verfügbar“ oder es fehlt der Beleg – das zählt **nie** als weg |
 
-**Richtung (Nähe, Places)** zählt nur mit zwei Werten: **„angekommen“** = zuhause und
-**„entfernt sich“** = weg. **„Nähert sich“** und **„steht“** werden übergangen (ab 0.60): Wer
+**Richtung (Nähe, Places)** zählt *ab 0.67* standardmäßig **nur fürs Ankommen**: Beim Weggehen
+ist sie oft minutenlang „unbekannt“, weil sie zwei Positionen braucht, und hielt damit „alle müssen
+weg sein“ auf. Wer sie auch fürs Weggehen will, setzt in der Tabelle den Haken „Weggehen“. Sie
+zählt nur mit zwei Werten: **„angekommen“** = zuhause und **„entfernt sich“** = weg. **„Nähert sich“** und **„steht“** werden übergangen (ab 0.60): Wer
 sich nähert, ist noch nicht da – sonst würde eine Fahrt in der Umgebung, die kurz Richtung
 Zuhause führt, schon als Rückkehr gelten und z. B. „Bei Rückkehr“ auslösen. Und „steht“
 (etwa im Büro) hält „alle weg“ nicht auf.
 
 **Beispiel:** Anna ist laut Person „nicht zuhause“, ihr WLAN-Sensor meldet aber noch das
 Heim-WLAN. Dann ist Anna zuhause, „Scharf, wenn alle weg“ wartet. Erst wenn auch das WLAN
-weg ist, beginnt die Wartezeit.
+weg ist und es einen Beleg gibt, ist Anna weg.
 
 So schaltet ein kurz aussetzendes Signal nicht gleich scharf, und das schnellste Signal
 erkennt die Rückkehr.
@@ -324,30 +422,37 @@ Personen weg sind – „eines reicht“ gilt nur innerhalb einer Person.
 
 #### Eigener Auslöser je Person
 
-*Ab 0.66.0b11.* Wer für eine Person schon eine eigene Logik hat – einen Schalter
-`input_boolean.ben_weg`, eine HomeKit-Variable, eine Personengruppe, einen eigenen Tracker –, kann
-sie unter System → Anwesenheit im Kasten der Person bei **„Eigener Auslöser (statt der
-Signale)“** wählen, dazu den Zustand, der **„weg“** heißt (aus, an oder `not_home`).
+*0.66.0b11 bis 0.66.* Der eigene Auslöser je Person ist *ab 0.67* in
+[„Home Assistant entscheidet“](#home-assistant-entscheidet) aufgegangen – mit mehr
+Möglichkeiten (mehrere Werte, Attribut, Mindestdauer). Ein eingestellter Auslöser wird beim Update
+übernommen; neu ist nur die Mindestdauer (Standard 60 Sekunden).
 
-Dann gilt für diese Person **nur noch der Auslöser**:
+#### Hinweis bei Widerspruch
 
-| | mit eigenem Auslöser |
-|---|---|
-| Zuhause oder weg | zeigt die Entität den gewählten Zustand: **weg**, sonst **zuhause**; unbekannt oder nicht verfügbar zählt **nie als weg** |
-| Signale, Haken, „Weggehen erkennen“ | werden **nicht beachtet** (die Tabelle ist ausgeblendet) |
-| „Weg nur mit Beleg“ | gilt **nicht** – die Entität braucht keinen Beleg |
-| „Scharf, wenn alle weg“ | die Person zählt über den Auslöser |
-| „Bei Rückkehr“ | Heimkommen = der Auslöser wechselt auf zuhause. Bei **„Unscharf mit Türbeleg“** braucht es weiterhin die **Tür** – der Auslöser allein schaltet nie unscharf |
-| Ausgangserkennung | rausgegangen = der Auslöser wechselt nach dem Öffnen auf „weg“ |
-| „Was wäre wenn“ | keine Nachrechnung für diese Person – die Entität entscheidet |
+*Ab 0.67.* Bei „Hauswacht bestätigt“ und „eines reicht“ kann Hauswacht etwas anderes sagen als
+die Person in Home Assistant. Das nimmt Hauswacht nicht mehr still hin:
 
-> ⚠️ **Hauswacht prüft für diese Person nicht mehr selbst.** Irrt sich die Entität, während die
-> Person zuhause ist, kann „Scharf, wenn alle weg“ scharf schalten. Darauf weisen der Kasten der
-> Person und der Check-up hin.
+| Richtung | Was passiert | Folge |
+|---|---|---|
+| **Home Assistant sagt „weg“, Hauswacht nicht** | z. B. ein Signal ist noch „unbekannt“ oder der Beleg fehlt | es wird nicht scharf, obwohl alle weg sind |
+| **Hauswacht sagt „weg“, Home Assistant „zuhause“** | ein Signal sagt zu früh „weg“ | es könnte scharf werden, obwohl jemand da ist |
 
-*Beispiel:* Ben hat kein Smartphone mit Companion App, aber eine Automation, die
-`input_boolean.ben_weg` einschaltet, wenn sein Auto die Einfahrt verlässt. Eigener Auslöser:
-`input_boolean.ben_weg`, „weg“ = an. Ist der Schalter an, ist Ben für Hauswacht weg – überall.
+Ein Hinweis kommt, wenn der Widerspruch **länger als die Schwelle** dauert (Standard 10 Minuten,
+einstellbar unter System → Anwesenheit → „Hinweis bei Widerspruch“), **eine Folge hat** (die Person
+steht in einem Profil mit „Scharf, wenn alle weg“, und die Anlage ist unscharf) – höchstens einmal
+je Weggehen bzw. Heimkommen.
+
+- **Live** steht er bei der Person unter „Wer gilt gerade als zuhause?“ und in der Testkarte.
+- Im **Check-up** steht ein Rückblick der letzten 14 Tage (wie oft, längster, häufigster Grund).
+- „Hauswacht weg, Home Assistant zuhause“ kommt **sofort auch als Nachricht** an die
+  System-Empfänger. Die andere Richtung nur, wenn du „auch als Nachricht“ einschaltest.
+- Bei „eines reicht“ ist „Hauswacht weg, Home Assistant zuhause“ beim Weggehen gewollt (das WLAN
+  ist weg, die Ortung hängt noch) und zählt dort nicht.
+
+*Beispiel:* Bens Handy ist seit 09:18 laut Home Assistant „nicht zuhause“. Sein
+Richtungssensor „Home Bewegung“ ist aber „unbekannt“, und Ben hat ihn fürs Weggehen angehakt. Um
+09:28 steht bei Ben: „Home Assistant sagt seit 10 min ‚weg‘, Hauswacht noch nicht. Grund: ‚Home Bewegung‘ (unknown) liefert gerade nichts Brauchbares.“ Es werden keine Orte
+gespeichert, nur Person, Richtung, Zeit, Dauer und die Art des Grundes.
 
 #### „weg“ nur mit Beleg
 

@@ -25,6 +25,7 @@ from .core.away_proof import ACCURACY_MODES, is_locator, parse_proof_settings
 from .core.away_proof import MAX_WEAK_WINDOW as PROOF_MAX_WEAK_WINDOW
 from .core.away_proof import MAX_WINDOW as PROOF_MAX_WINDOW
 from .core.changes.cards import all_cards
+from .core.conflicts import conflict_minutes, conflict_notify
 from .core.controls import (
     ALL_AREAS,
     ARM_KEYS,
@@ -366,6 +367,9 @@ def build_system_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
             # Ankommen/Weggehen je Signal und Person (ADR 0021) und was die Signale gerade sagen
             "presence": _presence_rules(options),
             "default_way": default_way(options),
+            # Hinweis bei Widerspruch (ADR 0022)
+            "conflict_minutes": conflict_minutes(options),
+            "conflict_notify": conflict_notify(options),
             "signal_now": _signal_now(hass, options),
             "directions": _directions(hass, options),
             # „Home Assistant entscheidet“ (ADR 0022): wählbare Entitäten jeder Art

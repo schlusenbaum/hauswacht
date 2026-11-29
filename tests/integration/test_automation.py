@@ -912,3 +912,38 @@ async def test_own_trigger_unavailable_is_never_away(hass: HomeAssistant) -> Non
     await hass.async_block_till_done()
     await _later(hass, 3)
     assert _state(hass) == AlarmControlPanelState.DISARMED
+
+
+async def test_conflict_hint_after_threshold(hass: HomeAssistant) -> None:
+    """Home Assistant sagt „weg“, Hauswacht nicht (kein Beleg): nach der Schwelle ein Hinweis."""
+    await _setup(hass, {"presence_conflict_minutes": 1}, auto_away_persons=[A], auto_away_delay=30)
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    hass.states.async_set(A, "not_home")  # ohne Koordinaten: kein Beleg
+    await hass.async_block_till_done()
+    assert not [e for e in events if e.data["type"] == "PresenceConflict"]
+    await _later(hass, 2)
+    found = [e for e in events if e.data["type"] == "PresenceConflict"]
+    assert found
+    assert found[0].data["person"] == A
+    assert found[0].data["direction"] == "ha_away"
+    assert found[0].data["reason"] == "no_proof"
+    status = _presence(hass)
+    assert status["persons"][A]["conflict"]["direction"] == "ha_away"
+    await _person(hass, A, "home")
+    assert _presence(hass)["persons"][A]["conflict"] is None
+
+
+async def test_no_conflict_with_home_assistant_decides(hass: HomeAssistant) -> None:
+    """„Home Assistant entscheidet“: Hauswacht folgt der Person – kein Widerspruch möglich."""
+    await _setup(
+        hass,
+        {"presence_conflict_minutes": 1, "presence_leave_mode": {A: "ha"}},
+        auto_away_persons=[A],
+        auto_away_delay=30,
+    )
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    hass.states.async_set(A, "not_home")
+    await hass.async_block_till_done()
+    await _later(hass, 2)
+    assert not [e for e in events if e.data["type"] == "PresenceConflict"]
+    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY  # nach der Mindestdauer

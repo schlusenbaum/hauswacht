@@ -55,8 +55,8 @@ In the profile, expandable under **Automation**. All fields are optional – emp
 | Arm at / Disarm at | Time at which the profile is armed or disarmed |
 | Or by schedule (helper) | For **different times per weekday**: a schedule helper; start of a time block = armed, end = disarmed, see [below](#different-times-per-weekday-schedule) |
 | On these days | Days on which the times apply; empty = every day. Overnight see [below](#times-overnight-and-manual-arming) |
-| Arm when all of these persons are away | If all selected persons are away, the profile is armed after the delay |
-| Delay before arming | Default 15 minutes. If someone comes back during this time, nothing is switched |
+| Arm when all of these persons are away | If all selected persons are surely away, the profile is armed **at once** – if the last person is confirmed away within the confirmation window (*from 0.67*, see [confirmation window](#confirmation-window)) |
+| Confirmation window | Default 15 minutes (until 0.66 this field was the "delay" and ran **after** the confirmation). Starts with the last person's first "away". If someone comes back, nothing is switched |
 
 Safety rules:
 
@@ -72,7 +72,38 @@ Safety rules:
   person.
 
 Phones that are only detected via Wi-Fi (ping by the router) sometimes briefly report "away" in
-standby. The delay catches that.
+standby. The proof (with "Hauswacht confirms") or the minimum duration (with "Home Assistant
+decides") protects against that – see [three ways per person](#three-ways-per-person).
+
+### Confirmation window
+
+*From 0.67* ([ADR 0022](../entwicklung/adr/0022-anwesenheit-ueberarbeitet.md), German). The
+window replaces the former waiting time:
+
+1. The **first "away" signal of the last person** listed in the profile opens the window (e.g.
+   their Wi-Fi is gone).
+2. If this person counts as surely away **within the window** – with proof, after the door or
+   after the minimum duration, depending on the [way](#three-ways-per-person) –, the profile is
+   armed **at once**.
+3. If they only count as away afterwards, the window has **expired**: nothing is armed, and you
+   get a system message ("not armed automatically"). If they come back and leave again,
+   everything starts over.
+
+While the last person still counts as home (a signal still says "home"), no window runs – but it
+starts with the first "away" signal.
+
+*Example:* Ben leaves last. At 8:00 his phone loses the Wi-Fi (window until 8:15). At 8:04 the app
+locates him 300 m away – proof, **armed at once**. If instead the phone falls asleep on the sofa,
+no proof comes; at 8:15 the window expires and nothing happens.
+
+*How long?* As long as the person's slowest signal needs when leaving, plus some buffer. The
+[measurement "leaving"](#measured-recommendation-and-what-if) shows how long that is for you; the
+[scenario preview](setup-wizard.md) reports "confirmation window too short" if it is not enough.
+With "Home Assistant decides" a window longer than the minimum duration is enough.
+
+> **Update from 0.66:** the former waiting time becomes the confirmation window with the same
+> value. The profile now arms **at once after the confirmation**, not only after it ran out – so
+> usually earlier than before.
 
 Instead of arming automatically, Hauswacht can also just remind you: see
 [Reminder "everyone away"](notifications.md#reminder-everyone-away-system-disarmed).
@@ -145,6 +176,68 @@ The same rules apply as for the times:
 
 ### How Hauswacht knows who is home
 
+#### Three ways per person
+
+*From 0.67* ([ADR 0022](../entwicklung/adr/0022-anwesenheit-ueberarbeitet.md), German). Under
+**settings page → System → Presence** you choose in each person's box **how** Hauswacht decides.
+All three ways are equal:
+
+| Way | Away when … | Home when … | Good for |
+|---|---|---|---|
+| **Home Assistant decides** | the chosen entity shows an "away" value – for at least the **minimum duration** | the entity shows a "home" value | presence detection that already works reliably (person, geofence, own automation) |
+| **Hauswacht confirms** | **all** leaving signals say "away" **and** there is [proof](#away-only-with-proof) | an arriving signal says "home" | several signals that are sometimes wrong on their own (Wi-Fi, ping, location) |
+| **One is enough (after a door)** | an entry door was open, afterwards one of the leaving signals says "away" | an arriving signal says "home" | fast, reliable signals (e.g. the app's Wi-Fi sensor) |
+
+**Default:** for **new installations** it is "Home Assistant decides" with the person itself.
+**Existing installations** keep their behaviour on update (mostly "Hauswacht confirms"). The
+[check-up](setup-wizard.md) suggests "Home Assistant decides" if a person has a geofence or
+template tracker – there "Hauswacht confirms" often gets no proof.
+
+##### "Home Assistant decides"
+
+Hauswacht follows **exactly one entity** and checks nothing on top – no location, no door, no
+accuracy, no frozen location. You know what you are doing.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| Entity | person, tracker, sensor, binary sensor, helper (`input_boolean`, `input_select` …) or a template | the person itself |
+| These values mean "away" | one or more, separated by commas. All other values mean **home** | empty = default per kind (see below) |
+| Minimum duration "away" | "away" must stay stable this long before the person counts as away (0 to 1800 seconds). Catches a single outlier. Home applies at once | 60 seconds |
+| *Expert:* attribute instead of state | e.g. `in_zones` or an attribute of your own. A list matches if one of its elements matches | empty = state |
+| *Expert:* own values for "home" | then only these values mean home, the "away" values away and **everything else "unclear"** (does not count as away) | empty |
+| *Expert:* "unknown" and "unavailable" count as away | otherwise they **never** count as away | off, with a warning |
+
+Default per kind if no values are given:
+
+| Kind of entity | home | away |
+|---|---|---|
+| `person`, `device_tracker` | `home` | any other value – also another zone like "Work" |
+| `binary_sensor`, `input_boolean`, `switch` | `on` | `off` |
+| everything else (`sensor`, `input_select` …) | – | **you must enter values**, otherwise the person is never away (the page warns) |
+
+The same entity applies to "arm when everyone is away", to [On return](#on-return) (with
+"disarm with door proof" the door is still needed) and to
+[exit detection](passage.md#detect-going-out-without-a-pin-exit-detection). Below the fields you see
+what the entity shows **now** and what that means, and in one sentence "This is how it behaves".
+
+*Examples:*
+
+- **Anna** has the companion app; her person in Home Assistant is reliable. Way: "Home Assistant
+  decides", entity: the person, nothing else. If `person.anna` is not `home` for 60 seconds, Anna
+  is away.
+- **Ben** is detected via Apple Home (geofence, about 100 m). Same approach: the person itself.
+  Hauswacht no longer waits for a location that a geofence never delivers.
+- **Family with `input_select.anna_status`** ("Home", "Work", "On the road", "Sleeping"): entity
+  `input_select.anna_status`, "away" = `Work, On the road`. With the expert option "own values for
+  home" = `Home, Sleeping`, an unknown new value counts as "unclear" instead of home.
+- **Own automation:** an automation has no state "away" or "here". Let it set a helper, e.g.
+  `input_boolean.ben_away` (on = away), and choose the helper with "away" = `on`.
+
+> ⚠️ With this way Hauswacht does not check by itself. If the entity is wrong while the person is
+> home, "arm when everyone is away" may arm. That is what the minimum duration is for.
+
+##### Signals with "Hauswacht confirms" and "one is enough"
+
 The basis is the **person** in Home Assistant (`person.…`). In addition you can choose more
 **signals** per person – under **Settings page → System → Presence and homecoming observation**,
 in the person's box. The [homecoming observation](observations.md#additional-signals-per-person) uses
@@ -160,15 +253,17 @@ HomeKit variable "Martin home".
 | **away** | **all** signals reliably report "away" **and** there is proof (from 0.61, see [below](#away-only-with-proof)) |
 | unknown | otherwise, e.g. a signal is "unavailable" or the proof is missing – this **never** counts as away |
 
-**Direction (Proximity, Places)** counts with two values only: **"arrived"** = home and
-**"away from"** = away. **"Towards"** and **"stationary"** are skipped (from 0.60): someone
+**Direction (Proximity, Places)** counts *from 0.67* **only for arriving** by default: when
+leaving it is often "unknown" for minutes because it needs two positions, and that held up "all
+must be away". If you want it for leaving too, tick "Leaving" in the table. It counts with two
+values only: **"arrived"** = home and **"away from"** = away. **"Towards"** and **"stationary"** are skipped (from 0.60): someone
 approaching is not there yet – otherwise a drive in the area that briefly heads towards home
 would already count as a return and e.g. trigger "On return". And "stationary" (e.g. at
 the office) does not hold up "all away".
 
 **Example:** Anna is "away" according to her person entity, but her Wi-Fi sensor still reports
 the home Wi-Fi. Then Anna is home, and "Arm when all of these persons are away" waits. Only when
-the Wi-Fi is gone too does the delay start.
+the Wi-Fi is gone too and there is proof is Anna away.
 
 This way a signal that drops out briefly does not arm right away, and the fastest signal
 detects the arrival.
@@ -302,29 +397,38 @@ profile still applies instead of the persons. And the house still only counts as
 
 #### Own trigger per person
 
-*From 0.66.0b11.* If you already have your own logic for a person – a switch
-`input_boolean.ben_weg`, a HomeKit variable, a person group, your own tracker –, you can choose it
-under System → Presence in the person's box at **"Own trigger (instead of the signals)"**, plus
-the state that means **"away"** (off, on or `not_home`).
+*0.66.0b11 to 0.66.* *From 0.67* the own trigger per person is part of
+["Home Assistant decides"](#home-assistant-decides) – with more options (several values,
+attribute, minimum duration). A configured trigger is taken over on update; only the minimum
+duration is new (default 60 seconds).
 
-Then **only the trigger** applies to this person:
+#### Hint on contradiction
 
-| | with own trigger |
-|---|---|
-| Home or away | if the entity shows the chosen state: **away**, otherwise **home**; unknown or unavailable **never counts as away** |
-| Signals, ticks, "detect leaving" | are **ignored** (the table is hidden) |
-| "Away only with proof" | does **not** apply – the entity needs no proof |
-| "Arm when all away" | the person counts via the trigger |
-| "On return" | coming home = the trigger switches to home. With **"disarm with door proof"** the **door** is still required – the trigger alone never disarms |
-| Exit detection | went out = the trigger switches to "away" after the opening |
-| "What if" | no recalculation for this person – the entity decides |
+*From 0.67.* With "Hauswacht confirms" and "one is enough", Hauswacht can say something different
+from the person in Home Assistant. Hauswacht no longer accepts that silently:
 
-> ⚠️ **Hauswacht no longer checks this person itself.** If the entity is wrong while the person is
-> home, "arm when all away" may arm. The person's box and the check-up point this out.
+| Direction | What happens | Consequence |
+|---|---|---|
+| **Home Assistant says "away", Hauswacht does not** | e.g. a signal is still "unknown" or the proof is missing | nothing arms although everyone is away |
+| **Hauswacht says "away", Home Assistant "home"** | a signal says "away" too early | it could arm although someone is there |
 
-*Example:* Ben has no smartphone with the Companion app, but an automation that switches on
-`input_boolean.ben_weg` when his car leaves the driveway. Own trigger: `input_boolean.ben_weg`,
-"away" = on. While the switch is on, Ben is away for Hauswacht – everywhere.
+A hint appears if the contradiction lasts **longer than the threshold** (default 10 minutes,
+adjustable under System → Presence → "Hint on contradiction") and **has a consequence** (the
+person is in a profile with "arm when everyone is away" and the system is disarmed) – at most once
+per leaving or arriving.
+
+- **Live** it is shown for the person under "Who counts as home right now?" and in the test card.
+- The **check-up** shows a review of the last 14 days (how often, longest, most common reason).
+- "Hauswacht away, Home Assistant home" also comes **at once as a message** to the system
+  recipients. The other direction only if you switch on "also as a message".
+- With "one is enough", "Hauswacht away, Home Assistant home" is intended when leaving (the Wi-Fi
+  is gone, the location still lags) and does not count there.
+
+*Example:* according to Home Assistant, Ben's phone has been "not home" since 09:18. But his
+direction sensor "Home direction" is "unknown", and Ben ticked it for leaving. At 09:28 Ben's box
+says: "Home Assistant has been saying ‘away’ for 10 min, Hauswacht not yet. Reason: ‘Home
+direction’ (unknown) currently delivers nothing usable." No locations are stored, only person,
+direction, time, duration and the kind of reason.
 
 #### "Away" only with proof
 

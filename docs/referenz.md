@@ -230,8 +230,11 @@ Türbeleg`, `Neustart`.
 
 | `type` | Wann | Felder |
 |---|---|---|
-| `AutoArmScheduled` | Alle weg – Scharfschalten nach Wartezeit geplant (seit 0.64.0b5 nur, solange die Anlage unscharf ist) | `profile_id`, `minutes` |
-| `AutoArmCancelled` | Geplantes Scharfschalten abgebrochen (jemand zurück) | `profile_id` |
+| `AutoArmScheduled` | Bestätigungsfenster geöffnet: Die letzte Person hat ein erstes „weg“, die Bestätigung fehlt noch (*ab 0.67*; bis 0.66: Scharfschalten nach Wartezeit geplant). Nur, solange die Anlage unscharf ist | `profile_id`, `minutes` (Länge des Fensters) |
+| `AutoArmCancelled` | Bestätigungsfenster abgebrochen (jemand wieder zuhause) | `profile_id` |
+| `AutoArmConfirmed` | *Ab 0.67:* Alle im Fenster bestätigt weg – es wird sofort scharf geschaltet | `profile_id`, `seconds` (vom ersten „weg“ der letzten Person bis zur Bestätigung) |
+| `AutoArmExpired` | *Ab 0.67:* Bestätigungsfenster verfallen – nicht scharf geschaltet (mit Systemmeldung) | `profile_id`, `minutes` |
+| `PresenceConflict` | *Ab 0.67:* Home Assistant und Hauswacht sagen länger als die Schwelle Verschiedenes über eine Person ([Hinweis bei Widerspruch](profile.md#hinweis-bei-widerspruch)) | `person`, `direction` (`ha_away` oder `hw_away`), `reason`, `minutes` |
 | `AutoArmed` | Automatisch scharf geschaltet | `profile_id`, `reason` |
 | `AutoArmSkipped` | Nicht scharf geschaltet (nicht unscharf, Gastmodus …) | `profile_id`, `reason`, ggf. `guest_mode: true` |
 | `AutoArmFailed` | Scharfschalten gescheitert (z. B. offene Fenster) | `profile_id`, `reason`, `details` |
