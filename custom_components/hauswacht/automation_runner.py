@@ -327,9 +327,18 @@ class AutomationRunner:
         now = dt_util.utcnow().timestamp()
         away_state = self._away_entities().get(person)
         if away_state is not None:
-            # Eigener Auslöser für „alle weg“ (ADR 0018): die Entität entscheidet, kein Beleg
+            # Eigener Auslöser für „alle weg“ (ADR 0018): die Entität entscheidet, kein Beleg –
+            # „weg“ muss die Mindestdauer stabil sein (ADR 0022)
             value = entity_away_value(self._state(person), away_state)
-            return value, {"kind": "entity", "state": self._state(person)}
+            minimum = self._away_entity_min(person)
+            result = self.proof.judge_trigger(person, value, now, minimum)
+            why: dict[str, Any] = {"kind": "entity", "state": self._state(person)}
+            if result is None and value is False:
+                until = self.proof.waiting_until(person, minimum)
+                why = {**why, "kind": "waiting", "until": until}
+                if until is not None:
+                    self._recheck_at(until)
+            return result, why
         simulated = self.runtime.presence_simulated(person)
         if simulated is not None:
             if simulated == SIM_HOME:
@@ -345,7 +354,7 @@ class AutomationRunner:
             raw = ha_raw(self.hass, rule)
             value = ha_value(raw, rule)
             result = self.proof.judge_trigger(person, value, now, rule.trigger_min)
-            why: dict[str, Any] = {
+            why = {
                 "kind": "entity",
                 "entity": rule.trigger,
                 "state": raw if isinstance(raw, str) or raw is None else str(raw),
@@ -422,6 +431,11 @@ class AutomationRunner:
             for cfg in self.configs.values()
             if cfg.away_entity
         }
+
+    def _away_entity_min(self, entity_id: str) -> int:
+        """Mindestdauer des eigenen Auslösers (kürzeste, wenn mehrere Profile ihn nutzen)."""
+        found = [c.away_entity_min for c in self.configs.values() if c.away_entity == entity_id]
+        return min(found) if found else 0
 
     def unlocatable(self) -> list[str]:
         """Personen der Automatik ohne Ortung und ohne „Tür + Signal“ – nie weg (Hinweis)."""
@@ -532,11 +546,26 @@ class AutomationRunner:
         ):
             for owner in self._owners.get(entity_id, ()):
                 self.proof.note_signal_left(owner, now, entity_id)
+        elif (
+            old is not None
+            and new_state is not None
+            and self._signal_value(entity_id, old.state) is False
+            and self._signal_value(entity_id, new_state.state) is True
+        ):
+            for owner in self._owners.get(entity_id, ()):
+                self.proof.note_signal_back(owner)
         # Annäherung (Richtung „nähert sich“) – verlängert die Eingangsverzögerung (ADR 0015)
         if new_state is not None and new_state.state in DIRECTION_APPROACH:
             for owner in self._owners.get(entity_id, ()):
                 self.engine.note_approach(owner, now)
         self._evaluate(now)
+
+    def _first_left(self, person: str) -> float | None:
+        """Erstes „weg“ der Person für das Bestätigungsfenster (Simulation: wann simuliert)."""
+        if self.runtime.presence_simulated(person) is not None:
+            kind = self.proof.kind(person)
+            return kind[1] if kind else None
+        return self.proof.first_left(person)
 
     @callback
     def _recheck_at(self, when: float) -> None:
@@ -561,7 +590,8 @@ class AutomationRunner:
         """Anwesenheit neu bewerten: Rückkehr erkennen, „alle weg“ planen oder abbrechen."""
         assessed = {person: self._assess(person) for person in list(self._home)}
         current = {person: result for person, (result, _why) in assessed.items()}
-        self._run(self.engine.presence(current, now, self._alarm()))
+        first = {person: self._first_left(person) for person in current}
+        self._run(self.engine.presence(current, now, self._alarm(), first))
         # Anzeige (Testkarte, Einstellungsseite) nur bei einer Änderung auffrischen
         signature = (tuple(sorted(current.items())), tuple(sorted(self.engine.away_due)))
         if signature != self._shown:
@@ -619,8 +649,23 @@ class AutomationRunner:
                     cancel()
             elif isinstance(action, Note):
                 self._event(action.kind, action.profile_id, **action.data)
+                if action.kind == "AutoArmExpired":
+                    self._notify_expired(action.profile_id, action.data.get("minutes"))
             elif action is REFRESH:
                 self._refresh_display()
+
+    @callback
+    def _notify_expired(self, profile_id: str, minutes: Any) -> None:
+        """Bestätigungsfenster verfallen (ADR 0022): alle weg, aber nicht rechtzeitig bestätigt."""
+        runtime = self.runtime
+        name = runtime.profile_name(profile_id)
+        runtime.notifier.notify(
+            NotifyEvent.AUTOMATION,
+            tr(runtime.lang, "window_expired_title"),
+            tr(runtime.lang, "window_expired", profile=name, minutes=minutes),
+            values={"profil": name},
+            test_mode=runtime.ctx.test_mode,
+        )
 
     @callback
     def _away_elapsed(self, profile_id: str, _now: datetime) -> None:

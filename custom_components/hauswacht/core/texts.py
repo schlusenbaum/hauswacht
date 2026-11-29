@@ -178,6 +178,12 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "lone": "{sensor} hat innerhalb einer Stunde {count}-mal eine Auslöseregel begonnen, die "
         "nicht erfüllt wurde. Bitte Melder prüfen (Empfindlichkeit, Ausrichtung, Batterie).",
         # Automatik
+        "window_expired_title": "Hauswacht: nicht automatisch scharf",
+        "window_expired": (
+            "Profil {profile} wurde nicht scharf geschaltet: Das Bestätigungsfenster von "
+            "{minutes} min ist abgelaufen, ohne dass alle sicher weg waren. Unter System → "
+            "Anwesenheit steht bei jeder Person, was gefehlt hat."
+        ),
         "auto_armed_title": "Hauswacht: automatisch scharf",
         "auto_armed": "Profil {profile} wurde automatisch scharf geschaltet ({reason}).",
         "auto_arm_failed_title": "Hauswacht: automatisches Scharfschalten fehlgeschlagen",
@@ -443,6 +449,12 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "lone_title": "Hauswacht: sensor often triggers alone",
         "lone": "{sensor} started a trigger rule {count} times within an hour without it being "
         "met. Please check the sensor (sensitivity, alignment, battery).",
+        "window_expired_title": "Hauswacht: not armed automatically",
+        "window_expired": (
+            "Profile {profile} was not armed: the confirmation window of {minutes} min ran out "
+            "before everyone was surely away. System → Presence shows for every person what "
+            "was missing."
+        ),
         "auto_armed_title": "Hauswacht: armed automatically",
         "auto_armed": "Profile {profile} was armed automatically ({reason}).",
         "auto_arm_failed_title": "Hauswacht: automatic arming failed",

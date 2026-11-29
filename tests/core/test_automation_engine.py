@@ -41,32 +41,56 @@ def engine(
     return e
 
 
-def test_all_away_schedules_and_cancels() -> None:
+def test_all_away_arms_at_once_within_window() -> None:
+    """Bestätigungsfenster (ADR 0022): bestätigt weg im Fenster -> sofort scharf."""
     e = engine()
     assert e.presence({A: False, B: True}, 10, DISARMED) == []
-    actions = e.presence({A: False, B: False}, 20, DISARMED)
-    assert actions == [StartTimer("away", 900), Note("AutoArmScheduled", "away", {"minutes": 15})]
-    assert e.away_due == {"away": 20 + 900}
-    # schon geplant: kein zweiter Timer
-    assert e.presence({A: False, B: False}, 30, DISARMED) == []
-    # jemand zurück: abbrechen
-    actions = e.presence({A: True, B: False}, 40, DISARMED)
+    actions = e.presence({A: False, B: False}, 20, DISARMED, {A: 5, B: 15})
+    assert actions == [Note("AutoArmConfirmed", "away", {"seconds": 5}), Arm("away", REASON_AWAY)]
+    # schon entschieden: kein zweites Scharfschalten
+    assert e.presence({A: False, B: False}, 30, DISARMED, {A: 5, B: 15}) == []
+
+
+def test_window_opens_with_first_signal_of_last_person() -> None:
+    """Das erste „weg“ der letzten Person öffnet das Fenster; danach verfällt es."""
+    e = engine()
+    # A ist weg, bei B ist das WLAN weg (erstes „weg“ um 100), Beleg fehlt noch
+    actions = e.presence({A: False, B: None}, 110, DISARMED, {A: 0, B: 100})
+    assert actions == [
+        Note("AutoArmScheduled", "away", {"minutes": 15}),
+        StartTimer("away", 900 - 10),
+    ]
+    assert e.away_due == {"away": 100 + 900}
+    # B kommt zurück: abbrechen
+    actions = e.presence({A: False, B: True}, 200, DISARMED, {A: 0, B: None})
     assert actions == [CancelTimer("away"), Note("AutoArmCancelled", "away")]
     assert e.away_due == {}
+
+
+def test_window_expired_does_not_arm() -> None:
+    e = engine()
+    e.presence({A: False, B: None}, 110, DISARMED, {A: 0, B: 100})
+    # Fenster abgelaufen, B immer noch nicht bestätigt
+    assert e.away_elapsed("away", [False, None]) == [
+        Note("AutoArmExpired", "away", {"minutes": 15})
+    ]
+    # Später doch bestätigt: zu spät, kein Scharfschalten
+    assert e.presence({A: False, B: False}, 2000, DISARMED, {A: 0, B: 100}) == []
+    # B kommt heim und geht neu: wieder ganz normal
+    e.presence({A: False, B: True}, 3000, DISARMED, {A: 0, B: None})
+    actions = e.presence({A: False, B: False}, 3100, DISARMED, {A: 0, B: 3050})
+    assert Arm("away", REASON_AWAY) in actions
+
+
+def test_confirmed_too_late_notes_expiry() -> None:
+    e = engine()
+    actions = e.presence({A: False, B: False}, 2000, DISARMED, {A: 0, B: 100})
+    assert actions == [Note("AutoArmExpired", "away", {"minutes": 15})]
 
 
 def test_unknown_never_counts_as_away() -> None:
     e = engine()
     assert e.presence({A: False, B: None}, 10, DISARMED) == []
-
-
-def test_away_elapsed_arms_only_if_still_away() -> None:
-    e = engine()
-    e.presence({A: False, B: False}, 0, DISARMED)
-    assert e.away_elapsed("away", [False, True]) == []
-    assert e.away_due == {}
-    e.presence({A: False, B: False}, 0, DISARMED)
-    assert e.away_elapsed("away", [False, False]) == [Arm("away", REASON_AWAY)]
 
 
 def test_return_auto_only() -> None:
@@ -177,17 +201,14 @@ def test_guards() -> None:
     assert not disarm_allowed(ARMED, "night", allow_entry=True)
 
 
-def test_all_away_not_rescheduled_while_armed() -> None:
-    """0.64.0b5: nach dem Scharfschalten wird „alle weg“ nicht bei jeder Änderung neu geplant."""
+def test_all_away_not_rearmed_after_manual_disarm() -> None:
+    """Nach dem Scharfschalten nichts neu planen; nach Unscharf (alle noch weg) nicht sofort
+    wieder scharf – erst wenn jemand heimkommt und wieder geht."""
     e = engine()
-    e.presence({A: False, B: False}, 0, DISARMED)
-    assert e.away_elapsed("away", [False, False]) == [Arm("away", REASON_AWAY)]
-    # scharf, alle noch weg: eine Signaländerung plant nichts neu
+    assert Arm("away", REASON_AWAY) in e.presence({A: False, B: False}, 0, DISARMED, {A: 0, B: 0})
     assert e.presence({A: False, B: False}, 60, ARMED) == []
     assert e.away_due == {}
-    # wieder unscharf (z. B. aus der Ferne), alle noch weg: wieder ganz normal planen
-    actions = e.presence({A: False, B: False}, 120, DISARMED)
-    assert actions == [StartTimer("away", 900), Note("AutoArmScheduled", "away", {"minutes": 15})]
+    assert e.presence({A: False, B: False}, 120, DISARMED, {A: 0, B: 0}) == []
 
 
 def test_own_trigger_replaces_persons() -> None:
@@ -217,4 +238,4 @@ def test_own_trigger_replaces_persons() -> None:
     e.configure({"away": cfg}, {})
     assert set(e.persons) == {"input_boolean.alle_weg"}
     actions = e.presence({"input_boolean.alle_weg": False}, 0, DISARMED)
-    assert actions[0] == StartTimer("away", 900)
+    assert Arm("away", REASON_AWAY) in actions

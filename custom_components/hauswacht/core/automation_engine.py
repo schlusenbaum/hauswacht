@@ -12,7 +12,8 @@ schaltet selbst nichts; der Runner (Echtbetrieb) bzw. die Simulation führt die 
   (Gastmodus, schon scharf, laufender Alarm …), prüft der Ausführende mit ``arm_allowed`` und
   ``disarm_allowed`` erst im Moment des Schaltens.
 - ``LetIn`` – „Bei Rückkehr: Reinlassen“: die Tür ist frei, das Profil bleibt scharf.
-- ``StartTimer`` / ``CancelTimer`` – Wartezeit von „alle weg“.
+- ``StartTimer`` / ``CancelTimer`` – Bestätigungsfenster von „alle weg“ (ADR 0022; bis 0.66
+  Wartezeit).
 - ``Note`` – ein Ereignis für Logbuch und Automationen (``AutoArmScheduled`` …).
 - ``REFRESH`` – Anzeige (Testkarte, Einstellungsseite) neu zeichnen.
 
@@ -145,7 +146,10 @@ class AutomationEngine:
         self.auto_armed_by: str | None = None
         self.home: dict[str, bool | None] = {}  # Person -> zuletzt bekannte Anwesenheit
         self.away_since: dict[str, float] = {}  # Person -> seit wann sicher weg
-        self.away_due: dict[str, float] = {}  # Profil -> wann „alle weg“ scharf schaltet
+        self.away_due: dict[str, float] = {}  # Profil -> bis wann das Bestätigungsfenster läuft
+        self.away_done: set[str] = (
+            set()
+        )  # Profile: „alle weg“ schon entschieden (bis wer heimkommt)
         self.arrival_at: dict[str, float] = {}  # Profil -> letzte Rückkehr (Türbeleg)
         self.door_at: dict[str, float] = {}  # Profil -> letzte Türöffnung (Türbeleg)
         self.phone_arrival: dict[str, tuple[float, str]] = {}  # Profil -> (Zeit, Person)
@@ -177,6 +181,7 @@ class AutomationEngine:
 
     def stop(self) -> None:
         self.away_due.clear()
+        self.away_done.clear()
 
     def on_disarmed(self) -> None:
         self.auto_armed_by = None
@@ -195,7 +200,11 @@ class AutomationEngine:
         self.approach_at.pop(person, None)
 
     def presence(
-        self, current: Mapping[str, bool | None], now: float, alarm: AlarmView
+        self,
+        current: Mapping[str, bool | None],
+        now: float,
+        alarm: AlarmView,
+        first_left: Mapping[str, float | None] | None = None,
     ) -> list[Action]:
         """Anwesenheit neu bewertet: Rückkehr erkennen, „alle weg“ planen oder abbrechen.
 
@@ -215,28 +224,77 @@ class AutomationEngine:
             if new is not None:
                 self.home[person] = new
         actions += self._returned(now, arrived, long_away, alarm)
+        first = first_left or {}
         for pid, cfg in self.configs.items():
             if not cfg.away_sources:
                 continue
-            if all_away_values(current.get(p) for p in cfg.away_sources):
-                # Nur planen, solange die Anlage unscharf ist – sonst würde nach dem automatischen
-                # Scharfschalten bei jeder Signaländerung neu geplant und dann verworfen (0.64.0b5)
-                if pid not in self.away_due and alarm.state is AlarmState.DISARMED:
-                    self.away_due[pid] = now + cfg.away_delay * 60
-                    actions.append(StartTimer(pid, cfg.away_delay * 60))
-                    actions.append(Note("AutoArmScheduled", pid, {"minutes": cfg.away_delay}))
+            window = cfg.away_delay * 60
+            values = [current.get(p) for p in cfg.away_sources]
+            if all_away_values(values):
+                # Bestätigungsfenster (ADR 0022): das erste „weg“ der letzten Person öffnet es;
+                # ist sie im Fenster bestätigt weg, sofort scharf – sonst ist es verfallen.
+                # Nur solange unscharf, und nur einmal, bis wieder jemand zuhause ist.
+                if self.away_due.pop(pid, None) is not None:
+                    actions.append(CancelTimer(pid))
+                if alarm.state is not AlarmState.DISARMED or pid in self.away_done:
+                    continue
+                self.away_done.add(pid)
+                start = max(self._left_at(p, first, now) for p in cfg.away_sources)
+                if now - start <= window:
+                    actions.append(Note("AutoArmConfirmed", pid, {"seconds": round(now - start)}))
+                    actions.append(Arm(pid, REASON_AWAY))
+                else:
+                    actions.append(Note("AutoArmExpired", pid, {"minutes": cfg.away_delay}))
+                continue
+            self.away_done.discard(pid)
+            until = self._window_until(cfg, current, first, window)
+            if until is not None and until > now and alarm.state is AlarmState.DISARMED:
+                if self.away_due.get(pid) != until:
+                    if pid in self.away_due:
+                        actions.append(CancelTimer(pid))
+                    else:
+                        actions.append(Note("AutoArmScheduled", pid, {"minutes": cfg.away_delay}))
+                    self.away_due[pid] = until
+                    actions.append(StartTimer(pid, max(1, round(until - now))))
                 continue
             if self.away_due.pop(pid, None) is not None:
                 actions.append(CancelTimer(pid))
                 actions.append(Note("AutoArmCancelled", pid))
         return actions
 
+    def _left_at(self, person: str, first: Mapping[str, float | None], now: float) -> float:
+        """Erstes „weg“ der Person (Beginn des Fensters); ohne Angabe seit wann sicher weg."""
+        value = first.get(person)
+        if value is not None:
+            return value
+        return self.away_since.get(person, now)
+
+    def _window_until(
+        self,
+        cfg: AutoConfig,
+        current: Mapping[str, bool | None],
+        first: Mapping[str, float | None],
+        window: float,
+    ) -> float | None:
+        """Läuft gerade ein Bestätigungsfenster? Bis wann – sonst None (nur Anzeige und Ablauf).
+
+        Offen ist es, wenn alle übrigen Personen schon weg sind und die noch fehlenden ein erstes
+        „weg“ haben (z. B. das WLAN ist weg, die Ortung fehlt noch).
+        """
+        pending = [p for p in cfg.away_sources if current.get(p) is not False]
+        starts = [first.get(p) for p in pending]
+        if not pending or any(t is None for t in starts):
+            return None
+        return max(t for t in starts if t is not None) + window
+
     def away_elapsed(self, profile_id: str, values: Iterable[bool | None]) -> list[Action]:
-        """Wartezeit von „alle weg“ abgelaufen: noch immer alle weg -> scharf schalten."""
+        """Bestätigungsfenster abgelaufen, ohne dass alle bestätigt weg sind: verfallen."""
         self.away_due.pop(profile_id, None)
-        if profile_id in self.configs and all_away_values(values):
-            return [Arm(profile_id, REASON_AWAY)]
-        return []
+        cfg = self.configs.get(profile_id)
+        if cfg is None or all_away_values(values) or profile_id in self.away_done:
+            return []
+        self.away_done.add(profile_id)
+        return [Note("AutoArmExpired", profile_id, {"minutes": cfg.away_delay})]
 
     def door_opened(self, entity_id: str, now: float, alarm: AlarmView) -> list[Action]:
         """Eine Eingangstür ging auf – NACHDEM die Alarmanlage darauf reagiert hat.

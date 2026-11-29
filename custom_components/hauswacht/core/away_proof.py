@@ -271,6 +271,7 @@ class AwayTracker:
         self._left_home: dict[str, float] = {}  # Person -> wann sie zuletzt nicht mehr zuhause war
         self._trigger: dict[str, tuple[str, float]] = {}  # „eines reicht“: welches Signal, wann
         self._ha_since: dict[str, float] = {}  # „Home Assistant entscheidet“: seit wann „weg“
+        self._first_weg: dict[str, float] = {}  # erstes „weg“-Signal seit dem letzten „da“
 
     def note_door(self, now: float) -> None:
         self.doors = prune_doors([*self.doors, now], now)
@@ -281,9 +282,15 @@ class AwayTracker:
         Mit ``entity_id`` auch je Signal gemerkt – für „eines reicht“ (ADR 0021).
         """
         self._left[person] = prune_doors([*self._left.get(person, []), now], now)
+        self._first_weg.setdefault(person, now)
         if entity_id is not None:
             by = self._left_by.setdefault(person, {})
             by[entity_id] = prune_doors([*by.get(entity_id, []), now], now)
+
+    def note_signal_back(self, person: str) -> None:
+        """Ein Signal der Person wechselte von „weg“ zurück auf „da“: das erste „weg“ (Beginn des
+        Bestätigungsfensters) gilt nicht mehr – z. B. ein kurzer WLAN-Aussetzer (ADR 0022)."""
+        self._first_weg.pop(person, None)
 
     def judge(
         self, person: str, combined: bool | None, fixes: Iterable[Fix], now: float
@@ -423,18 +430,18 @@ class AwayTracker:
         return since + minimum
 
     def first_left(self, person: str) -> float | None:
-        """Erstes „weg“ seit dem letzten Zuhause – Beginn des Bestätigungsfensters (ADR 0022).
+        """Erstes „weg“ – Beginn des Bestätigungsfensters (ADR 0022).
 
         „Home Assistant entscheidet“: seit wann die Entität „weg“ sagt. Sonst das erste Signal,
-        das nach dem Zuhause auf „weg“ wechselte; ohne solches der Zeitpunkt, an dem die Person
-        nicht mehr als zuhause galt.
+        das auf „weg“ wechselte, ohne dass seitdem eines zurück auf „da“ kam; ohne solches der
+        Zeitpunkt, an dem die Person nicht mehr als zuhause galt.
         """
         if person in self._ha_since:
             return self._ha_since[person]
-        start = self._home_since.get(person, float("-inf"))
-        left = [t for t in self._left.get(person, []) if t >= start]
-        if left:
-            return min(left)
+        if person in self._first_weg:
+            return self._first_weg[person]
+        if person in self._home:
+            return None
         return self._left_home.get(person)
 
     def _one_left(

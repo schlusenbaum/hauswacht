@@ -7,11 +7,13 @@ Gespeichert im jeweiligen Profil:
 - ``auto_schedule``: Zeitplan-Helfer (``schedule.…``) – scharf, wenn ein Zeitblock beginnt,
   unscharf, wenn er endet. Damit gehen je Wochentag andere Zeiten; die Wochentage oben gelten
   dafür nicht (der Zeitplan hat seine eigenen).
-- ``auto_away_persons``: Personen; sind alle weg, wird nach ``auto_away_delay`` Minuten
-  scharf geschaltet
+- ``auto_away_persons``: Personen; sind alle weg, wird scharf geschaltet – sofort, wenn die letzte
+  Person innerhalb des Bestätigungsfensters ``auto_away_delay`` (Minuten, ab ihrem ersten „weg“)
+  bestätigt weg ist (ADR 0022; bis 0.66 eine Wartezeit danach)
 - ``auto_away_entity`` / ``auto_away_entity_state`` (ADR 0018): eigener Auslöser statt der
   Personen – zeigt die Entität den Zustand (Standard „on“), gilt „alle weg“. Hauswacht prüft dann
   nicht selbst, ob wirklich alle weg sind; unbekannt oder nicht verfügbar zählt nie als weg.
+  ``auto_away_entity_min``: so viele Sekunden muss der Zustand stabil sein (Standard 60, ADR 0022).
 
 Was bei Rückkehr passiert, steht seit 0.61 in core/returning.py („Bei Rückkehr“, ADR 0015).
 
@@ -38,6 +40,8 @@ HOME_STATE = "home"
 UNKNOWN_STATES = frozenset({"unavailable", "unknown"})
 DEFAULT_AWAY_DELAY = 15  # Minuten
 DEFAULT_AWAY_ENTITY_STATE = "on"
+DEFAULT_ENTITY_MIN = 60
+MAX_ENTITY_MIN = 30 * 60
 MAX_AWAY_DELAY = 240
 
 
@@ -52,6 +56,7 @@ class AutoConfig:
     # Eigener Auslöser für „alle weg“ statt der Personen (ADR 0018)
     away_entity: str | None = None
     away_entity_state: str = DEFAULT_AWAY_ENTITY_STATE
+    away_entity_min: int = DEFAULT_ENTITY_MIN  # Mindestdauer in Sekunden (ADR 0022)
 
     @property
     def away_sources(self) -> tuple[str, ...]:
@@ -102,7 +107,14 @@ def parse_automation(options: Mapping[str, Any], profile_id: str) -> AutoConfig:
         schedule=_schedule(stored.get("auto_schedule")),
         away_entity=_entity(stored.get("auto_away_entity")),
         away_entity_state=_away_state(stored.get("auto_away_entity_state")),
+        away_entity_min=_entity_min(stored.get("auto_away_entity_min")),
     )
+
+
+def _entity_min(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return DEFAULT_ENTITY_MIN
+    return max(0, min(MAX_ENTITY_MIN, int(value)))
 
 
 def _entity(value: Any) -> str | None:

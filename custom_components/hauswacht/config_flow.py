@@ -34,9 +34,7 @@ class HauswachtConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             # Neue Installation: „Home Assistant entscheidet“ ist der Standard-Weg (ADR 0022)
-            return self.async_create_entry(
-                title=NAME, data={}, options={OPT_DEFAULT_WAY: MODE_HA}
-            )
+            return self.async_create_entry(title=NAME, data={}, options={OPT_DEFAULT_WAY: MODE_HA})
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({}),
