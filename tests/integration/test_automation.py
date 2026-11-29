@@ -499,9 +499,9 @@ async def test_earliest_signal_counts_as_arrival(hass: HomeAssistant) -> None:
         auto_away_persons=[A, B],
         auto_arrival_mode="door",
     )
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
-    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     await _door(hass)
     await _person(hass, SIGNAL, "on")
     assert _state(hass) == AlarmControlPanelState.DISARMED

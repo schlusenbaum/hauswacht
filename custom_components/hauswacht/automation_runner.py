@@ -324,23 +324,17 @@ class AutomationRunner:
         """
         return self._assess(person)[0]
 
-    def _assess(self, person: str) -> tuple[bool | None, dict[str, Any]]:
+    def _assess(self, person: str, now: float | None = None) -> tuple[bool | None, dict[str, Any]]:
         """Bewertung einer Person mit Grund (für die Anzeige in Testkarte und Einstellungen)."""
-        now = dt_util.utcnow().timestamp()
+        if now is None:
+            now = dt_util.utcnow().timestamp()
         away_state = self._away_entities().get(person)
         if away_state is not None:
             # Eigener Auslöser für „alle weg“ (ADR 0018): die Entität entscheidet, kein Beleg –
             # „weg“ muss die Mindestdauer stabil sein (ADR 0022)
             value = entity_away_value(self._state(person), away_state)
-            minimum = self._away_entity_min(person)
-            result = self.proof.judge_trigger(person, value, now, minimum)
             why: dict[str, Any] = {"kind": "entity", "state": self._state(person)}
-            if result is None and value is False:
-                until = self.proof.waiting_until(person, minimum)
-                why = {**why, "kind": "waiting", "until": until}
-                if until is not None:
-                    self._recheck_at(until)
-            return result, why
+            return self._judge_entity(person, value, self._away_entity_min(person), now, why)
         simulated = self.runtime.presence_simulated(person)
         if simulated is not None:
             if simulated == SIM_HOME:
@@ -354,19 +348,12 @@ class AutomationRunner:
         if rule is not None and rule.trigger is not None:
             # „Home Assistant entscheidet“ (ADR 0022): die Entität allein, ohne Beleg
             raw = ha_raw(self.hass, rule)
-            value = ha_value(raw, rule)
-            result = self.proof.judge_trigger(person, value, now, rule.trigger_min)
             why = {
                 "kind": "entity",
                 "entity": rule.trigger,
                 "state": raw if isinstance(raw, str) or raw is None else str(raw),
             }
-            if result is None and value is False:
-                until = self.proof.waiting_until(person, rule.trigger_min)
-                why = {**why, "kind": "waiting", "until": until}
-                if until is not None:
-                    self._recheck_at(until)
-            return result, why
+            return self._judge_entity(person, ha_value(raw, rule), rule.trigger_min, now, why)
         signals = self.signals.get(person, ())
         values = {person: person_value(self._state(person))}
         own = rule or DEFAULT_RULES
@@ -433,6 +420,18 @@ class AutomationRunner:
             for cfg in self.configs.values()
             if cfg.away_entity
         }
+
+    def _judge_entity(
+        self, key: str, value: bool | None, minimum: float, now: float, why: dict[str, Any]
+    ) -> tuple[bool | None, dict[str, Any]]:
+        """Eine Entität entscheidet (ADR 0022) – „weg“ erst nach der Mindestdauer."""
+        result = self.proof.judge_trigger(key, value, now, minimum)
+        if result is None and value is False:
+            until = self.proof.waiting_until(key, minimum)
+            why = {**why, "kind": "waiting", "until": until}
+            if until is not None:
+                self._recheck_at(until)
+        return result, why
 
     def _away_entity_min(self, entity_id: str) -> int:
         """Mindestdauer des eigenen Auslösers (kürzeste, wenn mehrere Profile ihn nutzen)."""
@@ -592,7 +591,7 @@ class AutomationRunner:
     @callback
     def _evaluate(self, now: float) -> None:
         """Anwesenheit neu bewerten: Rückkehr erkennen, „alle weg“ planen oder abbrechen."""
-        assessed = {person: self._assess(person) for person in list(self._home)}
+        assessed = {person: self._assess(person, now) for person in list(self._home)}
         current = {person: result for person, (result, _why) in assessed.items()}
         first = {person: self._first_left(person) for person in current}
         self._run(self.engine.presence(current, now, self._alarm(), first))
