@@ -32,6 +32,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
 from .core.advisor import Facts, Measured, advise, find_fix, patch
@@ -137,6 +138,7 @@ def build_facts(
         names.update({e: plain_name(hass, e) for ids in group.values() for e in ids})
     return Facts(
         located=frozenset(p for p in persons if locatable(hass, p, _signals(options, p), geofence)),
+        geofenced=frozenset(p for p in persons if _geofenced(hass, p, geofence)),
         direction=frozenset(p for p in persons if _has_direction(hass, _signals(options, p))),
         entry_doors=doors,
         windows=windows,
@@ -145,6 +147,25 @@ def build_facts(
         frozen=frozen,
         names=names,
     )
+
+
+def _geofenced(hass: HomeAssistant, person: str, geofence: frozenset[str]) -> bool:
+    """Hat die Person einen Geofence- oder Vorlagen-Tracker? Dann passt meist „Home Assistant
+    entscheidet“ besser (ADR 0022: Vorlagen-Tracker mit festen Koordinaten)."""
+    state = hass.states.get(person)
+    trackers = state.attributes.get("device_trackers", []) if state is not None else []
+    if not isinstance(trackers, list):
+        return False
+    registry = er.async_get(hass)
+    for tracker in trackers:
+        if not isinstance(tracker, str):
+            continue
+        if tracker in geofence:
+            return True
+        entry = registry.async_get(tracker)
+        if entry is not None and entry.platform == "template":
+            return True
+    return False
 
 
 def check(
@@ -225,6 +246,18 @@ def fix_change(hass: HomeAssistant, main: Any, fix: Mapping[str, Any]) -> Change
         form = profile_payload(options, str(fix["profile"]))
         patch(form, path, op, value)
         return apply_change(hass, main, "profile_save", form)
+    if path == "presence_way":
+        # „Home Assistant entscheidet“ für eine Person (ADR 0022)
+        from .system_settings_ws import _presence_rules  # noqa: PLC0415
+
+        form = homecoming_payload(options)
+        presence = _presence_rules(options)
+        rule = dict(presence.get(str(value)) or {})
+        rule["mode"] = "ha"
+        rule["trigger"] = rule.get("trigger") or str(value)
+        presence[str(value)] = rule
+        form["presence"] = presence
+        return apply_change(hass, main, "homecoming_save", form)
     if path != "away_proof_weak":
         return Change(errors={"base": "unknown_fix"})
     form = homecoming_payload(options)

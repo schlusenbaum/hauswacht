@@ -37,7 +37,7 @@ from typing import Any
 from .automation import parse_automation
 from .away_proof import parse_proof_settings
 from .exit_detection import parse_exit
-from .presence_rules import leaves_by_door, parse_presence_rules, triggered
+from .presence_rules import MODE_HA, leaves_by_door, parse_presence_rules, triggered
 from .profiles import profile_ids, profile_info, profile_settings
 from .returning import RETURN_AUTO_ONLY, parse_return
 
@@ -69,6 +69,8 @@ class Facts:
 
     # Personen mit einer Ortung (Koordinaten) – ohne den unsicheren Beleg „Tür + Signal“
     located: frozenset[str] = frozenset()
+    # Personen mit Geofence- oder Vorlagen-Tracker (ADR 0022: „Home Assistant entscheidet“)
+    geofenced: frozenset[str] = frozenset()
     # Personen mit einem Richtungs-Signal („nähert sich“, z. B. Nähe/Proximity)
     direction: frozenset[str] = frozenset()
     # Eingangstüren (Typ Tür) je Profil
@@ -228,22 +230,40 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "person's signals under System → Presence.",
         },
     },
-    "person_trigger": {
+    "way_ha_suggested": {
         "de": {
-            "text": "{person}: Ob {person} zuhause oder weg ist, entscheidet der eigene Auslöser "
-            "„{entity}“ – Hauswacht prüft das nicht selbst.",
-            "why": "Zeigt „{entity}“ den Zustand „{state}“, gilt {person} als weg – ohne Beleg, "
-            "egal was Handy und Ortung sagen. Irrt sich die Entität, kann „Scharf, wenn alle weg“ "
-            "scharf schalten, obwohl {person} zuhause ist. Die Signale unter Anwesenheit zählen "
-            "für {person} nicht.",
+            "text": "{person}: Die Anwesenheit kommt von einem Geofence oder einer Vorlage – "
+            "„Home Assistant entscheidet“ passt besser.",
+            "why": "Bei „Hauswacht bestätigt“ prüft Hauswacht die Ortung selbst. Ein Geofence "
+            "(z. B. Apple Home) oder ein Vorlagen-Tracker mit festen Koordinaten liefert dafür oft "
+            "keinen brauchbaren Beleg – dann gilt {person} nie als weg, und nichts schaltet. Mit "
+            "„Home Assistant entscheidet“ folgt Hauswacht einfach der Person in Home Assistant.",
         },
         "en": {
-            "text": "{person}: whether {person} is home or away is decided by the own trigger "
-            "“{entity}” – Hauswacht does not check this itself.",
-            "why": "When “{entity}” shows the state “{state}”, {person} counts as away – without "
-            "proof, whatever phone and location say. If the entity is wrong, “arm when all away” "
-            "may arm although {person} is home. The signals under Presence do not count for "
-            "{person}.",
+            "text": "{person}: presence comes from a geofence or a template – “Home Assistant "
+            "decides” fits better.",
+            "why": "With “Hauswacht confirms”, Hauswacht checks the location itself. A geofence "
+            "(e.g. Apple Home) or a template tracker with fixed coordinates often gives no usable "
+            "proof – then {person} never counts as away and nothing switches. With “Home Assistant "
+            "decides”, Hauswacht simply follows the person in Home Assistant.",
+        },
+    },
+    "person_trigger": {
+        "de": {
+            "text": "{person}: Ob {person} zuhause oder weg ist, entscheidet „{entity}“ "
+            "(„Home Assistant entscheidet“).",
+            "why": "Zeigt „{entity}“ einen „weg“-Wert ({state}), gilt {person} als weg – ohne "
+            "Beleg, egal was Handy und Ortung sagen. Das ist gewollt, wenn deine eigene "
+            "Erkennung zuverlässig ist. Irrt sie sich, kann „Scharf, wenn alle weg“ scharf "
+            "schalten, obwohl {person} zuhause ist.",
+        },
+        "en": {
+            "text": "{person}: whether {person} is home or away is decided by “{entity}” "
+            "(“Home Assistant decides”).",
+            "why": "When “{entity}” shows an “away” value ({state}), {person} counts as away – "
+            "without proof, whatever phone and location say. That is intended if your own "
+            "detection is reliable. If it is wrong, “arm when everyone is away” may arm although "
+            "{person} is home.",
         },
     },
     "exit_no_inside": {
@@ -354,6 +374,10 @@ FIX_TEXTS: Mapping[str, Mapping[str, str]] = {
     "weak_off": {
         "de": "„Tür + Signal“ für {person} ausschalten",
         "en": "Turn off “door + signal” for {person}",
+    },
+    "way_ha": {
+        "de": "Für {person} „Home Assistant entscheidet“ wählen (die Person selbst)",
+        "en": "Choose “Home Assistant decides” for {person} (the person itself)",
     },
 }
 
@@ -752,16 +776,43 @@ def _configured_persons(options: Mapping[str, Any]) -> list[str]:
 
 def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
     found = _frozen(facts, lang)
+    rules = parse_presence_rules(options)
     for person, rule in sorted(triggered(options).items()):
+        if rule.trigger == person:
+            continue  # die Person selbst: der normale Weg (ADR 0022), kein Hinweis
         found.append(
             _finding(
                 "person_trigger",
-                WARNING,
+                TIP,
                 lang,
                 key=person,
                 person=facts.name(person),
                 entity=facts.name(rule.trigger or ""),
-                state=rule.trigger_away,
+                state=", ".join(rule.trigger_away) or "–",
+            )
+        )
+    for person in sorted(facts.geofenced):
+        if rules.get(person) is not None and rules[person].mode == MODE_HA:
+            continue
+        name = facts.name(person)
+        found.append(
+            _finding(
+                "way_ha_suggested",
+                WARNING,
+                lang,
+                key=person,
+                person=name,
+                fixes=[
+                    _fix(
+                        "way_ha",
+                        lang,
+                        profile=None,
+                        path="presence_way",
+                        op=OP_SET,
+                        value=person,
+                        person=name,
+                    )
+                ],
             )
         )
     for person in _configured_persons(options):

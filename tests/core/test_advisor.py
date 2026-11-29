@@ -324,6 +324,20 @@ def test_person_trigger_warning_and_detectable() -> None:
     }
     found = advise(options, _facts(names={**NAMES, "input_boolean.ben_weg": "Ben weg"}))
     assert "away_never" not in _codes(found)  # über den Auslöser erkennbar
-    warn = next(f for f in found if f["code"] == "person_trigger")
-    assert warn["level"] == WARNING
-    assert "Ben weg" in warn["text"]
+    tip = next(f for f in found if f["code"] == "person_trigger")
+    assert tip["level"] == TIP  # „Home Assistant entscheidet“ ist gleichwertig (ADR 0022)
+    assert "Ben weg" in tip["text"]
+    # Die Person selbst: kein Hinweis
+    own = {**_options(auto_away_persons=[BEN]), "presence_leave_mode": {BEN: "ha"}}
+    assert "person_trigger" not in _codes(advise(own, _facts()))
+
+
+def test_geofence_person_gets_ha_suggestion() -> None:
+    """Geofence- oder Vorlagen-Tracker: Vorschlag „Home Assistant entscheidet“ mit Knopf."""
+    options = _options(auto_away_persons=[BEN])
+    found = advise(options, _facts(geofenced=frozenset({BEN})))
+    warn = next(f for f in found if f["code"] == "way_ha_suggested")
+    assert warn["fixes"][0]["path"] == "presence_way"
+    assert warn["fixes"][0]["value"] == BEN
+    done = {**options, "presence_leave_mode": {BEN: "ha"}}
+    assert "way_ha_suggested" not in _codes(advise(done, _facts(geofenced=frozenset({BEN}))))
