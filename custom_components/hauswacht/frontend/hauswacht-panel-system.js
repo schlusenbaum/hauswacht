@@ -69,33 +69,52 @@ const ST = {
     wmMistakes: "{n} Irrtümer",
     wmMistake1: "1 Irrtum",
     wmLongest: " (längster {t})",
-    wmLong: ", {n} davon länger als die Wartezeit",
-    wiWait: "Gezählt werden nur Irrtümer, die länger als {w} min gedauert haben – kürzere hätten nicht scharf geschaltet, weil Hauswacht abbricht, sobald die Person wieder als zuhause gilt. {src}",
-    wiWaitProfile: "Die {w} min sind die Wartezeit im Profil {p} (Automatik → „Scharf, wenn alle weg“). Kürzer eingestellt, wird die Empfehlung strenger.",
-    wiWaitDefault: "Die {w} min sind die voreingestellte Wartezeit, weil noch kein Profil „Scharf, wenn alle weg“ mit Personen nutzt. Sobald eines das tut, gilt dessen Wartezeit.",
+    wiWait: "Seit 0.67 wird sofort scharf, sobald alle bestätigt weg sind – deshalb zählt jeder Irrtum, auch ein kurzer. Wer erst nach dem Bestätigungsfenster ({w} min) bestätigt ist, macht nicht scharf. {src}",
+    wiWaitProfile: "Die {w} min sind das Bestätigungsfenster im Profil {p} (Automatik → „Scharf, wenn alle weg“).",
+    wiWaitDefault: "Die {w} min sind das voreingestellte Bestätigungsfenster, weil noch kein Profil „Scharf, wenn alle weg“ mit Personen nutzt.",
     wiHouseNone: "Kein Profil schaltet bei „alle weg“ automatisch scharf. Einstellen lässt sich das im Profil unter Automatik.",
     wmNone: "noch nicht gemessen",
     wiHouseTitle: "Was heißt das fürs Haus?",
     wiHouseNot: "Profil {p}: Nicht alle Personen bei „Scharf, wenn alle weg“ werden beobachtet – keine Nachrechnung.",
-    wiHouse: "Profil {p} (Wartezeit {w} min), letzte {d} Tage – {label}: {n}× scharf geworden{after}{wrong}{short}.",
+    wiHouse: "Profil {p} (Bestätigungsfenster {w} min), letzte {d} Tage – {label}: {n}× scharf geworden{after}{wrong}{short}.",
     wiHouseNow: "so wie jetzt",
     wiHouseAdv: "mit den Empfehlungen",
-    wiHouseQuick: "mit den Empfehlungen und {w} min Wartezeit",
     wiAfter: ", typisch {m} min nach der Tür des Letzten",
     wiWrong: ", davon vermutlich {n}× fälschlich",
     wiShort: ", davon {n}× nur kurz (nach unter 10 min wieder da)",
     wiHouseHint: "Die Wartezeit stellst du im Profil unter Automatik ein. Kürzer heißt: schneller scharf, aber auch öfter scharf, wenn jemand nur kurz rausgeht.",
     presTitle: "Welche Signale zählen?",
-    trigTitle: "Eigener Auslöser (statt der Signale)",
-    trigNone: "Keiner – es gelten die Signale unten.",
-    trigPick: "Entität wählen (Schalter, Binärsensor, Gruppe, Tracker) …",
-    trigAway: "Dieser Zustand heißt „weg“",
-    trigAways: { off: "aus (off)", on: "an (on)", not_home: "nicht zuhause (not_home)" },
-    trigClear: "Entfernen",
-    trigWarn: "Damit prüft Hauswacht für {name} nicht mehr selbst: Zeigt die Entität den Zustand, gilt {name} als weg – ohne Beleg, egal was Handy und Ortung sagen. Irrt sich die Entität, kann „Scharf, wenn alle weg“ scharf schalten, obwohl {name} zuhause ist. Unbekannt oder nicht verfügbar zählt nie als weg. Die Signale unten zählen dann nicht.",
-    trigHow: "{name} gilt als weg, wenn „{e}“ „{s}“ zeigt, sonst als zuhause (jetzt: „{now}“). Gilt für „Scharf, wenn alle weg“, „Bei Rückkehr“ (dort braucht es beim Türbeleg weiter die Tür) und die Ausgangserkennung.",
-    trigIgnored: "Wird nicht beachtet – es gilt der eigene Auslöser oben.",
-    wiTrigger: "Eigener Auslöser – keine Nachrechnung, die Entität entscheidet.",
+    wayLabel: "Wie wird entschieden, ob {name} weg ist?",
+    ways: { ha: "Home Assistant entscheidet", all: "Hauswacht bestätigt (alle Signale + Beleg)", one: "Eines reicht (nach Tür)" },
+    wayHint: {
+      ha: "Eine Entität deiner Wahl ist die Wahrheit – z. B. die Person selbst, ein Tracker oder ein Helfer, den deine eigene Automation setzt. Hauswacht prüft nichts dazu. Gut, wenn du schon eine Anwesenheitserkennung hast, die zuverlässig läuft.",
+      all: "Hauswacht schaut auf alle Signale der Person: Alle müssen „weg“ sagen, dazu braucht es einen Beleg (Ortung draußen oder Tür + Ortung). Sicher, aber so langsam wie das langsamste Signal.",
+      one: "Eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ – das reicht. Schnell, aber nur so gut wie das schnellste Signal.",
+    },
+    haEntity: "Entität",
+    haPick: "Entität wählen (Person, Tracker, Sensor, Helfer …)",
+    haAway: "Diese Werte heißen „weg“ (mit Komma trennen)",
+    haAwayDefault: "leer = Standard: {d}",
+    haDefaults: { tracker: "„home“ zuhause, alles andere weg", onoff: "„on“ zuhause, „off“ weg", none: "keiner – bitte Werte angeben" },
+    haMin: "Mindestdauer „weg“ (Sekunden)",
+    haExpert: "Expertenoptionen",
+    haAttr: "Attribut statt Zustand (leer = Zustand)",
+    haHome: "Eigene Werte für „zuhause“ (mit Komma; alles andere ist dann „unklar“)",
+    haUnknown: "„unbekannt“ und „nicht verfügbar“ zählen als weg",
+    haUnknownWarn: "Vorsicht: Fällt die Entität aus oder ist sie nach einem Neustart kurz „unknown“, gilt {name} als weg – „Scharf, wenn alle weg“ kann dann scharf schalten, obwohl {name} zuhause ist.",
+    haNoValues: "Für diese Art von Entität gibt es keinen Standard – bitte die Werte für „weg“ angeben, sonst ist {name} nie weg.",
+    haNow: "Jetzt: „{raw}“ → {v}",
+    haVals: { home: "zuhause", away: "weg", unknown: "unklar" },
+    haHow: "{name} gilt als weg, sobald „{e}“{attr} {away} – und das mindestens {min} lang. Sonst {home}. Hauswacht prüft nichts dazu (keine Ortung, keine Tür). Gilt für „Scharf, wenn alle weg“, „Bei Rückkehr“ und die Ausgangserkennung.",
+    haHowAway: "einen „weg“-Wert zeigt ({v})",
+    haHowAwayDefault: "nicht „home“ zeigt",
+    haHowAwayOff: "„off“ zeigt",
+    haHowHome: "gilt {name} als zuhause",
+    haHowHomeOwn: "gilt {name} bei {v} als zuhause, bei allem anderen als unklar",
+    haHowAttr: " (Attribut „{a}“)",
+    haHowUnknown: " „unbekannt“ und „nicht verfügbar“ zählen als weg.",
+    haDirNote: "Richtungssensor: zählt standardmäßig nur fürs Ankommen.",
+    wiTrigger: "„Home Assistant entscheidet“ – keine Nachrechnung, die Entität entscheidet.",
     presUses: "Wofür zählt das?",
     presUseKinds: { away: "„Scharf, wenn alle weg“ im Profil {p}", return: "„Bei Rückkehr“ im Profil {p}", observe: "Heimkehr-Beobachtung (misst nur)" },
     presUseIgnored: "Nicht im Profil {p}: Dort entscheidet ein eigener Auslöser, ob alle weg sind. {name} und diese Signale werden dafür nicht beachtet.",
@@ -157,7 +176,7 @@ const ST = {
       persons: "Diese Personen werden beobachtet. Personen aus den Profil-Automatiken kommen automatisch dazu.",
       ssids: "Name eures WLANs (wie im Handy angezeigt). Ein WLAN-Sensor der Companion App gilt als „zuhause“, wenn das Handy in einem dieser Netze ist.",
       presence: "Je Signal zwei Haken: „Ankommen“ – zählt das Signal, um zu erkennen, dass die Person heimkommt? „Weggehen“ – zählt es, um zu erkennen, dass sie weg ist? Beispiel: Bluetooth fürs Ankommen ja, fürs Weggehen nein, weil es oft noch durch die Tür sieht. „Jetzt“ zeigt, was das Signal gerade sagt.",
-      presMode: "„Alle müssen weg sein“: wie bisher – alle Weggehen-Signale sagen „weg“, dazu ein Beleg (Ortung außerhalb oder Tür + Ortung). Sicher, aber oft langsam: Es zählt das langsamste Signal. „Eines reicht (nach Tür)“: Eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ – das reicht. Schnell, aber nur so gut wie das schnellste Signal: Wähle es nur, wenn die Signale dieser Person sich selten irren.",
+      presMode: "Drei Wege: „Home Assistant entscheidet“ – eine Entität (Standard: die Person) ist die Wahrheit, Hauswacht prüft nichts dazu; „weg“ muss nur die Mindestdauer stabil sein. „Hauswacht bestätigt“ – alle Weggehen-Signale sagen „weg“, dazu ein Beleg (Ortung außerhalb oder Tür + Ortung); sicher, aber so langsam wie das langsamste Signal. „Eines reicht (nach Tür)“ – eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“; schnell, aber nur so gut wie das schnellste Signal.",
       presDoor: "Empfohlen. Ohne Tür reicht ein Signal, das „weg“ sagt – auch nachts, wenn das Handy einschläft.",
       signals: "Weitere Hinweise, ob eine Person zuhause ist: WLAN-Sensor der App, Ping, Bluetooth, Richtung („Nähe“, Places), weitere Tracker. Ein einziges „zuhause“ reicht für zuhause; für „weg“ müssen alle weg sein.",
       area_name: "Name des Bereichs, z. B. „Garage“. Jeder Bereich hat sein eigenes Bedienfeld und eigene Profile.",
@@ -336,33 +355,52 @@ const ST = {
     wmMistakes: "{n} mistakes",
     wmMistake1: "1 mistake",
     wmLongest: " (longest {t})",
-    wmLong: ", {n} of them longer than the waiting time",
-    wiWait: "Only mistakes that lasted longer than {w} min count – shorter ones would not have armed, because Hauswacht stops as soon as the person counts as home again. {src}",
-    wiWaitProfile: "The {w} min are the waiting time in profile {p} (Automation → “arm when all away”). Set shorter, the recommendation gets stricter.",
-    wiWaitDefault: "The {w} min are the default waiting time, because no profile uses “arm when all away” with persons yet. As soon as one does, its waiting time applies.",
+    wiWait: "Since 0.67 the profile arms at once as soon as everyone is confirmed away – so every mistake counts, even a short one. Whoever is only confirmed after the confirmation window ({w} min) does not arm. {src}",
+    wiWaitProfile: "The {w} min are the confirmation window in profile {p} (Automation → “arm when everyone is away”).",
+    wiWaitDefault: "The {w} min are the default confirmation window, because no profile uses “arm when everyone is away” with persons yet.",
     wiHouseNone: "No profile arms automatically when everyone is away. You can set this in the profile under Automation.",
     wmNone: "not measured yet",
     wiHouseTitle: "What does this mean for the house?",
     wiHouseNot: "Profile {p}: not all persons in “arm when all away” are observed – no recalculation.",
-    wiHouse: "Profile {p} (waiting time {w} min), last {d} days – {label}: armed {n}×{after}{wrong}{short}.",
+    wiHouse: "Profile {p} (confirmation window {w} min), last {d} days – {label}: armed {n}×{after}{wrong}{short}.",
     wiHouseNow: "as now",
     wiHouseAdv: "with the recommendations",
-    wiHouseQuick: "with the recommendations and {w} min waiting time",
     wiAfter: ", typically {m} min after the last person's door",
     wiWrong: ", {n}× of them probably wrong",
     wiShort: ", {n}× of them only briefly (back after less than 10 min)",
     wiHouseHint: "You set the waiting time in the profile under Automation. Shorter means: armed sooner, but also armed more often when someone only steps out briefly.",
     presTitle: "Which signals count?",
-    trigTitle: "Own trigger (instead of the signals)",
-    trigNone: "None – the signals below apply.",
-    trigPick: "Choose an entity (switch, binary sensor, group, tracker) …",
-    trigAway: "This state means “away”",
-    trigAways: { off: "off", on: "on", not_home: "not home (not_home)" },
-    trigClear: "Remove",
-    trigWarn: "Hauswacht then no longer checks {name} itself: when the entity shows the state, {name} counts as away – without proof, whatever phone and location say. If the entity is wrong, “arm when all away” may arm although {name} is home. Unknown or unavailable never counts as away. The signals below do not count then.",
-    trigHow: "{name} counts as away when “{e}” shows “{s}”, otherwise as home (now: “{now}”). Applies to “arm when all away”, “On return” (the door proof still needs the door there) and exit detection.",
-    trigIgnored: "Ignored – the own trigger above applies.",
-    wiTrigger: "Own trigger – no recalculation, the entity decides.",
+    wayLabel: "How is it decided whether {name} is away?",
+    ways: { ha: "Home Assistant decides", all: "Hauswacht confirms (all signals + proof)", one: "One is enough (after a door)" },
+    wayHint: {
+      ha: "An entity of your choice is the truth – e.g. the person itself, a tracker or a helper set by your own automation. Hauswacht checks nothing on top. Good if you already have presence detection that works reliably.",
+      all: "Hauswacht looks at all signals of the person: all must say “away”, plus proof (location outside or door + location). Safe, but as slow as the slowest signal.",
+      one: "An entry door was open, afterwards one of the leaving signals says “away” – that is enough. Fast, but only as good as the fastest signal.",
+    },
+    haEntity: "Entity",
+    haPick: "Choose an entity (person, tracker, sensor, helper …)",
+    haAway: "These values mean “away” (separate with commas)",
+    haAwayDefault: "empty = default: {d}",
+    haDefaults: { tracker: "“home” home, everything else away", onoff: "“on” home, “off” away", none: "none – please enter values" },
+    haMin: "Minimum duration “away” (seconds)",
+    haExpert: "Expert options",
+    haAttr: "Attribute instead of state (empty = state)",
+    haHome: "Own values for “home” (with commas; everything else is then “unclear”)",
+    haUnknown: "“unknown” and “unavailable” count as away",
+    haUnknownWarn: "Caution: if the entity fails or is briefly “unknown” after a restart, {name} counts as away – “arm when everyone is away” may then arm although {name} is home.",
+    haNoValues: "There is no default for this kind of entity – please enter the values for “away”, otherwise {name} is never away.",
+    haNow: "Now: “{raw}” → {v}",
+    haVals: { home: "home", away: "away", unknown: "unclear" },
+    haHow: "{name} counts as away as soon as “{e}”{attr} {away} – for at least {min}. Otherwise {home}. Hauswacht checks nothing on top (no location, no door). Applies to “arm when everyone is away”, “On return” and exit detection.",
+    haHowAway: "shows an “away” value ({v})",
+    haHowAwayDefault: "does not show “home”",
+    haHowAwayOff: "shows “off”",
+    haHowHome: "{name} counts as home",
+    haHowHomeOwn: "{name} counts as home with {v}, as unclear with anything else",
+    haHowAttr: " (attribute “{a}”)",
+    haHowUnknown: " “unknown” and “unavailable” count as away.",
+    haDirNote: "Direction sensor: by default it only counts for arriving.",
+    wiTrigger: "“Home Assistant decides” – no recalculation, the entity decides.",
     presUses: "What does this count for?",
     presUseKinds: { away: "“arm when all away” in profile {p}", return: "“On return” in profile {p}", observe: "homecoming observation (only measures)" },
     presUseIgnored: "Not in profile {p}: an own trigger decides there whether everyone is away. {name} and these signals are ignored for that.",
@@ -424,7 +462,7 @@ const ST = {
       persons: "These persons are observed. Persons from the profile automations are added automatically.",
       ssids: "Name of your Wi-Fi (as shown on the phone). A Wi-Fi sensor of the Companion app counts as “home” when the phone is in one of these networks.",
       presence: "Two ticks per signal: “Arriving” – does the signal count to detect that the person comes home? “Leaving” – does it count to detect that they are away? Example: Bluetooth yes for arriving, no for leaving, because it often still sees through the door. “Now” shows what the signal currently reports.",
-      presMode: "“All must be away”: as before – all leaving signals report “away”, plus proof (location outside or door + location). Safe, but often slow: the slowest signal decides. “One is enough (after a door)”: an entry door was open, afterwards one of the leaving signals reports “away” – that is enough. Fast, but only as good as the fastest signal: choose it only if this person's signals are rarely wrong.",
+      presMode: "Three ways: “Home Assistant decides” – one entity (default: the person) is the truth, Hauswacht checks nothing on top; “away” only has to stay stable for the minimum duration. “Hauswacht confirms” – all leaving signals say “away”, plus proof (location outside or door + location); safe, but as slow as the slowest signal. “One is enough (after a door)” – an entry door was open, then one of the leaving signals says “away”; fast, but only as good as the fastest signal.",
       presDoor: "Recommended. Without a door, one signal reporting “away” is enough – even at night when the phone falls asleep.",
       signals: "More hints whether a person is home: Wi-Fi sensor of the app, ping, Bluetooth, direction (Proximity, Places), further trackers. A single “home” is enough for home; for “away” all must be away.",
       area_name: "Name of the area, e.g. “Garage”. Every area has its own panel and its own profiles.",
@@ -657,8 +695,17 @@ class HauswachtSystemEditor extends HTMLElement {
 
   _presRule(person, d) {
     d.presence = d.presence || {};
-    d.presence[person] = d.presence[person] || { arrive_off: [], leave_off: [], mode: "all", door: true, trigger: null, trigger_away: "off" };
-    return d.presence[person];
+    const way = d.default_way || "all";
+    d.presence[person] = d.presence[person] || {
+      arrive_off: [], leave_off: [], leave_on: [], mode: way, door: true,
+      trigger: way === "ha" ? person : null, trigger_away: [], trigger_home: [], trigger_attr: null, trigger_unknown: false, trigger_min: 60,
+    };
+    const r = d.presence[person];
+    r.leave_on = r.leave_on || [];
+    r.trigger_away = Array.isArray(r.trigger_away) ? r.trigger_away : r.trigger_away ? [r.trigger_away] : [];
+    r.trigger_home = r.trigger_home || [];
+    if (r.trigger_min === undefined || r.trigger_min === null) r.trigger_min = 60;
+    return r;
   }
 
   _presenceTable(person, d) {
@@ -676,23 +723,21 @@ class HauswachtSystemEditor extends HTMLElement {
     const body = rows
       .map((id) => `<tr><td title="${se(id)}">${se(sname(id))}<div class="wm" data-wm="${key(id)}"></div></td>
         <td class="c"><input type="checkbox" data-pa="${key(id)}" ${rule.arrive_off.includes(id) ? "" : "checked"} aria-label="${se(this._t("presArrive"))}"></td>
-        <td class="c"><input type="checkbox" data-pl="${key(id)}" ${rule.leave_off.includes(id) ? "" : "checked"} aria-label="${se(this._t("presLeave"))}"></td>
+        <td class="c">${(d.directions || []).includes(id)
+          ? `<input type="checkbox" data-plon="${key(id)}" ${rule.leave_on.includes(id) ? "checked" : ""} aria-label="${se(this._t("presLeave"))}" title="${se(this._t("haDirNote"))}">`
+          : `<input type="checkbox" data-pl="${key(id)}" ${rule.leave_off.includes(id) ? "" : "checked"} aria-label="${se(this._t("presLeave"))}">`}</td>
         <td>${se(nowText(id))}</td></tr>`)
       .join("");
-    const modes = this._t("presModes");
     const one = rule.mode === "one";
-    const trig = rule.trigger;
-    if (trig) {
-      const tname = (d.trigger_choices || []).find((c) => c.id === trig)?.name || trig;
-      const now = (d.trigger_now || {})[trig];
-      return `${this._presenceUses(person, pname, d)}${this._triggerBlock(person, pname, rule, d)}
-        <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(this._t("trigHow").replaceAll("{name}", pname).replace("{e}", tname).replace("{s}", rule.trigger_away).replace("{now}", now ?? "–"))}</div>
-        <div class="pres muted"><b>${se(this._t("presTitle"))}</b> ${se(this._t("trigIgnored"))}</div>`;
+    const ways = this._t("ways");
+    const waySelect = `<label>${se(this._t("wayLabel").replaceAll("{name}", pname))} ${this._info("presMode", person)}</label>
+      <select data-pmode="${se(person)}">${["ha", "all", "one"].map((m) => `<option value="${m}" ${rule.mode === m ? "selected" : ""}>${se(ways[m])}</option>`).join("")}</select>
+      <div class="muted">${se(this._t("wayHint")[rule.mode] || "")}</div>`;
+    if (rule.mode === "ha") {
+      return `${this._presenceUses(person, pname, d)}<div class="pres">${waySelect}${this._haBlock(person, pname, rule, d)}</div>`;
     }
-    return `${this._presenceUses(person, pname, d)}${this._triggerBlock(person, pname, rule, d)}<div class="pres"><b>${se(this._t("presTitle"))}</b>${this._info("presence", person)}
+    return `${this._presenceUses(person, pname, d)}<div class="pres">${waySelect}<b>${se(this._t("presTitle"))}</b>${this._info("presence", person)}
       <div class="ptwrap"><table class="pt"><thead><tr><th>${se(this._t("presSignal"))}</th><th>${se(this._t("presArrive"))}</th><th>${se(this._t("presLeave"))}</th><th>${se(this._t("presNow"))}</th></tr></thead><tbody>${body}</tbody></table></div>
-      <label>${se(this._t("presMode"))} ${this._info("presMode", person)}</label>
-      <select data-pmode="${se(person)}">${["all", "one"].map((m) => `<option value="${m}" ${rule.mode === m ? "selected" : ""}>${se(modes[m])}</option>`).join("")}</select>
       ${one ? `<div class="chk"><input type="checkbox" data-pdoor="${se(person)}" ${rule.door ? "checked" : ""}><span>${se(this._t("presDoor"))}${this._info("presDoor", person)}</span></div>` : ""}
       ${one && !rule.door ? `<div class="warn">${se(this._t("presNoDoorWarn").replaceAll("{name}", pname))}</div>` : ""}
       ${this._presenceWarn(person, pname, rows, rule)}
@@ -700,20 +745,81 @@ class HauswachtSystemEditor extends HTMLElement {
       <div class="wi" data-wi="${se(person)}"></div></div>`;
   }
 
-  _triggerBlock(person, pname, rule, d) {
-    // Eigener Auslöser je Person: ersetzt die Signale (ohne Beleg)
+  _haKind(entity) {
+    const domain = String(entity || "").split(".")[0];
+    if (["person", "device_tracker"].includes(domain)) return "tracker";
+    if (["binary_sensor", "input_boolean", "switch"].includes(domain)) return "onoff";
+    return "none";
+  }
+
+  _haValue(raw, rule) {
+    // Wie ha_value im Kern (core/presence_rules.py) – für „Jetzt“ und die Vorschau
+    const unknown = ["unknown", "unavailable", ""];
+    const items = Array.isArray(raw) ? raw.map(String) : null;
+    if (!items && (raw === null || raw === undefined || unknown.includes(String(raw)))) return rule.trigger_unknown ? false : null;
+    const match = (vals) => (items ? items.some((i) => vals.includes(i)) : vals.includes(String(raw)));
+    const home = rule.trigger_home || [];
+    const away = rule.trigger_away || [];
+    if (home.length) return match(home) ? true : !away.length || match(away) ? false : null;
+    if (away.length) return !match(away);
+    const kind = this._haKind(rule.trigger);
+    if (kind === "tracker") return match(["home"]);
+    if (kind === "onoff") return match(["on"]) ? true : match(["off"]) ? false : null;
+    return null;
+  }
+
+  _haBlock(person, pname, rule, d) {
+    // „Home Assistant entscheidet“ (ADR 0022): eine Entität, Werte für „weg“, Mindestdauer
     const choices = d.trigger_choices || [];
-    const shown = rule.trigger ? (choices.find((c) => c.id === rule.trigger)?.name || rule.trigger) : "";
-    const list = `hw-sys-trig`;
-    const aways = this._t("trigAways");
-    return `<details class="geo"${rule.trigger ? " open" : ""}><summary>${se(this._t("trigTitle"))}</summary>
-      <input list="${list}" data-ptrig="${se(person)}" value="${se(shown)}" placeholder="${se(this._t("trigPick"))}">
-      ${rule.trigger
-        ? `<label>${se(this._t("trigAway"))}</label><select data-ptaway="${se(person)}">${Object.entries(aways).map(([v, l]) => `<option value="${v}" ${v === rule.trigger_away ? "selected" : ""}>${se(l)}</option>`).join("")}</select>
-           <button type="button" class="b" data-act="trig-clear" data-person="${se(person)}">${se(this._t("trigClear"))}</button>
-           <div class="warn">${se(this._t("trigWarn").replaceAll("{name}", pname))}</div>`
-        : `<div class="muted">${se(this._t("trigNone"))}</div>`}
-      ${this._datalist("trig", choices)}</details>`;
+    const entity = rule.trigger || person;
+    const shown = choices.find((c) => c.id === entity)?.name || entity;
+    const kind = this._haKind(entity);
+    const state = this.hass?.states?.[entity];
+    const raw = state ? (rule.trigger_attr ? state.attributes?.[rule.trigger_attr] : state.state) : null;
+    const value = this._haValue(raw, rule);
+    const vals = this._t("haVals");
+    const vtext = value === true ? vals.home : value === false ? vals.away : vals.unknown;
+    const rawText = Array.isArray(raw) ? raw.join(", ") : raw ?? "–";
+    const list = (a) => (a || []).join(", ");
+    const minText = this._duration(rule.trigger_min);
+    const away = rule.trigger_away.length
+      ? this._t("haHowAway").replace("{v}", list(rule.trigger_away))
+      : kind === "onoff" ? this._t("haHowAwayOff") : this._t("haHowAwayDefault");
+    const home = rule.trigger_home.length
+      ? this._t("haHowHomeOwn").replaceAll("{name}", pname).replace("{v}", list(rule.trigger_home))
+      : this._t("haHowHome").replaceAll("{name}", pname);
+    const how = this._t("haHow")
+      .replaceAll("{name}", pname)
+      .replace("{e}", shown)
+      .replace("{attr}", rule.trigger_attr ? this._t("haHowAttr").replace("{a}", rule.trigger_attr) : "")
+      .replace("{away}", away)
+      .replace("{min}", minText)
+      .replace("{home}", home) + (rule.trigger_unknown ? this._t("haHowUnknown") : "");
+    const expertOpen = rule.trigger_attr || rule.trigger_home.length || rule.trigger_unknown;
+    return `<label>${se(this._t("haEntity"))}</label>
+      <input list="hw-sys-trig" data-ptrig="${se(person)}" value="${se(shown)}" placeholder="${se(this._t("haPick"))}">
+      <label>${se(this._t("haAway"))}</label>
+      <input data-ptaway="${se(person)}" value="${se(list(rule.trigger_away))}" placeholder="${se(this._t("haAwayDefault").replace("{d}", this._t("haDefaults")[kind]))}">
+      ${kind === "none" && !rule.trigger_away.length && !rule.trigger_home.length ? `<div class="warn">${se(this._t("haNoValues").replaceAll("{name}", pname))}</div>` : ""}
+      <label>${se(this._t("haMin"))}</label>
+      <input class="small" type="number" min="0" max="1800" data-ptmin="${se(person)}" value="${se(rule.trigger_min)}">
+      <details class="geo"${expertOpen ? " open" : ""}><summary>${se(this._t("haExpert"))}</summary>
+        <label>${se(this._t("haAttr"))}</label>
+        <input data-ptattr="${se(person)}" value="${se(rule.trigger_attr || "")}">
+        <label>${se(this._t("haHome"))}</label>
+        <input data-pthome="${se(person)}" value="${se(list(rule.trigger_home))}">
+        <div class="chk"><input type="checkbox" data-ptunk="${se(person)}" ${rule.trigger_unknown ? "checked" : ""}><span>${se(this._t("haUnknown"))}</span></div>
+        ${rule.trigger_unknown ? `<div class="warn">${se(this._t("haUnknownWarn").replaceAll("{name}", pname))}</div>` : ""}
+      </details>
+      <div class="muted">${se(this._t("haNow").replace("{raw}", rawText).replace("{v}", vtext))}</div>
+      <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(how)}</div>
+      ${this._datalist("trig", choices)}`;
+  }
+
+  _duration(seconds) {
+    const sec = Number(seconds) || 0;
+    if (this._lang === "en") return sec < 60 ? `${sec} s` : `${Math.round((sec / 60) * 10) / 10} min`;
+    return sec < 60 ? `${sec} s` : `${String(Math.round((sec / 60) * 10) / 10).replace(".", ",")} min`;
   }
 
   _presenceUses(person, pname, d) {
@@ -785,14 +891,13 @@ class HauswachtSystemEditor extends HTMLElement {
     else parts.push(this._t("wmNever").replace("{seen}", info.seen).replace("{n}", info.trips));
     let mist = info.mistakes === 1 ? this._t("wmMistake1") : this._t("wmMistakes").replace("{n}", info.mistakes);
     if (info.mistakes && info.longest_mistake) mist += this._t("wmLongest").replace("{t}", this._dur(info.longest_mistake));
-    if (info.mistakes_long) mist += this._t("wmLong").replace("{n}", info.mistakes_long);
     parts.push(mist);
     return parts.join(" · ");
   }
 
   _wiPerson(p, name, wi, info) {
     if (!wi.enabled) return `<div class="muted">${se(this._t("wiOff"))}</div>`;
-    if (this._presRule(p, this._draft).trigger) return `<div class="muted">${se(this._t("wiTrigger"))}</div>`;
+    if (this._presRule(p, this._draft).mode === "ha") return `<div class="muted">${se(this._t("wiTrigger"))}</div>`;
     if (!info) return `<div class="muted">${se(this._t("wiNotObserved").replaceAll("{name}", name))}</div>`;
     const d = this._draft;
     const modes = this._t("presModes");
@@ -855,7 +960,6 @@ class HauswachtSystemEditor extends HTMLElement {
         .replace("{wrong}", res.wrong ? this._t("wiWrong").replace("{n}", res.wrong) : "")
         .replace("{short}", res.short ? this._t("wiShort").replace("{n}", res.short) : "");
     const out = [line(this._t("wiHouseNow"), r.current, r.delay), line(this._t("wiHouseAdv"), r.advised, r.delay)];
-    if (r.advised_quick.delay < r.delay) out.push(line(this._t("wiHouseQuick").replace("{w}", r.advised_quick.delay), r.advised_quick, r.advised_quick.delay));
     return out.map((t) => `<div class="wih">${se(t)}</div>`).join("");
   }
 
@@ -1132,16 +1236,36 @@ class HauswachtSystemEditor extends HTMLElement {
         });
       flip("data-pa", "arrive_off");
       flip("data-pl", "leave_off");
-      root.querySelectorAll("[data-pmode]").forEach((el) => (this._presRule(el.dataset.pmode, d).mode = el.value));
+      // Richtungssensoren: Haken heißt „zählt auch fürs Weggehen“ (ADR 0022)
+      root.querySelectorAll("[data-plon]").forEach((el) => {
+        const raw = el.getAttribute("data-plon");
+        const cut = raw.indexOf("|");
+        const rule = this._presRule(raw.slice(0, cut), d);
+        const id = raw.slice(cut + 1);
+        rule.leave_on = rule.leave_on.filter((x) => x !== id);
+        if (el.checked) rule.leave_on.push(id);
+      });
+      root.querySelectorAll("[data-pmode]").forEach((el) => {
+        const rule = this._presRule(el.dataset.pmode, d);
+        rule.mode = el.value;
+        if (rule.mode === "ha" && !rule.trigger) rule.trigger = el.dataset.pmode;
+      });
       root.querySelectorAll("[data-pdoor]").forEach((el) => (this._presRule(el.dataset.pdoor, d).door = el.checked));
+      const values = (text) => [...new Set(String(text || "").split(",").map((v) => v.trim()).filter(Boolean))];
       root.querySelectorAll("[data-ptrig]").forEach((el) => {
         const value = el.value.trim();
         const rule = this._presRule(el.dataset.ptrig, d);
         const match = (d.trigger_choices || []).find((c) => c.id === value || c.name === value);
-        rule.trigger = match ? match.id : value.includes(".") ? value : null;
-        rule.trigger_away = rule.trigger_away || "off";
+        rule.trigger = match ? match.id : value.includes(".") ? value : el.dataset.ptrig;
       });
-      root.querySelectorAll("[data-ptaway]").forEach((el) => (this._presRule(el.dataset.ptaway, d).trigger_away = el.value));
+      root.querySelectorAll("[data-ptaway]").forEach((el) => (this._presRule(el.dataset.ptaway, d).trigger_away = values(el.value)));
+      root.querySelectorAll("[data-pthome]").forEach((el) => (this._presRule(el.dataset.pthome, d).trigger_home = values(el.value)));
+      root.querySelectorAll("[data-ptattr]").forEach((el) => (this._presRule(el.dataset.ptattr, d).trigger_attr = el.value.trim() || null));
+      root.querySelectorAll("[data-ptunk]").forEach((el) => (this._presRule(el.dataset.ptunk, d).trigger_unknown = el.checked));
+      root.querySelectorAll("[data-ptmin]").forEach((el) => {
+        const n = Math.round(Number(el.value));
+        this._presRule(el.dataset.ptmin, d).trigger_min = Number.isFinite(n) ? Math.max(0, Math.min(1800, n)) : 60;
+      });
     }
   }
 
@@ -1370,15 +1494,9 @@ class HauswachtSystemEditor extends HTMLElement {
       })
     );
     root.querySelectorAll("[data-weak]").forEach((el) => el.addEventListener("change", redraw));
-    root.querySelectorAll("[data-pa], [data-pl], [data-pmode], [data-pdoor], [data-ptrig], [data-ptaway]").forEach((el) => el.addEventListener("change", redraw));
-    root.querySelectorAll('[data-act="trig-clear"]').forEach((btn) =>
-      btn.addEventListener("click", () => {
-        this._collect();
-        const rule = this._presRule(btn.dataset.person, this._draft);
-        rule.trigger = null;
-        this._render();
-      })
-    );
+    root
+      .querySelectorAll("[data-pa], [data-pl], [data-plon], [data-pmode], [data-pdoor], [data-ptrig], [data-ptaway], [data-pthome], [data-ptattr], [data-ptunk], [data-ptmin]")
+      .forEach((el) => el.addEventListener("change", redraw));
     root.querySelectorAll("[data-geo]").forEach((el) => el.addEventListener("change", () => this._scheduleAdvice?.()));
     root.querySelector('[data-f="proof_window"]')?.addEventListener("input", (ev) => {
       const how = root.querySelector("[data-how]");
