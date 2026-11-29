@@ -256,7 +256,7 @@ Small things can also be changed right on the dashboard, without the settings pa
 
 1. **Edit profile** (`select.hauswacht_edit_profile`): which profile the following settings show
    and change.
-2. Numbers: exit and entry delay, alarm reaction time, alarm cycles, away delay, On return: time
+2. Numbers: exit and entry delay, alarm reaction time, alarm cycles, confirmation window when away (until 0.66: "away delay"), On return: time
    window phone and door.
 3. Selections: open or unavailable sensors when arming, siren tone, volume, [On return](profiles.md#on-return)
    (Nothing / Disarm only if armed automatically / Disarm with door proof / Disarm also after

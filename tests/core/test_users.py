@@ -110,9 +110,7 @@ def test_pin_conflicts() -> None:
     assert pin_conflicts("2222", ALL, kind="duress", verify=fake_verify) == ["Emil"]
     # eigener alter Bedrohungs-PIN zählt beim Ersetzen nicht
     assert pin_conflicts("9111", ALL, kind="duress", exclude="c", verify=fake_verify) == []
-    assert pin_conflicts("9111", ALL, kind="duress", exclude="p", verify=fake_verify) == [
-        "David"
-    ]
+    assert pin_conflicts("9111", ALL, kind="duress", exclude="p", verify=fake_verify) == ["David"]
 
 
 def test_parse_users_with_legacy_pin() -> None:

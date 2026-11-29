@@ -46,6 +46,39 @@ armed, the alarm panel shows profiles without their own button as "custom"; the 
 The most important values can also be changed on the dashboard, see
 [Profile settings on the dashboard](dashboard.md#profile-settings-on-the-dashboard).
 
+## Profile on/off and automation on/off
+
+*From 0.67* ([ADR 0023](../entwicklung/adr/0023-profil-und-automatik-schalter.md), German). At
+the very top of the profile there are two switches. Both also exist as a switch entity – for the
+dashboard, voice assistants or your own automations (see [reference](reference.md#operation)).
+
+**Profile on/off** – "Do I need this profile at all right now?"
+
+| Profile off means | |
+|---|---|
+| Arming | **not** possible – neither by hand nor via the action `hauswacht.arm`. Anyone who tries gets the message "The profile … is switched off and cannot be armed" |
+| Selection list "Profile" and alarm panel buttons | the profile **disappears** there. A keypad with a key for this profile reports an error |
+| Automation | does **not** run (as with automation off) |
+| Check-up | does **not** check the profile and shows no warnings for it |
+| Settings | are **kept** completely. Switch it back on – and everything is as before |
+
+Two rules protect against mistakes: switching off only works **while the profile is disarmed**
+(disarm first). And **at least one profile stays on** – the last one cannot be switched off.
+
+**Automation on/off** – "May the profile switch by itself right now?"
+
+Off means: **nothing** switches this profile by itself – no time (arm and disarm), no schedule,
+no "arm when all away", no "On return", no "arm by closing the door". A running
+[confirmation window](#confirmation-window) ends at once. **By hand** everything works as usual
+– including disarming with PIN, card or keypad. All automation settings are kept.
+
+**Example:** Anna and Ben go on holiday for two weeks, Carla waters the plants. This time "Night"
+should not arm every evening at 11 pm. Anna switches **automation off** for "Night" and arms the
+profile "Holiday". After the holiday: automation back on – the times are still there.
+
+**Example:** a profile "Party" is only needed twice a year. **Profile off** – then it is no longer
+in the selection and on no button until it is needed again.
+
 ## Automation
 
 In the profile, expandable under **Automation**. All fields are optional – empty means: off.
@@ -344,9 +377,9 @@ switched and nothing is saved.
   "Save".
 - **"What does this mean for the house?"** – per profile with "arm when all away": how often it
   would have armed in the 14 days and how long after the last person's door. Once as now, once
-  with the recommendations and – if the waiting time is longer – with 3 minutes waiting time. It
-  also says how often someone was back after less than 10 minutes. You set the waiting time
-  itself in the profile.
+  with the recommendations. It also says how often someone was back after less than 10 minutes.
+  *From 0.67* the profile's [confirmation window](#confirmation-window) counts: if the last person
+  would only have been confirmed after it, that does not count as "armed".
 
 Everything changes **immediately** when you tick a box or switch "detect leaving".
 
@@ -356,16 +389,14 @@ How Hauswacht counts:
 |---|---|
 | **Departure** | An entry door was open, afterwards all signals of the person were away, and on return a door opened again (or the person is still away) |
 | **Mistake** | A signal reports "away" and comes back **without** a door opening – so the person was not outside at all |
-| **Probably wrongly "away"** | How often the rule would have counted someone as away although it was a mistake – for **longer than the waiting time** (see below). With "after a door" only mistakes shortly after a door count |
+| **Probably wrongly "away"** | How often the rule would have counted someone as away although it was a mistake – With "after a door" only mistakes shortly after a door count |
 
-- **Only mistakes that last longer than the waiting time count as wrong** (*from 0.66.0b7*). If
-  the signal comes back earlier, the person counts as home again and Hauswacht stops arming – so
-  a short Wi-Fi hiccup does no harm. The waiting time is the shortest of the profiles in which the
-  person is in "arm when all away"; if no profile uses "all away" with persons, the default
-  **15 minutes**. You change it in the profile under Automation. **A shorter waiting time means a
-  stricter recommendation**, because shorter mistakes count then too. Below each signal you see
-  how long the longest mistake was, e.g. "2 mistakes (longest ~40 s)", and how many of them were
-  longer than the waiting time.
+- **Every mistake counts** (*from 0.67*): because Hauswacht arms immediately once everyone is
+  confirmed away, even a short Wi-Fi hiccup after someone else's door would have armed if all the
+  others were away. Up to 0.66 only mistakes longer than the waiting time counted. Below each
+  signal you see how long the longest mistake was, e.g. "2 mistakes (longest ~40 s)". Below that
+  it says which confirmation window applies: the shortest of the profiles in which the person is
+  in "arm when all away", otherwise the default **15 minutes**.
 - A recommendation needs at least **5 departures** in the 14 days. Before that the box still shows
   the **preliminary numbers**, e.g. "Preliminary for Ben – no recommendation yet (4 of 5
   departures in 14 days)", but without the "Apply" button (*from 0.66.0b6*).
@@ -539,10 +570,11 @@ dropped (both must come together within the time window). **Refresh** fetches th
 
 *From 0.65.0b4* ([ADR 0018](../entwicklung/adr/0018-geofence-und-eigener-ausloeser.md), German).
 If you already have your own logic (e.g. a switch `input_boolean.all_away` or a person group), you
-can choose it in the profile under Automation → "More settings" → **"Own trigger for 'all
+can choose it in the profile in the block "What switches by itself?" (with "Show all settings", until 0.66 "More settings") → **"Own trigger for 'all
 away'"** – a click into the field shows all matching entities sorted by kind, typing filters by name or entity ID –, plus the state that means "all away" (on, off or `not_home` for a person group). The
-entity then applies **instead of** the persons: when it shows the state, the profile arms after
-the waiting time; unknown or unavailable never counts as away. The other rules stay (only from
+entity then applies **instead of** the persons: when it shows the state for at least the
+**minimum duration** (*from 0.67*, default 60 seconds, adjustable below it), the profile arms
+**immediately**; unknown or unavailable never counts as away. The other rules stay (only from
 "disarmed", open sensors are never confirmed automatically).
 
 > **Hauswacht then no longer checks itself** whether everyone is really away – not even with
@@ -555,7 +587,8 @@ the waiting time; unknown or unavailable never counts as away. The other rules s
 | Setting | Counts for this profile? |
 |---|---|
 | The entity and its state "all away" | **yes** – only it decides whether everyone is away |
-| The waiting time ("after … minutes") | **yes** |
+| The trigger's minimum duration (*from 0.67*) | **yes** – the state must stay that long |
+| The confirmation window | does not matter – the minimum duration confirms |
 | The ticked persons in "arm when all away" | **no** – they are ignored |
 | Signals, ticks and "detect leaving" of these persons under System → Presence | **no**, not for "all away" in this profile |
 | "Away only with proof" (location, time window, "door + signal") | **no** – the entity needs no proof |
@@ -590,8 +623,8 @@ Home Assistant (usually the phone) plus the person's [signals](#how-hauswacht-kn
 |---|---|---|
 | When someone comes home | One of the five levels below | **Nothing** |
 | For these persons | Who triggers "On return". Its own list – independent of "Arm when all of these persons are away". Without a person, any level other than "Nothing" cannot be saved | none |
-| Time window phone and door (under "More settings") | Only for "Disarm with door proof" and "Let in": how far apart the phone report and the door opening may be. 1–30 minutes. Does **not** delay the alarm, see [What the time window means](#what-the-time-window-means) | 5 minutes |
-| Entry delay after approach, approach is valid for (under "More settings") | Only for "Disarm with door proof" and "Let in": more time for the phone if the person approached before – see [approach](#approach-extends-the-entry-delay) | off, 15 minutes |
+| Time window phone and door (with "Show all settings") | Only for "Disarm with door proof" and "Let in": how far apart the phone report and the door opening may be. 1–30 minutes. Does **not** delay the alarm, see [What the time window means](#what-the-time-window-means) | 5 minutes |
+| Entry delay after approach, approach is valid for (with "Show all settings") | Only for "Disarm with door proof" and "Let in": more time for the phone if the person approached before – see [approach](#approach-extends-the-entry-delay) | off, 15 minutes |
 
 Next to each field there is an **ⓘ**: hovering shows the explanation, tapping (phone, tablet)
 expands it. Below the selection, one sentence says **"This is how it behaves:"** – it changes
@@ -635,7 +668,7 @@ armed, the safe side – and you get a notification in Home Assistant.
 
 #### Approach extends the entry delay
 
-*From 0.61, only for "Disarm with door proof" and "Let in" – under "More settings".*
+*From 0.61, only for "Disarm with door proof" and "Let in" – with "Show all settings" (until 0.66 under "More settings").*
 
 Some phones only report "home" once the door is already open – sometimes after 60 or 70 seconds.
 With a 30 s entry delay that would mean an alarm. Extending the entry delay for **everyone**

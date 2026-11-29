@@ -171,6 +171,18 @@ Alle drei Entscheidungen oben fragen, ob jemand zuhause oder weg ist. Hauswacht 
 **alle Signale** der Person: die Person in Home Assistant und die zusätzlichen Signale, die du
 unter System → Anwesenheit eingetragen hast (WLAN, Ping, Bluetooth, Router, Richtung …).
 
+*Ab 0.67* wählst du **je Person einen von drei Wegen**
+([Drei Wege je Person](profile.md#drei-wege-je-person)):
+
+| Weg | Wer entscheidet „weg“? | Passt, wenn … |
+|---|---|---|
+| **Home Assistant entscheidet** (Standard bei neuen Installationen) | **eine** Entität, die du wählst (meist die Person selbst) – zeigt sie einen „weg“-Wert die Mindestdauer lang, gilt die Person als weg | du schon eine zuverlässige Anwesenheit in Home Assistant hast (Geofence, Apple Home, eigene Automation) |
+| **Hauswacht bestätigt** (bisheriges Verhalten) | alle Signale plus Beleg, wie im Bild unten | du maximale Sicherheit gegen schlafende Handys willst und eine Ortung mit Koordinaten hast |
+| **Eines reicht (nach Tür)** | eine Eingangstür und danach ein Weggehen-Signal | jemand keine Ortung hat |
+
+Das Bild unten zeigt den Weg **„Hauswacht bestätigt“**. Ein Geofence-Zeichen („nicht zuhause“ aus
+der Zone) zählt bei allen Wegen.
+
 ```mermaid
 flowchart TD
     S{"Meldet irgendein Signal<br/>„zuhause“?"} -- ja --> H["zuhause"]
@@ -192,7 +204,9 @@ flowchart TD
   Eingangstür ging auf, danach meldeten alle Signale „weg“. Das ist unsicherer – deshalb steht
   eine Warnung daran.
 - **Richtung** zählt nur als „angekommen“ (zuhause) oder „entfernt sich“ (weg). „Nähert sich“
-  macht niemanden zuhause.
+  macht niemanden zuhause. *Ab 0.67* zählt ein Richtungs-Sensor standardmäßig **nur fürs
+  Ankommen** – beim Weggehen meldet er oft lange „unbekannt“ und hielt so das Scharfschalten auf.
+  Wer ihn fürs Weggehen will, setzt dort den Haken.
 
 **Beispiel:** Leo hat nur Ping. Ohne Ortung gibt es für ihn nie den sicheren Beleg. Ist für
 ihn „Tür + Signal“ erlaubt, gilt er als weg, wenn eine Tür aufging und danach sein Ping „weg“

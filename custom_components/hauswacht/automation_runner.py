@@ -488,7 +488,7 @@ class AutomationRunner:
 
     @callback
     def skip_wait(self) -> list[str]:
-        """„Wartezeit überspringen“ (Testmodus): laufende Bestätigungsfenster jetzt beenden
+        """„Bestätigungsfenster beenden“ (Testmodus): laufende Bestätigungsfenster jetzt beenden
         (seit 0.67, ADR 0022 – das Fenster verfällt, wenn noch nicht alle bestätigt weg sind)."""
         done = list(self._away_timers)
         for pid in done:

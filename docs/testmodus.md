@@ -111,6 +111,9 @@ Pro Person eine Zeile: **zuhause**, **weg** oder **unbekannt** – und warum. Be
 | Martin: **weg** – Beleg: Tür + Signal (unsicher) | Tür ging auf, danach meldete das Signal „weg“ (nur, wenn für ihn erlaubt). |
 | Anna: **weg** – Beleg: Tür + eines der Signale | „Weggehen erkennen: eines reicht (nach Tür)“ – Tür ging auf, danach sagte eines ihrer Weggehen-Signale „weg“ (ab 0.66.0b1). Ohne „nach Tür“ heißt es „eines der Signale (ohne Tür, unsicher)“. |
 | Leo: **zuhause** – alle Signale „weg“, aber kein Beleg | Alles sagt „weg“, aber es gibt keinen Beleg. Für Hauswacht zählt er weiter als **nicht weg**. |
+| Ben: **weg** – Home Assistant entscheidet, Zustand „not_home“ | *Ab 0.67:* Für Ben gilt [„Home Assistant entscheidet“](profile.md#home-assistant-entscheidet). Der gewählte Wert sagt „weg“, und das schon die Mindestdauer lang. |
+| Ben: **zuhause** – Home Assistant sagt „weg“ („not_home“) – Mindestdauer läuft bis 08:01 | *Ab 0.67:* Der Wert sagt „weg“, aber noch nicht lange genug. Um 08:01 gilt Ben als weg, wenn sich bis dahin nichts ändert. |
+| Anna: **zuhause** – … ⚠ Anna: Home Assistant sagt seit 12 min „weg“, Hauswacht noch nicht. Grund: Anna iPad WLAN sagt noch „zuhause“. | *Ab 0.67:* [Hinweis bei Widerspruch](profile.md#hinweis-bei-widerspruch) – Home Assistant und Hauswacht sind länger als die Schwelle uneins. Die zweite Zeile nennt den Grund und einen Tipp. |
 | Mia: **unbekannt** – unklar: Mia iPhone (unknown) | Ein Signal liefert gerade nichts Brauchbares. In Klammern steht *ab 0.66.0b13* sein echter Zustand – z. B. `unknown` oder `unavailable` (oft kurz nach einem Neustart) oder „gibt es nicht“, wenn die Entität fehlt (umbenannt oder gelöscht). |
 
 Darüber steht **pro Profil mit Automatik oder „Bei Rückkehr“** eine Zeile, was gerade los ist:

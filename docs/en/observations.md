@@ -76,6 +76,7 @@ Below it the buttons:
 | **Show report** | shows the whole report directly on the page (press again: hide) |
 | **Save report** | downloads the report as a Markdown file |
 | **Save table (CSV)** | downloads every single measurement as a table |
+| **Check single values** | *From 0.67:* shows every single measured value with a tick "counts" – see [Do not count single values](#do-not-count-single-values) |
 | **Reset homecoming** | starts only the "homecoming" measurement again (homecomings, door openings, recommendation "Disarm with door proof"); leaving and entries are kept |
 | **Reset leaving** | deletes only the "leaving" measurement and starts it again; homecoming and entries are kept |
 | **Reset all measurements** | deletes homecoming, entries and leaving and starts again |
@@ -83,6 +84,24 @@ Below it the buttons:
 Resetting asks first, changes **no setting** and switches nothing. Useful e.g. after setting up
 new signals (Companion app), so that old values do not distort the recommendation. Tip: **save
 the table** first if you want to keep the old values. Only administrators see the reset buttons.
+
+### Do not count single values
+
+*From 0.67.* Sometimes **a single outlier** distorts the recommendation – e.g. Ben's phone once
+took 755 s to report "home" after the door, otherwise always under 40 s. The check-up then warns
+"entry delay 50 s is not enough for Ben's door proof (755 s)". So that you do not have to reset
+the whole measurement for this:
+
+1. Press **Check single values**. For each person a list of their homecomings appears ("phone
+   detected 755 s after the door", "phone detected before the door", "homecoming without a
+   door"), and below it the list of **entries** ("Front door: disarmed after 18 s").
+2. Untick **"counts"** for the outlier.
+3. The recommendation is recalculated **at once**. Next to the person it then says e.g.
+   "Recommendation 'disarm with door proof': entry delay 45 s **(changed: before 755 s, now
+   45 s)**". The check-up and all hints use the new value from now on as well.
+
+**Nothing is deleted.** The value stays in the list (grey) and in the CSV table; you can tick it
+again at any time. Only administrators can change ticks.
 
 ## Additional signals per person
 

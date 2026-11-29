@@ -6,6 +6,77 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.67.0b1] - 2026-11-29
+
+**Anwesenheit überarbeitet, Profil und Automatik an/aus, Profilseite neu gegliedert**
+([ADR 0022](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md),
+[ADR 0023](docs/entwicklung/adr/0023-profil-und-automatik-schalter.md)).
+
+### Neu
+
+- **Drei Wege je Person** unter System → Anwesenheit: **„Home Assistant entscheidet“** (eine frei
+  wählbare Entität – Person, Tracker, Sensor, Helfer –, ein oder mehrere „weg“-Werte, Mindestdauer;
+  Expertenoptionen: Attribut, eigene „zuhause“-Werte, „unbekannt zählt als weg“),
+  **„Hauswacht bestätigt“** (wie bisher, mit Beleg) und **„Eines reicht (nach Tür)“**. Neue
+  Installationen starten mit „Home Assistant entscheidet“
+  ([Anleitung](docs/profile.md#drei-wege-je-person)).
+- **Bestätigungsfenster statt Wartezeit** bei „Scharf, wenn alle weg“: Das erste „weg“ der
+  letzten Person öffnet das Fenster (Standard 15 Minuten). Ist sie darin bestätigt weg, wird
+  **sofort** scharf geschaltet; sonst verfällt das Fenster mit einer Meldung
+  ([Anleitung](docs/profile.md#bestätigungsfenster)).
+- **Hinweis bei Widerspruch:** Sagen Home Assistant und Hauswacht länger als die Schwelle
+  (Standard 10 Minuten) etwas anderes, steht der Grund bei der Person und in der Testkarte, im
+  Check-up als Rückblick über 14 Tage. „Hauswacht weg, Home Assistant zuhause“ kommt auch als
+  Nachricht, die andere Richtung nur auf Wunsch
+  ([Anleitung](docs/profile.md#hinweis-bei-widerspruch)).
+- **Profil an/aus** und **Automatik an/aus** je Profil, auch als Schalter-Entitäten
+  ([Anleitung](docs/profile.md#profil-anaus-und-automatik-anaus)).
+- **Profilseite in Blöcken:** „Was wird überwacht?“, „Was passiert bei Alarm?“, „Rein und raus“,
+  „Was schaltet von selbst?“, „Name, Symbol, Knopf, Bereich“ – mit Kurzzeile und ⚠; mehrere Blöcke
+  offen, die Seite merkt sich das. „Alle Einstellungen zeigen“ ersetzt die einzelnen „Mehr
+  Einstellungen“ ([Anleitung](docs/einstellungsseite.md#so-ist-ein-profil-gegliedert)).
+- **Einzelne Messwerte nicht mitzählen:** „Einzelwerte prüfen“ unter Messungen – Haken weg beim
+  Ausreißer, die Empfehlung rechnet sofort neu, gelöscht wird nichts
+  ([Anleitung](docs/beobachtung.md#einzelne-werte-nicht-mitzählen)).
+- **Mindestdauer für den eigenen Auslöser** von „alle weg“ im Profil (Standard 60 s).
+- Check-up: **„Home Assistant entscheidet“ passt besser** für Personen mit Geofence- oder
+  Vorlagen-Tracker (mit Knopf zum Übernehmen); Rückblick **Widersprüche**.
+- Ereignisse `AutoArmConfirmed`, `AutoArmExpired` und `PresenceConflict`
+  ([Referenz](docs/referenz.md#profil-automatik-und-anwesenheit)).
+
+### Geändert
+
+- Das **Geofence-Zeichen** („nicht zuhause“ aus der Zone) zählt jetzt bei allen Wegen – auch bei
+  Trackern mit festen Koordinaten (z. B. Vorlagen-Tracker aus Apple Home).
+- **Richtungs-Sensoren** zählen standardmäßig nur noch fürs Ankommen; fürs Weggehen per Haken.
+- „Was wäre wenn“: **jeder Irrtum zählt** (es wird sofort scharf geschaltet), das
+  Bestätigungsfenster des Profils wird berücksichtigt.
+- Szenario-Vorschau: „Alle gehen weg“ zeigt ❌, wenn das Bestätigungsfenster zu kurz ist.
+- Der Check-up-Hinweis „eigener Auslöser je Person“ ist nur noch ein Tipp und entfällt, wenn der
+  Auslöser die Person selbst ist.
+- Testmodus: „Wartezeit überspringen“ heißt jetzt **„Bestätigungsfenster beenden“** und lässt das
+  Fenster verfallen. Die Zahl-Entität heißt „Bestätigungsfenster bei Abwesenheit“ (die
+  Entitäts-ID bleibt).
+- **Datenschutz:** „Ortung eingefroren“ speichert keine Koordinaten mehr, nur einen kurzen
+  Prüfwert.
+
+### Beim Update
+
+- Die bisherige **Wartezeit** wird mit demselben Wert zum **Bestätigungsfenster**. Wichtig: Es
+  wird jetzt **sofort** scharf geschaltet, sobald alle bestätigt weg sind – nicht mehr erst nach
+  der Wartezeit.
+- Bestehende Installationen behalten „Hauswacht bestätigt“. Wer schon einen **eigenen Auslöser je
+  Person** hatte, bekommt dafür „Home Assistant entscheidet“ mit 60 s Mindestdauer.
+- Die Datei `.storage/hauswacht.frozen_locations` wird beim ersten Start umgewandelt – die alten
+  Koordinaten sind danach weg.
+- Alle Profile sind an, ihre Automatik auch – es ändert sich nichts, bis du etwas ausschaltest.
+
+### Doku
+
+- Alle Seiten (Deutsch und Englisch) zu den Punkten oben, mit Beispielen; Beispiele nutzen
+  erfundene Namen.
+- Ein automatischer Test prüft alle Links und Sprungmarken der Doku, auch Links ins Repository.
+
 ## [0.66.0] - 2026-11-28
 
 Zusammenfassung von 0.66.0b1 bis 0.66.0b13 – **Anwesenheit je Person und Ausgangserkennung**

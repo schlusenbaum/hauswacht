@@ -212,7 +212,7 @@
         "name": "Alarm cycles"
       },
       "setting_auto_away_delay": {
-        "name": "Away delay"
+        "name": "Confirmation window when away"
       },
       "setting_auto_arrival_window": {
         "name": "On return: time window phone and door"
@@ -490,8 +490,8 @@
       }
     },
     "skip_wait": {
-      "name": "Skip waiting time",
-      "description": "Ends a running “arm when all away” waiting time at once (test mode only)."
+      "name": "End confirmation window",
+      "description": "Lets a running “arm when all away” confirmation window expire at once (test mode only)."
     }
   },
   "issues": {

@@ -212,7 +212,7 @@
         "name": "Alarmzyklen"
       },
       "setting_auto_away_delay": {
-        "name": "Wartezeit bei Abwesenheit"
+        "name": "Bestätigungsfenster bei Abwesenheit"
       },
       "setting_auto_arrival_window": {
         "name": "Bei Rückkehr: Zeitfenster Handy und Tür"
@@ -490,8 +490,8 @@
       }
     },
     "skip_wait": {
-      "name": "Wartezeit überspringen",
-      "description": "Beendet eine laufende „Scharf, wenn alle weg“-Wartezeit sofort (nur im Testmodus)."
+      "name": "Bestätigungsfenster beenden",
+      "description": "Lässt ein laufendes „Scharf, wenn alle weg“-Bestätigungsfenster sofort verfallen (nur im Testmodus)."
     }
   },
   "issues": {

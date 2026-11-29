@@ -56,12 +56,23 @@ Hinweise der Stufe **Fehler** stehen zusätzlich in den [Prüfhinweisen](uebersi
 | **„Scharf, wenn alle weg“ folgt einem eigenen Auslöser** (Entität statt Personen) – Hauswacht prüft dann nicht selbst ([mehr](profile.md#eigener-auslöser-für-alle-weg)) | ⚠️ Warnung | – |
 | **Ausgangserkennung** ist an, aber das Profil hat keine Eingangsverzögerung – sie greift nie ([mehr](durchgang.md#rausgehen-ohne-pin-erkennen-ausgangserkennung), ab 0.66.0b9) | ⛔ Fehler | – |
 | **Ausgangserkennung ohne Melder im Haus** – auch ein Einbruch durch die Eingangstür gibt erst nach der Wartezeit Alarm, solange jemand zuhause ist (ab 0.66.0b9) | ⚠️ Warnung | – (Melder im Haus im Profil eintragen) |
-| Für eine Person entscheidet ein **eigener Auslöser** statt der Signale – Hauswacht prüft für sie nicht selbst ([mehr](profile.md#eigener-auslöser-je-person), ab 0.66.0b11) | ⚠️ Warnung | – |
+| Für eine Person entscheidet ein **eigener Auslöser** – „Home Assistant entscheidet“ – statt der Signale; Hauswacht prüft für sie nicht selbst ([mehr](profile.md#home-assistant-entscheidet), ab 0.66.0b11). *Ab 0.67* nur noch ein Tipp, und nur, wenn der Auslöser **nicht** die Person selbst ist | 💡 Tipp | – |
+| *Ab 0.67:* Eine Person steht auf „Hauswacht bestätigt“, ihre Anwesenheit kommt aber von einem **Geofence oder einer Vorlage** (z. B. Apple Home, Vorlagen-Tracker mit festen Koordinaten) – dafür gibt es oft keinen brauchbaren Beleg, sie gilt dann nie als weg ([mehr](profile.md#drei-wege-je-person)) | ⚠️ Warnung | **„Home Assistant entscheidet“** für die Person wählen |
+| *Ab 0.67:* **Widerspruch** zwischen Hauswacht und Home Assistant kam in den letzten 14 Tagen vor (länger als die Schwelle), mit dem häufigsten Grund und der längsten Dauer ([mehr](profile.md#hinweis-bei-widerspruch)). „Hauswacht sagt weg, Home Assistant zuhause“ ist eine Warnung, die andere Richtung ein Tipp | ⚠️ Warnung / 💡 Tipp | – |
 | Ein **eigener Auslöser** ist gesetzt, aber bei „Scharf, wenn alle weg“ sind noch Personen angehakt – sie werden nicht beachtet ([mehr](profile.md#eigener-auslöser-für-alle-weg), ab 0.66.0b3) | 💡 Tipp | Personen abwählen |
 | Für eine Person ist unter **Anwesenheit** etwas eingestellt (Signale, Haken, „Weggehen erkennen“), aber sie zählt **nirgends**: in keinem „Scharf, wenn alle weg“ ohne eigenen Auslöser, in keinem „Bei Rückkehr“, nicht in der Beobachtung (ab 0.66.0b3) | 💡 Tipp | – |
 | **„Tür + Signal“** ist an, obwohl die Person eine Ortung hat | 💡 Tipp | „Tür + Signal“ ausschalten |
 
-Messwerte zählen erst ab **3 Messungen** – vorher sagt der Assistent dazu nichts.
+Messwerte zählen erst ab **3 Messungen** – vorher sagt der Assistent dazu nichts. Ein
+**ausgeschaltetes Profil** (*ab 0.67*, [Profil an/aus](profile.md#profil-anaus-und-automatik-anaus))
+prüft der Check-up nicht.
+
+**Beispiel (ab 0.67):** Bens Anwesenheit kommt aus Apple Home (Geofence über einen
+Vorlagen-Tracker), Ben steht auf „Hauswacht bestätigt“:
+
+> ⚠️ **Warnung:** Ben: Die Anwesenheit kommt von einem Geofence oder einer Vorlage – „Home
+> Assistant entscheidet“ passt besser.
+> [⚠ „Home Assistant entscheidet“ für Ben]
 
 **Beispiel:** Im Profil „Abwesend“ steht Ben in „Scharf, wenn alle weg“. Ben teilt seinen Standort
 nicht. Der Assistent zeigt:
@@ -150,7 +161,7 @@ Je Profil, soweit es passt:
 | **Einbruch durch die Tür …, während jemand zuhause ist** | Profil hat die Ausgangserkennung an (ab 0.66.0b9) | Ohne Melder im Haus: ⚠️ Sirene erst nach der Wartezeit. Mit Melder im Haus: ✅ normale Eingangsverzögerung, weil niemand von innen kam |
 | **Einbruch durch ein Fenster** | Profil hat Fenster | Profil scharf, ein Fenster geht auf |
 | **… kommt heim** | je Person aus „Bei Rückkehr“ | Alle gehen weg (schaltet „alle weg“, ist das Profil automatisch scharf, sonst von Hand), zwei Stunden später kommt die Person heim. Das Handy meldet sich 30 s **vor** der Tür – oder, wenn gemessen, so spät **nach** der Tür wie bei euch beobachtet |
-| **Alle gehen weg** | Profil hat „Scharf, wenn alle weg“ | Alle gehen nacheinander durch die Tür, danach meldet das Handy „weg“. Personen mit „eines reicht (nach Tür)“ gelten damit als weg, auch ohne Ortung (ab 0.66.0b8) |
+| **Alle gehen weg** | Profil hat „Scharf, wenn alle weg“ | Alle gehen nacheinander durch die Tür, danach meldet das Handy „weg“. Personen mit „eines reicht (nach Tür)“ gelten damit als weg, auch ohne Ortung (ab 0.66.0b8). *Ab 0.67* zählt das [Bestätigungsfenster](profile.md#bestätigungsfenster): Kommt die Bestätigung der letzten Person erst danach, zeigt die Vorschau ❌ „Das Bestätigungsfenster ist zu kurz“ |
 | **Alle sind zuhause, die Handys schlafen ein** | Profil hat „Scharf, wenn alle weg“ | Alle Handys melden „weg“, ohne dass eine Tür aufgeht (auch: WLAN fällt aus). Ist bei jemandem „nach Tür“ abgeschaltet, wird das Profil hier scharf – ❌ |
 | **Jemand geht kurz raus – dabei schläft das Handy von … ein** | je Person mit „Tür + Signal“ oder „eines reicht (nach Tür)“ (ab 0.66.0b8) | Die anderen sind unterwegs. Jemand öffnet kurz die Tür (Paket, Müll), kurz danach schläft das Handy der Person ein |
 
@@ -198,7 +209,7 @@ Statt Einstellung für Einstellung fragt der Assistent, **was Hauswacht für dic
    | Ziel | Was eingestellt wird |
    |---|---|
    | **Nachts absichern** | Profil mit dem Knopf „Nacht“: Meldergruppen (vorgeschlagen: alle ohne Bewegungsmelder), auf Wunsch „Scharf um“ und „Unscharf um“ |
-   | **Automatisch scharf, wenn alle weg sind** | Profil mit dem Knopf „Abwesend“: Meldergruppen, „Scharf, wenn alle weg“ mit Personen und Wartezeit |
+   | **Automatisch scharf, wenn alle weg sind** | Profil mit dem Knopf „Abwesend“: Meldergruppen, „Scharf, wenn alle weg“ mit Personen und Bestätigungsfenster |
    | **Beim Heimkommen unscharf** | „Bei Rückkehr“ im Abwesend-Profil: Personen und wie sicher (empfohlen: Türbeleg); die Eingangsverzögerung nach euren Messungen |
    | **Nachts heimkommen, ohne dass „Nacht“ aus ist** | „Bei Rückkehr: Reinlassen“ im Nacht-Profil – wer heimkommt, wird reingelassen, das Profil bleibt scharf |
    | **Garage oder Werkstatt getrennt** (*seit 0.65.0b3*) | Eigener [Bereich](profile.md#bereiche) „Garage“ mit eigenem Bedienfeld (`alarm_control_panel.hauswacht_garage`) – unabhängig vom Haus scharf, z. B. nachts, während im Haus noch jemand wach ist. Dazu eine Meldergruppe „Garage“ und im Bereich ein Profil mit dem Knopf „Abwesend“, sodass „Alle Bereiche → Abwesend“ die Garage mitschaltet. Auf Wunsch „Scharf, wenn alle weg“ (dieselben Personen wie im Haus) und Uhrzeiten. Gibt es den Bereich schon, wird er ergänzt |

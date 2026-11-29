@@ -76,6 +76,7 @@ Darunter die Knöpfe:
 | **Bericht anzeigen** | Zeigt den ganzen Bericht direkt auf der Seite (noch einmal drücken: ausblenden) |
 | **Bericht speichern** | Lädt den Bericht als Markdown-Datei herunter |
 | **Tabelle speichern (CSV)** | Lädt jede einzelne Messung als Tabelle herunter |
+| **Einzelwerte prüfen** | *Ab 0.67:* Zeigt jeden einzelnen Messwert mit einem Haken „zählt mit“ – siehe [Einzelne Werte nicht mitzählen](#einzelne-werte-nicht-mitzählen) |
 | **Heimkommen zurücksetzen** | Beginnt nur die Messung „Heimkommen“ neu (Heimkehrten, Türöffnungen, Empfehlung „Unscharf mit Türbeleg“); Weggehen und Eingänge bleiben |
 | **Weggehen zurücksetzen** | Löscht nur die Messung „Weggehen“ und beginnt sie neu; Heimkommen und Eingänge bleiben |
 | **Alle Messungen zurücksetzen** | Löscht Heimkommen, Eingänge und Weggehen und beginnt neu |
@@ -84,6 +85,24 @@ Zurücksetzen fragt vorher nach, ändert **keine Einstellung** und schaltet nich
 nach dem Einrichten neuer Signale (Companion App), damit alte Werte die Empfehlung nicht
 verfälschen. Tipp: vorher **Tabelle speichern**, wenn du die alten Werte behalten willst.
 Die Knöpfe zum Zurücksetzen sehen nur Administratoren.
+
+### Einzelne Werte nicht mitzählen
+
+*Ab 0.67.* Manchmal verfälscht **ein einziger Ausreißer** die Empfehlung – z. B. hat Bens Handy
+einmal 755 s gebraucht, bis es nach der Tür „zuhause“ meldete, sonst immer unter 40 s. Der
+Check-up warnt dann „Eingangsverzögerung 50 s reicht für den Türbeleg von Ben nicht (755 s)“.
+Damit du dafür nicht die ganze Messung zurücksetzen musst:
+
+1. **Einzelwerte prüfen** drücken. Es erscheint je Person eine Liste ihrer Heimkehren
+   („Handy 755 s nach der Tür erkannt“, „Handy vor der Tür erkannt“, „Heimkehr ohne Tür“) und
+   darunter die Liste der **Eingänge** („Haustür: unscharf nach 18 s“).
+2. Beim Ausreißer den Haken **„zählt mit“** wegnehmen.
+3. Die Empfehlung rechnet **sofort** neu. Neben der Person steht dann z. B. „Empfehlung
+   ‚Unscharf mit Türbeleg‘: Eingangsverzögerung 45 s **(geändert: vorher 755 s, jetzt 45 s)**“.
+   Auch der Check-up und alle Hinweise nutzen ab jetzt den neuen Wert.
+
+**Gelöscht wird nichts.** Der Wert bleibt in der Liste (grau) und in der CSV-Tabelle; den Haken
+kannst du jederzeit wieder setzen. Nur Administratoren können Haken ändern.
 
 ## Zusätzliche Signale je Person
 

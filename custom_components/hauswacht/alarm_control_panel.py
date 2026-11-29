@@ -336,7 +336,7 @@ class HauswachtAlarmPanel(_PassageMixin, _SirenTestMixin, AlarmControlPanelEntit
         self.runtime.simulate_presence(person, state)
 
     async def async_skip_wait(self) -> None:
-        """Dienst hauswacht.skip_wait: „alle weg“-Wartezeit sofort beenden (Testmodus)."""
+        """Dienst hauswacht.skip_wait: „alle weg“-Fenster verfallen lassen (Testmodus)."""
         self.runtime.skip_wait()
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:

@@ -46,6 +46,41 @@ Attribut `profile_name` nennt das Profil.
 Die wichtigsten Werte lassen sich auch im Dashboard ändern, siehe
 [Profil-Einstellungen im Dashboard](dashboard.md#profil-einstellungen-im-dashboard).
 
+## Profil an/aus und Automatik an/aus
+
+*Ab 0.67* ([ADR 0023](entwicklung/adr/0023-profil-und-automatik-schalter.md)). Ganz oben im
+Profil stehen zwei Schalter. Beide gibt es auch als Schalter-Entität – für Dashboard,
+Sprachassistent oder eigene Automationen (siehe [Referenz](referenz.md#bedienung)).
+
+**Profil an/aus** – „Brauche ich dieses Profil gerade überhaupt?“
+
+| Profil aus heißt | |
+|---|---|
+| Scharf schalten | geht **nicht** – weder von Hand noch über die Aktion `hauswacht.arm`. Wer es trotzdem versucht, bekommt die Meldung „Das Profil … ist ausgeschaltet und lässt sich nicht scharf schalten“ |
+| Auswahlliste „Profil“ und Knöpfe am Bedienfeld | das Profil **verschwindet** dort. Ein Keypad mit einer Taste für dieses Profil meldet einen Fehler |
+| Automatik | läuft **nicht** (wie Automatik aus) |
+| Check-up | prüft das Profil **nicht** und zeigt dazu keine Warnungen |
+| Einstellungen | **bleiben** vollständig erhalten. Wieder an – und alles ist wie vorher |
+
+Zwei Regeln schützen vor Fehlern: Ausschalten geht nur, **während das Profil unscharf** ist
+(erst unscharf schalten). Und **mindestens ein Profil bleibt an** – das letzte lässt sich nicht
+ausschalten.
+
+**Automatik an/aus** – „Darf das Profil gerade von selbst schalten?“
+
+Aus heißt: **Nichts** schaltet dieses Profil von selbst – keine Uhrzeit (scharf und unscharf),
+kein Zeitplan, kein „Scharf, wenn alle weg“, kein „Bei Rückkehr“, kein „Scharf durch Schließen
+der Tür“. Ein laufendes [Bestätigungsfenster](#bestätigungsfenster) endet sofort. **Von Hand**
+geht alles wie immer – auch Unscharf mit PIN, Karte oder Keypad. Alle Einstellungen der Automatik
+bleiben erhalten.
+
+**Beispiel:** Anna und Ben fahren zwei Wochen in Urlaub, Carla gießt die Blumen. „Nacht“ soll
+diesmal nicht jeden Abend um 23 Uhr scharf werden. Anna schaltet bei „Nacht“ **Automatik aus** und das
+Profil „Urlaub“ scharf. Nach dem Urlaub: Automatik wieder an – die Uhrzeiten sind noch da.
+
+**Beispiel:** Ein Profil „Party“ wird nur zweimal im Jahr gebraucht. **Profil aus** – dann steht
+es nicht mehr in der Auswahl und auf keinem Knopf, bis es wieder gebraucht wird.
+
 ## Automatik
 
 Im Profil, aufklappbar unter **Automatik**. Alle Felder sind optional – leer heißt: aus.
@@ -353,9 +388,9 @@ wird dabei nichts geschaltet und nichts gespeichert.
   übernehmen“** stellt „Weggehen erkennen“ um. Gespeichert wird erst mit „Speichern“.
 - **„Was heißt das fürs Haus?“** – je Profil mit „Scharf, wenn alle weg“: wie oft es in den
   14 Tagen scharf geworden wäre und wie lange nach der Tür des Letzten. Einmal so wie jetzt,
-  einmal mit den Empfehlungen und – wenn die Wartezeit länger ist – mit 3 Minuten Wartezeit.
-  Dort steht auch, wie oft jemand nach weniger als 10 Minuten wieder da war. Die Wartezeit selbst
-  stellst du im Profil ein.
+  einmal mit den Empfehlungen. Dort steht auch, wie oft jemand nach weniger als 10 Minuten wieder
+  da war. *Ab 0.67* zählt dabei das [Bestätigungsfenster](#bestätigungsfenster) des Profils:
+  Wäre die letzte Person erst danach bestätigt gewesen, zählt das nicht als „scharf geworden“.
 
 Alles ändert sich **sofort**, wenn du einen Haken setzt oder „Weggehen erkennen“ umstellst.
 
@@ -365,16 +400,14 @@ So zählt Hauswacht:
 |---|---|
 | **Weggang** | Eine Eingangstür war auf, danach waren alle Signale der Person weg, und bei der Rückkehr ging wieder eine Tür auf (oder die Person ist noch weg) |
 | **Irrtum** | Ein Signal sagt „weg“ und kommt zurück, **ohne** dass dabei eine Tür aufging – die Person war also gar nicht draußen |
-| **Vermutlich fälschlich „weg“** | So oft hätte die Regel jemanden als weg gezählt, obwohl es ein Irrtum war – und zwar **länger als die Wartezeit** (siehe unten). Bei „nach Tür“ zählen nur Irrtümer kurz nach einer Tür |
+| **Vermutlich fälschlich „weg“** | So oft hätte die Regel jemanden als weg gezählt, obwohl es ein Irrtum war. Bei „nach Tür“ zählen nur Irrtümer kurz nach einer Tür |
 
-- **Nur Irrtümer, die länger als die Wartezeit dauern, zählen als fälschlich** (*ab 0.66.0b7*).
-  Kommt das Signal vorher zurück, gilt die Person wieder als zuhause, und Hauswacht bricht das
-  Scharfschalten ab – ein kurzer WLAN-Schluckauf schadet also nicht. Als Wartezeit gilt die
-  kürzeste der Profile, in denen die Person bei „Scharf, wenn alle weg“ steht; nutzt kein Profil
-  „alle weg“ mit Personen, die voreingestellten **15 Minuten**. Ändern lässt sie sich im Profil
-  unter Automatik. **Kürzere Wartezeit heißt strengere Empfehlung**, weil dann auch kürzere
-  Irrtümer zählen. Unter jedem Signal steht, wie lang der längste Irrtum war, z. B. „2 Irrtümer
-  (längster ~40 s)“, und wie viele davon länger als die Wartezeit waren.
+- **Jeder Irrtum zählt** (*ab 0.67*): Weil sofort scharf geschaltet wird, sobald alle bestätigt
+  weg sind, hätte auch ein kurzer WLAN-Schluckauf nach einer fremden Tür scharf geschaltet, wenn
+  alle anderen weg waren. Bis 0.66 zählten nur Irrtümer, die länger als die Wartezeit dauerten.
+  Unter jedem Signal steht, wie lang der längste Irrtum war, z. B. „2 Irrtümer (längster ~40 s)“.
+  Darunter steht, welches Bestätigungsfenster gilt: das kürzeste der Profile, in denen die Person
+  bei „Scharf, wenn alle weg“ steht, sonst die voreingestellten **15 Minuten**.
 - Eine Empfehlung gibt es erst ab **5 Weggängen** in den 14 Tagen. Davor zeigt der Kasten
   trotzdem die **vorläufigen Zahlen**, z. B. „Vorläufig für Ben – noch keine Empfehlung (4 von 5
   Weggängen in 14 Tagen)“, aber ohne Knopf „Übernehmen“ (*ab 0.66.0b6*).
@@ -411,9 +444,9 @@ So zählt Hauswacht:
 >
 > Grundlage: 6 Weggänge, 14 Tage. Ohne „nach Tür“: vermutlich fälschlich 4×, davon 3× nachts.
 
-Und darunter: „Profil Abwesend (Wartezeit 15 min) – so wie jetzt: 5× scharf geworden, typisch
-24,5 min nach der Tür des Letzten. Mit den Empfehlungen und 3 min Wartezeit: 6× scharf geworden,
-typisch 3,9 min nach der Tür des Letzten, davon 1× nur kurz.“
+Und darunter: „Profil Abwesend (Bestätigungsfenster 15 min) – so wie jetzt: 5× scharf geworden,
+typisch 9,5 min nach der Tür des Letzten. Mit den Empfehlungen: 6× scharf geworden, typisch
+0,8 min nach der Tür des Letzten, davon 1× nur kurz.“
 
 **Wer nichts ändert, merkt keinen Unterschied:** Alle Haken sind gesetzt, Weggehen steht auf
 „alle müssen weg sein“ – genau wie vor 0.66. Der [eigene Auslöser](#eigener-auslöser-für-alle-weg)
@@ -566,10 +599,11 @@ holt den Stand neu.
 
 *Ab 0.65.0b4* ([ADR 0018](entwicklung/adr/0018-geofence-und-eigener-ausloeser.md)). Wer schon
 eine eigene Logik hat (z. B. einen Schalter `input_boolean.alle_weg` oder eine Personengruppe),
-kann sie im Profil unter Automatik → „Mehr Einstellungen“ → **„Eigener Auslöser für ‚alle weg‘“**
+kann sie im Profil im Block „Was schaltet von selbst?“ (mit „Alle Einstellungen zeigen“, bis 0.66 „Mehr Einstellungen“) → **„Eigener Auslöser für ‚alle weg‘“**
 wählen – ein Klick ins Feld zeigt alle passenden Entitäten nach Art sortiert, Tippen filtert nach Name oder Entitäts-ID –, dazu den Zustand, der „alle weg“ heißt (an, aus oder `not_home` für eine
-Personengruppe). Dann gilt die Entität **statt** der Personen: Zeigt sie den Zustand, wird nach
-der Wartezeit scharf geschaltet; unbekannt oder nicht verfügbar zählt nie als weg. Die übrigen
+Personengruppe). Dann gilt die Entität **statt** der Personen: Zeigt sie den Zustand mindestens
+die **Mindestdauer** lang (*ab 0.67*, Standard 60 Sekunden, einstellbar darunter), wird **sofort**
+scharf geschaltet; unbekannt oder nicht verfügbar zählt nie als weg. Die übrigen
 Regeln bleiben (nur aus „unscharf“, offene Melder nie automatisch bestätigt).
 
 > **Hauswacht prüft dann nicht mehr selbst**, ob wirklich alle weg sind – auch nicht mit Beleg.
@@ -582,7 +616,8 @@ Regeln bleiben (nur aus „unscharf“, offene Melder nie automatisch bestätigt
 | Einstellung | Zählt für dieses Profil? |
 |---|---|
 | Die Entität und ihr Zustand „alle weg“ | **ja** – nur sie entscheidet, ob alle weg sind |
-| Die Wartezeit („nach … Minuten“) | **ja** |
+| Die Mindestdauer des Auslösers (*ab 0.67*) | **ja** – so lange muss der Zustand stabil sein |
+| Das Bestätigungsfenster | spielt keine Rolle – die Mindestdauer bestätigt |
 | Die angehakten Personen bei „Scharf, wenn alle weg“ | **nein** – sie werden nicht beachtet |
 | Signale, Haken und „Weggehen erkennen“ dieser Personen unter System → Anwesenheit | **nein**, nicht für „alle weg“ in diesem Profil |
 | „Weg nur mit Beleg“ (Ortung, Zeitfenster, „Tür + Signal“) | **nein** – die Entität braucht keinen Beleg |
@@ -620,8 +655,8 @@ der Person. „Heimkommen“ heißt immer: Die Person war vorher sicher weg und 
 |---|---|---|
 | Wenn jemand heimkommt | Eine der fünf Stufen unten | **Nichts** |
 | Für diese Personen | Wer „Bei Rückkehr“ auslöst. Eigene Liste – unabhängig von „Scharf, wenn alle diese Personen weg sind“. Ohne Person lässt sich eine Stufe außer „Nichts“ nicht speichern | keine |
-| Zeitfenster Handy und Tür (unter „Mehr Einstellungen“) | Nur für „Unscharf mit Türbeleg“ und „Reinlassen“: so weit dürfen Handy-Meldung und Türöffnung auseinanderliegen. 1–30 Minuten. Verzögert den Alarm **nicht**, siehe [Was das Zeitfenster bedeutet](#was-das-zeitfenster-bedeutet) | 5 Minuten |
-| Eingangsverzögerung nach Annäherung, Annäherung gilt (unter „Mehr Einstellungen“) | Nur für „Unscharf mit Türbeleg“ und „Reinlassen“: mehr Zeit fürs Handy, wenn sich die Person vorher genähert hat – siehe [Annäherung](#annäherung-verlängert-die-eingangsverzögerung) | aus, 15 Minuten |
+| Zeitfenster Handy und Tür (mit „Alle Einstellungen zeigen“) | Nur für „Unscharf mit Türbeleg“ und „Reinlassen“: so weit dürfen Handy-Meldung und Türöffnung auseinanderliegen. 1–30 Minuten. Verzögert den Alarm **nicht**, siehe [Was das Zeitfenster bedeutet](#was-das-zeitfenster-bedeutet) | 5 Minuten |
+| Eingangsverzögerung nach Annäherung, Annäherung gilt (mit „Alle Einstellungen zeigen“) | Nur für „Unscharf mit Türbeleg“ und „Reinlassen“: mehr Zeit fürs Handy, wenn sich die Person vorher genähert hat – siehe [Annäherung](#annäherung-verlängert-die-eingangsverzögerung) | aus, 15 Minuten |
 
 Neben jedem Feld steht ein **ⓘ**: Mauszeiger drauf zeigt die Erklärung, Antippen (Handy,
 Tablet) klappt sie auf. Unter der Auswahl steht in einem Satz **„So verhält sich das:“** – er
@@ -669,7 +704,7 @@ Benachrichtigung in Home Assistant.
 
 #### Annäherung verlängert die Eingangsverzögerung
 
-*Ab 0.61, nur bei „Unscharf mit Türbeleg“ und „Reinlassen“ – unter „Mehr Einstellungen“.*
+*Ab 0.61, nur bei „Unscharf mit Türbeleg“ und „Reinlassen“ – mit „Alle Einstellungen zeigen“ (bis 0.66 unter „Mehr Einstellungen“).*
 
 Manche Handys melden „zuhause“ erst, wenn die Tür schon offen ist – manchmal nach 60 oder 70
 Sekunden. Mit 30 s Eingangsverzögerung gäbe es dann Alarm. Die Eingangsverzögerung für **alle**

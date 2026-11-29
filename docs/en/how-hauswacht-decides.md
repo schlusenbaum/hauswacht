@@ -97,17 +97,18 @@ flowchart TD
   reason, e.g. "everyone away"). Only an "arm anyway" confirmation never happens with the
   automation: if a sensor is open that would need it, the system stays disarmed and you get a
   message.
-- **"Everyone away"** only counts people who are away **with proof** – see
-  [Home or away?](#home-or-away). A sleeping phone does not make anyone absent.
+- **"Everyone away"** only counts people who are surely away – depending on the person's
+  [way](profiles.md#three-ways-per-person) with proof, after the door or after the minimum
+  duration ("Home Assistant decides"). See [Home or away?](#home-or-away). A sleeping phone does not make anyone absent.
 - **Automatic disarming by time or schedule** exists too – only for the profile that is armed
   right now (even if it was armed by hand), and never during an entry delay or an alarm.
 - **Guest mode:** as long as it is on, the automation does not arm
   ([guest mode](profiles.md#guest-mode)).
 
-**Example:** "Away" arms when Ben and Anna are away, waiting time 15 minutes. Both leave
-at 8:00, Anna's phone reports a location in town at 8:04 → from now on both are away for sure,
-the waiting time runs → armed at 8:19. If Ben comes back at 8:10 because he forgot
-something, the waiting time stops.
+**Example (from 0.67):** "Away" arms when Anna and Ben are away, confirmation window
+15 minutes. Both leave at 8:00, Ben's Wi-Fi is gone at 8:00 (window until 8:15), his app locates
+him in town at 8:04 → both surely away → **armed at 8:04**. If his phone at home had only lost
+Wi-Fi, no location would come; at 8:15 the window expires and the system stays disarmed.
 
 What the automation is doing right now ("arms when everyone is away. Not away yet: Leo") is
 shown on the [test card](test-mode.md#testing-presence) and on the settings page under System →
@@ -165,6 +166,18 @@ All three decisions above ask whether someone is home or away. Hauswacht looks a
 signals** of the person for this: the person in Home Assistant and the additional signals you
 entered under System → Presence (Wi-Fi, ping, Bluetooth, router, direction …).
 
+*From 0.67* you choose **one of three ways per person**
+([three ways per person](profiles.md#three-ways-per-person)):
+
+| Way | Who decides "away"? | Fits when … |
+|---|---|---|
+| **Home Assistant decides** (default for new installations) | **one** entity you choose (usually the person itself) – if it shows an "away" value for the minimum duration, the person counts as away | you already have reliable presence detection in Home Assistant (geofence, Apple Home, own automation) |
+| **Hauswacht confirms** (previous behaviour) | all signals plus proof, as in the picture below | you want maximum safety against sleeping phones and have a location with coordinates |
+| **One is enough (after a door)** | an entry door and afterwards one leaving signal | someone has no location |
+
+The picture below shows the way **"Hauswacht confirms"**. A geofence mark ("not home" from the
+zone) counts for all ways.
+
 ```mermaid
 flowchart TD
     S{"Does any signal<br/>report home?"} -- yes --> H["home"]
@@ -186,7 +199,9 @@ flowchart TD
   door opened, then all signals reported "away". This is less certain – that is why it comes
   with a warning.
 - **Direction** only counts as "arrived" (home) or "moving away" (away). "Approaching" does not
-  make anyone home.
+  make anyone home. *From 0.67* a direction sensor counts **only for arriving** by default –
+  when leaving it often reports "unknown" for a long time and so held up arming. If you want it
+  for leaving, tick it there.
 
 **Example:** Leo only has ping. Without a location there is never safe proof for him. If
 "door + signal" is allowed for him, he counts as away when a door opened and his ping then

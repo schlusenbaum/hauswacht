@@ -35,7 +35,7 @@ EVAL_DAYS = 14  # so weit zurück wird nachgerechnet
 MIN_TRIPS = 5  # so viele Weggänge braucht eine Empfehlung
 MAX_MISTAKES = 0  # so oft darf „eines reicht“ in den 14 Tagen fälschlich gewesen sein
 MIN_DETECTED = 0.8  # so viele Weggänge muss eine Empfehlung erkennen (Anteil)
-DEFAULT_WAIT = 15  # min: Wartezeit, solange kein Profil „alle weg“ mit Personen nutzt
+DEFAULT_WAIT = 15  # min: Bestätigungsfenster, solange kein Profil „alle weg“ mit Personen nutzt
 MAX_SEARCH = 8  # bis zu so vielen Signalen werden alle Kombinationen probiert
 SAME_EVENT = 60  # s: Irrtümer mehrerer Signale so nah beieinander zählen einmal
 SHORT_TRIP = 10 * 60  # s: so kurz weg = „nur kurz raus“ (Müll, Briefkasten)
@@ -389,7 +389,8 @@ class WhatIfInput:
     persons: Sequence[str]  # beobachtete Personen
     signals: Mapping[str, Sequence[str]]
     rules: Mapping[str, PersonRules]
-    # Profil -> (Personen bei „Scharf, wenn alle weg“, Wartezeit in Minuten), ohne eigenen Auslöser
+    # Profil -> (Personen bei „Scharf, wenn alle weg“, Bestätigungsfenster in Minuten),
+    # ohne eigenen Auslöser
     profiles: Mapping[str, tuple[Sequence[str], int]]
     now: float
     window: float
@@ -397,8 +398,8 @@ class WhatIfInput:
 
 
 def _wait(person: str, profiles: Mapping[str, tuple[Sequence[str], int]]) -> tuple[int, str | None]:
-    """Welche Wartezeit für die Person zählt: die kürzeste der Profile mit ihr bei „alle weg“,
-    sonst die kürzeste aller solchen Profile, sonst der Standard (15 min)."""
+    """Welches Bestätigungsfenster für die Person zählt: das kürzeste der Profile mit ihr bei
+    „alle weg“, sonst das kürzeste aller solchen Profile, sonst der Standard (15 min)."""
     mine = [(delay, pid) for pid, (members, delay) in profiles.items() if person in members]
     found = mine or [(delay, pid) for pid, (_m, delay) in profiles.items()]
     if not found:

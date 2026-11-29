@@ -53,8 +53,13 @@ time window for the proof.
 "mostly does not report 'away'" when leaving (e.g. Bluetooth through the door) holds "all must be
 away" back – then untick **Leaving** for it or apply the recommendation. If the profile has an
 **own trigger**, the persons do not count there at all
-([more](profiles.md#own-trigger-for-all-away)). And: arming only happens after the **waiting
-time** in the profile (default 15 minutes).
+([more](profiles.md#own-trigger-for-all-away)). And *from 0.67*: if the last person is only
+surely away **after the confirmation window** (default 15 minutes), the profile is not armed at
+all – you then get the message "not armed automatically"
+([confirmation window](profiles.md#confirmation-window)). If it is down to one person, a
+[hint on contradiction](profiles.md#hint-on-contradiction) with the reason appears under "Who is
+home right now?" after the threshold. Anyone with a reliable presence detection of their own
+chooses ["Home Assistant decides"](profiles.md#home-assistant-decides) for that person.
 
 **"On return – Disarm with door proof" does not disarm.**
 Is the person ticked under "On return" → "For these persons"? Since 0.61 that list is independent

@@ -2751,7 +2751,7 @@ class HauswachtRuntime:
 
     @callback
     def skip_wait(self) -> None:
-        """Testmodus: laufende „alle weg“-Wartezeiten sofort beenden."""
+        """Testmodus: laufende „alle weg“-Bestätigungsfenster sofort verfallen lassen."""
         if self.main is not self:
             self.main.skip_wait()
             return

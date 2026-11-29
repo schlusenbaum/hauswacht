@@ -31,6 +31,8 @@ system.
 | `button.hauswacht_alarm_beenden` | `button.hauswacht_end_alarm` | yes | Only end the alarm, the profile stays armed |
 | `switch.hauswacht_testmodus` | `switch.hauswacht_test_mode` | – | [Test mode](test-mode.md) |
 | `switch.hauswacht_gastmodus` | `switch.hauswacht_guest_mode` | – | [Guest mode](profiles.md#guest-mode) for all areas; attribute `areas` with the end per area |
+| `switch.hauswacht_profil_<profil>` | `switch.hauswacht_profile_<profile>` | yes | *From 0.67:* [profile on/off](profiles.md#profile-onoff-and-automation-onoff) – one switch per profile. Switching off only while the profile is disarmed; the last switched-on profile cannot be switched off |
+| `switch.hauswacht_automatik_<profil>` | `switch.hauswacht_automation_<profile>` | yes | *From 0.67:* [automation on/off](profiles.md#profile-onoff-and-automation-onoff) – everything the profile switches by itself |
 | `event.hauswacht_aktions_code` | `event.hauswacht_action_code` | – | Only with [action codes](control-devices.md#action-codes) with the action "event": event type = name of the code; attributes `keypad`, `test` |
 | `sensor.hauswacht_<keypad>_anzeige` | `sensor.hauswacht_<keypad>_display` | – | Per [generic keypad](control-devices.md#keypad-generic): what the keypad should show – `disarmed`, `exit_delay`, `armed_home`/`armed_away`/`armed_night`/`armed_vacation`/`armed_custom_bypass`, `entry_delay`, `triggered`, `test_alarm`, `fire`. Attributes `keypad`, `area`, `profile`, `delay_ends`, `delay_seconds`, `test_mode`, `changed_by`, `buttons`, `last_result`, `last_result_at` |
 
@@ -59,7 +61,7 @@ automations.
 | `number.hauswacht_eingangsverzogerung` | `number.hauswacht_entry_delay` | Entry delay (s) |
 | `number.hauswacht_dauer_der_alarmreaktion` | `number.hauswacht_alarm_reaction_time` | Duration of the alarm reaction (s) |
 | `number.hauswacht_alarmzyklen` | `number.hauswacht_alarm_cycles` | Maximum number of alarm cycles |
-| `number.hauswacht_wartezeit_bei_abwesenheit` | `number.hauswacht_away_delay` | Automation: waiting time when everyone has left |
+| `number.hauswacht_wartezeit_bei_abwesenheit` | `number.hauswacht_away_delay` | Automation: confirmation window for "arm when all away" (minutes; *from 0.67*, before "waiting time" – the entity ID stays) |
 | `number.hauswacht_turbeleg_ortung_vor_der_tur` | `number.hauswacht_door_proof_location_before_door` | [On return](profiles.md#on-return): time window phone and door (since 0.61 the entity is called "On return: time window phone and door"; existing installations keep the ID) |
 | `select.hauswacht_unscharf_bei_ruckkehr` | `select.hauswacht_disarm_on_arrival` | [On return](profiles.md#on-return): Nothing, Disarm only if armed automatically, Disarm with door proof, Disarm also after arming by hand, Let in (since 0.61 the entity is called "On return"; existing installations keep the ID) |
 | `select.hauswacht_offene_sensoren_beim_scharfschalten` | `select.hauswacht_open_sensors_when_arming` | Behaviour with open sensors |
@@ -327,7 +329,7 @@ All actions are aimed at an alarm panel (`target: entity_id: alarm_control_panel
 | `hauswacht.simulate_state` | `sensor`, `state` (`on`, `off`, `tilted` – only sensors with tilt position, `unavailable`, `real`) | Test mode: simulate a sensor state |
 | `hauswacht.simulate_reset` | – | Test mode: reset all simulations |
 | `hauswacht.simulate_presence` | `person`, `state` (`home`, `away`, `away_no_proof`, `approaching`, `real`) | Test mode: simulate a person's presence for Hauswacht, see [testing presence](test-mode.md#testing-presence) |
-| `hauswacht.skip_wait` | – | Test mode: end the "arm when all away" waiting time at once |
+| `hauswacht.skip_wait` | – | Test mode: let a running "arm when all away" confirmation window expire at once (*from 0.67*; until 0.66: end the waiting time) |
 | `hauswacht.siren_test` | `siren`, `duration`, `volume`, `tone` | Briefly test a real siren (administrators only) |
 | `hauswacht.siren_test_result` | `siren`, `heard` | Save the result of a siren test (administrators only) |
 | `hauswacht.siren_test_stop` | – | Cancel a running siren test (administrators only) |

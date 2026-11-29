@@ -31,6 +31,8 @@ ganze Anlage.
 | `button.hauswacht_alarm_beenden` | `button.hauswacht_end_alarm` | ja | Nur den Alarm beenden, Profil bleibt scharf |
 | `switch.hauswacht_testmodus` | `switch.hauswacht_test_mode` | – | [Testmodus](testmodus.md) |
 | `switch.hauswacht_gastmodus` | `switch.hauswacht_guest_mode` | – | [Gastmodus](profile.md#gastmodus) für alle Bereiche; Attribut `areas` mit Ende je Bereich |
+| `switch.hauswacht_profil_<profil>` | `switch.hauswacht_profile_<profile>` | ja | *Ab 0.67:* [Profil an/aus](profile.md#profil-anaus-und-automatik-anaus) – je Profil ein Schalter. Ausschalten nur, wenn das Profil unscharf ist; das letzte eingeschaltete Profil lässt sich nicht ausschalten |
+| `switch.hauswacht_automatik_<profil>` | `switch.hauswacht_automation_<profile>` | ja | *Ab 0.67:* [Automatik an/aus](profile.md#profil-anaus-und-automatik-anaus) – alles, was das Profil von selbst schaltet |
 | `event.hauswacht_aktions_code` | `event.hauswacht_action_code` | – | Nur mit [Aktions-Codes](bedienteile.md#aktions-codes) der Aktion „Ereignis“: Ereignistyp = Name des Codes; Attribute `keypad`, `test` |
 | `sensor.hauswacht_<keypad>_anzeige` | `sensor.hauswacht_<keypad>_display` | – | Je [allgemeinem Keypad](bedienteile.md#keypad-allgemein): was das Keypad zeigen soll – `disarmed`, `exit_delay`, `armed_home`/`armed_away`/`armed_night`/`armed_vacation`/`armed_custom_bypass`, `entry_delay`, `triggered`, `test_alarm`, `fire`. Attribute `keypad`, `area`, `profile`, `delay_ends`, `delay_seconds`, `test_mode`, `changed_by`, `buttons`, `last_result`, `last_result_at` |
 
@@ -59,7 +61,7 @@ Einstellungen“, für Automationen selten nötig.
 | `number.hauswacht_eingangsverzogerung` | `number.hauswacht_entry_delay` | Eingangsverzögerung (s) |
 | `number.hauswacht_dauer_der_alarmreaktion` | `number.hauswacht_alarm_reaction_time` | Dauer der Alarmreaktion (s) |
 | `number.hauswacht_alarmzyklen` | `number.hauswacht_alarm_cycles` | Höchstzahl Alarmzyklen |
-| `number.hauswacht_wartezeit_bei_abwesenheit` | `number.hauswacht_away_delay` | Automatik: Wartezeit, wenn alle weg sind |
+| `number.hauswacht_wartezeit_bei_abwesenheit` | `number.hauswacht_away_delay` | Automatik: Bestätigungsfenster bei „Scharf, wenn alle weg“ (Minuten; *ab 0.67*, vorher „Wartezeit“ – die Entitäts-ID bleibt) |
 | `number.hauswacht_turbeleg_ortung_vor_der_tur` | `number.hauswacht_door_proof_location_before_door` | [Bei Rückkehr](profile.md#bei-rückkehr): Zeitfenster Handy und Tür (seit 0.61 heißt die Entität „Bei Rückkehr: Zeitfenster Handy und Tür“; bei bestehenden Installationen bleibt die ID) |
 | `select.hauswacht_unscharf_bei_ruckkehr` | `select.hauswacht_disarm_on_arrival` | [Bei Rückkehr](profile.md#bei-rückkehr): Nichts, Unscharf nur wenn automatisch scharf, Unscharf mit Türbeleg, Unscharf auch nach Scharfschalten von Hand, Reinlassen (seit 0.61 heißt die Entität „Bei Rückkehr“; bei bestehenden Installationen bleibt die ID) |
 | `select.hauswacht_offene_sensoren_beim_scharfschalten` | `select.hauswacht_open_sensors_when_arming` | Verhalten bei offenen Meldern |
@@ -328,7 +330,7 @@ Alle Aktionen richten sich an ein Bedienfeld (`target: entity_id: alarm_control_
 | `hauswacht.simulate_state` | `sensor`, `state` (`on`, `off`, `tilted` – nur Melder mit Kippstellung, `unavailable`, `real`) | Testmodus: Melderzustand simulieren |
 | `hauswacht.simulate_reset` | – | Testmodus: alle Simulationen zurück |
 | `hauswacht.simulate_presence` | `person`, `state` (`home`, `away`, `away_no_proof`, `approaching`, `real`) | Testmodus: Anwesenheit einer Person für Hauswacht simulieren, siehe [Anwesenheit testen](testmodus.md#anwesenheit-testen) |
-| `hauswacht.skip_wait` | – | Testmodus: „Scharf, wenn alle weg“-Wartezeit sofort beenden |
+| `hauswacht.skip_wait` | – | Testmodus: laufendes „Scharf, wenn alle weg“-Bestätigungsfenster sofort verfallen lassen (*ab 0.67*; bis 0.66: Wartezeit beenden) |
 | `hauswacht.siren_test` | `siren`, `duration`, `volume`, `tone` | Echte Sirene kurz testen (nur Administratoren) |
 | `hauswacht.siren_test_result` | `siren`, `heard` | Ergebnis eines Sirenentests speichern (nur Administratoren) |
 | `hauswacht.siren_test_stop` | – | Laufenden Sirenentest abbrechen (nur Administratoren) |

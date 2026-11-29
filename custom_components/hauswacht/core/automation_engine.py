@@ -4,7 +4,7 @@ Bis 0.63 standen diese Regeln in ``automation_runner.py`` zwischen den Abonnemen
 Assistant. Seit 0.64 stehen sie hier, damit der Echtbetrieb und die Szenario-Vorschau
 **dieselben** Funktionen aufrufen – eine zweite Kopie der Regeln liefe sonst auseinander.
 
-Die Maschine bekommt Ereignisse (Anwesenheit neu bewertet, Tür auf, Wartezeit abgelaufen,
+Die Maschine bekommt Ereignisse (Anwesenheit neu bewertet, Tür auf, Bestätigungsfenster abgelaufen,
 Annäherung) mit der Uhrzeit und dem Zustand der Alarmanlage und liefert **Aktionen** zurück. Sie
 schaltet selbst nichts; der Runner (Echtbetrieb) bzw. die Simulation führt die Aktionen aus:
 
