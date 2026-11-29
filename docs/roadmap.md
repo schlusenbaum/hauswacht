@@ -59,6 +59,7 @@ Details zu jeder Version: [CHANGELOG](../CHANGELOG.md).
 
 | Wann | Inhalt |
 |---|---|
+| vorgemerkt | **Export und Import der Konfiguration:** alle Hauswacht-Einstellungen als Datei sichern und wieder einspielen (z. B. Umzug auf eine neue Home-Assistant-Installation) – anders als [Konfiguration herunterladen](einstellungsseite.md#konfiguration-herunterladen), die für die Fehlersuche Platzhalter statt Namen enthält. Details folgen |
 | bei Bedarf | ZHA-Keypads (frient, Xfinity, Centralite) mit Geräteanpassung für ZHA – sobald jemand mit so einem Gerät mittesten kann |
 | demnächst | Ton der HmIP-ASIR je Anlass automatisch wählen (Einbruch, Brand, Test) – wird geprüft |
 | später | Entwickler-Dokumentation (Architektur, Tests, ADRs) auf Englisch; englische Screenshots |
