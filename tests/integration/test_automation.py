@@ -985,3 +985,15 @@ async def test_no_conflict_for_return_only_with_home_assistant_decides(
     await hass.async_block_till_done()
     await _later(hass, 2)
     assert not [e for e in events if e.data["type"] == "PresenceConflict"]
+
+
+async def test_no_conflict_for_return_switched_off(hass: HomeAssistant) -> None:
+    """„Bei Rückkehr: aus“ mit gespeicherten Personen ist keine Folge – kein Widerspruch."""
+    back = {"mode": "off", "persons": [A]}
+    await _setup(hass, {"presence_conflict_minutes": 1}, **{"return": back})
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    hass.states.async_set(A, "not_home")
+    await hass.async_block_till_done()
+    await _later(hass, 2)
+    assert not [e for e in events if e.data["type"] == "PresenceConflict"]

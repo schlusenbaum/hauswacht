@@ -6,6 +6,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Korrigiert
+
+- Hinweis bei Widerspruch: zählt jetzt auch für Personen, die nur bei „Bei Rückkehr“ des
+  scharfen Profils stehen (dort hat der Widerspruch eine Folge: das Unscharfschalten beim
+  Heimkommen). „Bei Rückkehr: aus“ und „nur nach Automatik“ ohne automatisches Scharfschalten
+  zählen nicht. Bewertet wird mit dem Zustand vor dem Schalten.
+- ADR 0003 (Brandsperre) beschreibt genauer, was die Sperre auslöst; am Verhalten ändert sich
+  nichts.
+
 ## [0.67.0b4] - 2026-11-29
 
 ### Geändert

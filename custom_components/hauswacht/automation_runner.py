@@ -93,7 +93,7 @@ from .core.presence_rules import (
     parse_presence_rules,
 )
 from .core.profiles import auto_enabled, profile_ids
-from .core.returning import RETURN_AUTO_ONLY, ReturnConfig, parse_return
+from .core.returning import RETURN_AUTO_ONLY, RETURN_OFF, ReturnConfig, parse_return
 from .core.state_machine import AlarmState
 from .core.texts import tr
 from .names import display_name
@@ -613,6 +613,7 @@ class AutomationRunner:
             person
             for pid, back in self.returns.items()
             if pid == active_profile
+            and back.mode != RETURN_OFF
             and alarm.state in (AlarmState.ARMED, AlarmState.PENDING)
             and (back.mode != RETURN_AUTO_ONLY or self.auto_armed_by == pid)
             for person in back.persons
