@@ -985,4 +985,4 @@ async def test_no_conflict_for_return_only_with_home_assistant_decides(
     await hass.async_block_till_done()
     await _later(hass, 2)
     assert not [e for e in events if e.data["type"] == "PresenceConflict"]
-\n
+
