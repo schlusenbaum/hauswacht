@@ -15,8 +15,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ### Neu
 
 - **Drei Wege je Person:** „Home Assistant entscheidet“ (Standard bei Neuinstallationen),
-  „Hauswacht bestätigt“ und „Eines reicht (nach Tür)“. Die Auswahl und ihre Bedeutung sind
-  unter System → Anwesenheit erklärt.
+  „Hauswacht bestätigt“ und „Eines reicht (nach Tür)“.
 - **Profil an/aus und Automatik an/aus** für jedes Profil, auch als Schalter-Entitäten.
 - **Profilseite in Blöcken:** übersichtliche Gruppen für Überwachung, Alarm, Rein und Raus sowie
   Automatik; „Alle Einstellungen zeigen“ öffnet alle Einstellungen.
@@ -34,6 +33,26 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Bestätigungsfenster dafür nicht ausreicht.
 - Richtungs-Sensoren zählen standardmäßig nur fürs Ankommen. Fürs Weggehen können sie
   ausdrücklich eingeschaltet werden.
+
+### Korrigiert
+
+- **Hinweis bei Widerspruch** berücksichtigt auch Personen, die beim scharfen Profil unter
+  „Bei Rückkehr“ eingetragen sind. „Bei Rückkehr: aus“ und „nur nach Automatik“ ohne
+  automatisches Scharfschalten lösen keinen solchen Hinweis aus.
+- Check-up und Szenario-Vorschau unterscheiden die drei Anwesenheitswege richtig und melden
+  „Home Assistant entscheidet“ nicht fälschlich als ungeeignet, wenn keine Ortung vorhanden ist.
+- Die Szenario-Vorschau zeigt den Ablauf beim Weggehen und beim Heimkommen passend zum
+  tatsächlichen Scharfschalten.
+
+### Beim Update
+
+- Die bisherige Wartezeit wird mit demselben Wert zum Bestätigungsfenster. Kleine Werte sollten
+  geprüft werden; der Check-up weist auf ein zu kurzes Fenster hin.
+- Bestehende Installationen behalten „Hauswacht bestätigt“.
+- Ein bisheriger eigener Auslöser je Person wird zu „Home Assistant entscheidet“ mit
+  60 Sekunden Mindestdauer.
+- Die bisherigen gespeicherten Koordinaten für „Ortung eingefroren“ werden beim ersten Start
+  entfernt; künftig wird dafür nur noch ein kurzer Prüfwert gespeichert.
 
 ## [0.67.0b4] - 2026-11-29
 
