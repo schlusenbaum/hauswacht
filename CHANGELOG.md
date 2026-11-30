@@ -6,6 +6,55 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-11-30
+
+**Anwesenheit überarbeitet – drei Wege je Person, Bestätigungsfenster und klarere Profileinstellungen**
+([ADR 0022](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md),
+[ADR 0023](docs/entwicklung/adr/0023-profil-und-automatik-schalter.md)).
+
+### Neu
+
+- **Drei Wege je Person:** „Home Assistant entscheidet“ (Standard bei Neuinstallationen),
+  „Hauswacht bestätigt“ und „Eines reicht (nach Tür)“. Die Auswahl und ihre Bedeutung sind
+  unter System → Anwesenheit erklärt.
+- **Profil an/aus und Automatik an/aus** für jedes Profil, auch als Schalter-Entitäten.
+- **Profilseite in Blöcken:** übersichtliche Gruppen für Überwachung, Alarm, Rein und Raus sowie
+  Automatik; „Alle Einstellungen zeigen“ öffnet alle Einstellungen.
+- **Einzelne Messwerte nicht mitzählen:** Ausreißer können von Empfehlungen ausgeschlossen
+  werden, ohne sie zu löschen.
+- **Check-up:** Hinweise, wenn „Home Assistant entscheidet“ besser passt, das Bestätigungsfenster
+  zu kurz ist oder Anwesenheitssignale einander widersprechen.
+
+### Geändert
+
+- **Bestätigungsfenster statt Wartezeit:** Es gilt nur für Personen, für die Hauswacht einen
+  Beleg braucht. Sobald alle betreffenden Personen als weg bestätigt sind, wird sofort scharf
+  geschaltet – es wird nicht bis zum Ende des Fensters gewartet.
+- **Szenarien** verwenden die gemessenen Weggeh-Zeiten der Personen und zeigen, wenn das
+  Bestätigungsfenster dafür nicht ausreicht.
+- Richtungs-Sensoren zählen standardmäßig nur fürs Ankommen. Fürs Weggehen können sie
+  ausdrücklich eingeschaltet werden.
+
+### Korrigiert
+
+- **Hinweis bei Widerspruch** berücksichtigt auch Personen, die beim scharfen Profil unter
+  „Bei Rückkehr“ eingetragen sind. Der Hinweis erscheint nur, wenn der Widerspruch eine
+  Auswirkung haben kann.
+- Check-up und Szenario-Vorschau unterscheiden die drei Anwesenheitswege richtig und melden
+  „Home Assistant entscheidet“ nicht fälschlich als ungeeignet, wenn keine Ortung vorhanden ist.
+- Die Szenario-Vorschau zeigt den Ablauf beim Weggehen und beim Heimkommen passend zum
+  tatsächlichen Scharfschalten.
+
+### Beim Update
+
+- Die bisherige Wartezeit wird mit demselben Wert zum Bestätigungsfenster. Kleine Werte sollten
+  geprüft werden; der Check-up weist auf ein zu kurzes Fenster hin.
+- Bestehende Installationen behalten „Hauswacht bestätigt“.
+- Ein bisheriger eigener Auslöser je Person wird zu „Home Assistant entscheidet“ mit
+  60 Sekunden Mindestdauer.
+- Die bisherigen gespeicherten Koordinaten für „Ortung eingefroren“ werden beim ersten Start
+  entfernt; künftig wird dafür nur noch ein kurzer Prüfwert gespeichert.
+
 ### Korrigiert
 
 - Hinweis bei Widerspruch: zählt jetzt auch für Personen, die nur bei „Bei Rückkehr“ des
