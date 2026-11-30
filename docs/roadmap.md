@@ -59,7 +59,7 @@ Details zu jeder Version: [CHANGELOG](../CHANGELOG.md).
 
 | Wann | Inhalt |
 |---|---|
-| vorgemerkt | **Export und Import der Konfiguration:** alle Hauswacht-Einstellungen als Datei sichern und wieder einspielen (z. B. Umzug auf eine neue Home-Assistant-Installation) – anders als [Konfiguration herunterladen](einstellungsseite.md#konfiguration-herunterladen), die für die Fehlersuche Platzhalter statt Namen enthält. Details folgen |
+| 0.68 | **[Sichern und wiederherstellen](entwicklung/adr/0024-sichern-und-wiederherstellen.md):** Einstellungen als Datei exportieren und wieder importieren – für Sicherung, Umzug und als Vorlage. Beim Import Abschnitte und Profile wählen, fehlende Entitäten einzeln zuordnen oder überspringen, Vorschau, Rückgängig. PINs und Karten nur auf Wunsch und verschlüsselt. Ab 0.68-Dateien |
 | bei Bedarf | ZHA-Keypads (frient, Xfinity, Centralite) mit Geräteanpassung für ZHA – sobald jemand mit so einem Gerät mittesten kann |
 | demnächst | Ton der HmIP-ASIR je Anlass automatisch wählen (Einbruch, Brand, Test) – wird geprüft |
 | später | Entwickler-Dokumentation (Architektur, Tests, ADRs) auf Englisch; englische Screenshots |

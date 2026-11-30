@@ -59,7 +59,7 @@ Details for every version: [CHANGELOG](../../CHANGELOG.md) (German).
 
 | When | Content |
 |---|---|
-| noted | **Export and import of the configuration:** save all Hauswacht settings as a file and restore them (e.g. moving to a new Home Assistant installation) – unlike [download configuration](settings-page.md#download-configuration), which contains placeholders instead of names for troubleshooting. Details to follow |
+| 0.68 | **[Back up and restore](../entwicklung/adr/0024-sichern-und-wiederherstellen.md) (German):** export the settings as a file and import them again – for backups, moving and as a template. On import choose sections and profiles, map or skip missing entities one by one, preview, undo. PINs and cards only on request and encrypted. Files from 0.68 on |
 | on demand | ZHA keypads (frient, Xfinity, Centralite) with a device adaptation for ZHA – as soon as someone with such a device can help testing |
 | soon | choose the HmIP-ASIR tone automatically per occasion (burglary, fire, test) – being looked into |
 | later | developer documentation (architecture, tests, ADRs) in English; English screenshots |
