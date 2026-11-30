@@ -604,26 +604,19 @@ class AutomationRunner:
         # Die Folge hängt vom Profilzustand ab: „alle weg“ kann nur unscharf scharf schalten;
         # „Bei Rückkehr“ wirkt nur im aktiven Profil während Scharf-/Eingangsverzögerung.
         away_relevant = (
-            {
-                p
-                for cfg in self.configs.values()
-                if not cfg.away_entity
-                for p in cfg.away_persons
-            }
+            {p for cfg in self.configs.values() if not cfg.away_entity for p in cfg.away_persons}
             if disarmed
             else set()
         )
         active_profile = alarm.profile_id
-        return_relevant = (
-            {
-                person
-                for pid, back in self.returns.items()
-                if pid == active_profile
-                and alarm.state in (AlarmState.ARMED, AlarmState.PENDING)
-                and (back.mode != RETURN_AUTO_ONLY or self.auto_armed_by == pid)
-                for person in back.persons
-            }
-        )
+        return_relevant = {
+            person
+            for pid, back in self.returns.items()
+            if pid == active_profile
+            and alarm.state in (AlarmState.ARMED, AlarmState.PENDING)
+            and (back.mode != RETURN_AUTO_ONLY or self.auto_armed_by == pid)
+            for person in back.persons
+        }
         relevant = away_relevant | return_relevant
         before = len(self.conflicts.history)
         for person, (judged, why) in assessed.items():
