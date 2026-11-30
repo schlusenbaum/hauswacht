@@ -187,7 +187,7 @@ def disabled_tag(tag: str | None, users: Iterable[User]) -> tuple[User, str] | N
 
 
 def identity_label(identity: Identity, lang: str = DE) -> str:
-    """Wer geschaltet hat, mit Kartenname: "Christian · Schlüsselbund"."""
+    """Wer geschaltet hat, mit Kartenname: "Ben · Schlüsselbund"."""
     who = label(identity.users, lang)
     return f"{who} · {identity.credential}" if who and identity.credential else who
 

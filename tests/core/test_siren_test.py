@@ -38,7 +38,7 @@ def test_settings() -> None:
 
 
 def test_records_roundtrip() -> None:
-    records = {"siren.a": SirenTestRecord(at=NOW, heard=True, by="Christian", seconds=3)}
+    records = {"siren.a": SirenTestRecord(at=NOW, heard=True, by="Ben", seconds=3)}
     assert parse_records(dump_records(records)) == records
     assert parse_records({"siren.b": {"at": "kaputt"}, "siren.c": "x"}) == {}
 

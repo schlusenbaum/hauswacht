@@ -34,10 +34,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from .automation import parse_automation
+from .automation import MAX_AWAY_DELAY, parse_automation
 from .away_proof import parse_proof_settings
 from .exit_detection import parse_exit
-from .presence_rules import leaves_by_door, parse_presence_rules, triggered
+from .presence_rules import MODE_HA, leaves_by_door, parse_presence_rules, triggered
 from .profiles import profile_ids, profile_info, profile_settings
 from .returning import RETURN_AUTO_ONLY, parse_return
 
@@ -69,6 +69,8 @@ class Facts:
 
     # Personen mit einer Ortung (Koordinaten) – ohne den unsicheren Beleg „Tür + Signal“
     located: frozenset[str] = frozenset()
+    # Personen mit Geofence- oder Vorlagen-Tracker (ADR 0022: „Home Assistant entscheidet“)
+    geofenced: frozenset[str] = frozenset()
     # Personen mit einem Richtungs-Signal („nähert sich“, z. B. Nähe/Proximity)
     direction: frozenset[str] = frozenset()
     # Eingangstüren (Typ Tür) je Profil
@@ -83,6 +85,11 @@ class Facts:
     frozen: Mapping[str, Mapping[str, float]] = field(default_factory=dict)
     # Anzeigenamen (Personen, Türen, Ortungen)
     names: Mapping[str, str] = field(default_factory=dict)
+    # Widersprüche Home Assistant/Hauswacht der letzten 14 Tage (ADR 0022), aus ``summary``
+    conflicts: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    conflict_minutes: int = 10
+    # Gemessen: so viele Minuten braucht das Weggehen je Person (Tür -> alle Signale „weg“)
+    leave_needed: Mapping[str, int] = field(default_factory=dict)
 
     def name(self, entity_id: str) -> str:
         return self.names.get(entity_id, entity_id)
@@ -91,6 +98,26 @@ class Facts:
 # --- Texte ------------------------------------------------------------------------------------
 
 TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
+    "window_short": {
+        "de": {
+            "text": "Profil {profile_name}: Das Bestätigungsfenster ({minutes} min) ist kürzer, "
+            "als das Weggehen gemessen dauert – {persons}. Dann wird oft nicht scharf geschaltet.",
+            "why": "Bei „Hauswacht bestätigt“ muss die Bestätigung (z. B. die Ortung draußen) "
+            "innerhalb des Fensters nach dem ersten „weg“ kommen. Die Heimkehr-Beobachtung hat "
+            "gemessen, wie lange es beim Weggehen dauert, bis alle Signale „weg“ sagen. Ist das "
+            "Fenster kürzer, verfällt es, bevor die Person bestätigt ist. Alternative: für die "
+            "Person „Home Assistant entscheidet“ wählen – dann gibt es kein Fenster.",
+        },
+        "en": {
+            "text": "Profile {profile_name}: the confirmation window ({minutes} min) is shorter "
+            "than leaving takes as measured – {persons}. Then it often does not arm.",
+            "why": "With “Hauswacht confirms” the confirmation (e.g. the location outside) must "
+            "come within the window after the first “away”. The homecoming observation measured "
+            "how long it takes when leaving until all signals say “away”. If the window is "
+            "shorter, it expires before the person is confirmed. Alternative: choose “Home "
+            "Assistant decides” for the person – then there is no window.",
+        },
+    },
     "away_never": {
         "de": {
             "text": "Profil {profile_name}: {person} kann nie als weg erkannt werden – "
@@ -111,7 +138,7 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
         "de": {
             "text": "Profil {profile_name}: „Scharf, wenn alle weg“ folgt der Entität „{entity}“ "
             "– Hauswacht prüft dabei nicht selbst, ob wirklich alle weg sind.",
-            "why": "Zeigt „{entity}“ den Zustand „{state}“, schaltet Hauswacht nach der Wartezeit "
+            "why": "Zeigt „{entity}“ den Zustand „{state}“, schaltet Hauswacht sofort "
             "scharf – egal, was Handys und Ortungen sagen. Ist jemand zuhause und die Entität "
             "irrt sich, gibt es einen Fehlalarm. Die Prüfung mit Beleg (ein schlafendes Handy "
             "macht niemanden abwesend) gilt hier nicht.",
@@ -119,8 +146,8 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
         "en": {
             "text": "Profile {profile_name}: “arm when all away” follows the entity “{entity}” – "
             "Hauswacht does not check itself whether everyone is really away.",
-            "why": "When “{entity}” shows the state “{state}”, Hauswacht arms after the waiting "
-            "time – whatever phones and locations say. If someone is home and the entity is "
+            "why": "When “{entity}” shows the state “{state}”, Hauswacht arms at once "
+            "– whatever phones and locations say. If someone is home and the entity is "
             "wrong, there is a false alarm. The check with proof (a sleeping phone makes nobody "
             "absent) does not apply here.",
         },
@@ -228,22 +255,54 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "person's signals under System → Presence.",
         },
     },
-    "person_trigger": {
+    "presence_conflicts": {
         "de": {
-            "text": "{person}: Ob {person} zuhause oder weg ist, entscheidet der eigene Auslöser "
-            "„{entity}“ – Hauswacht prüft das nicht selbst.",
-            "why": "Zeigt „{entity}“ den Zustand „{state}“, gilt {person} als weg – ohne Beleg, "
-            "egal was Handy und Ortung sagen. Irrt sich die Entität, kann „Scharf, wenn alle weg“ "
-            "scharf schalten, obwohl {person} zuhause ist. Die Signale unter Anwesenheit zählen "
-            "für {person} nicht.",
+            "text": "{person}: In den letzten 14 Tagen {count}× länger als {minutes} min "
+            "widersprüchlich – {what}.",
+            "why": "Häufigster Grund: {reason} Der längste Widerspruch dauerte {longest} min. "
+            "{tip}",
         },
         "en": {
-            "text": "{person}: whether {person} is home or away is decided by the own trigger "
-            "“{entity}” – Hauswacht does not check this itself.",
-            "why": "When “{entity}” shows the state “{state}”, {person} counts as away – without "
-            "proof, whatever phone and location say. If the entity is wrong, “arm when all away” "
-            "may arm although {person} is home. The signals under Presence do not count for "
-            "{person}.",
+            "text": "{person}: contradictory {count}× for longer than {minutes} min in the last "
+            "14 days – {what}.",
+            "why": "Most common reason: {reason} The longest contradiction lasted {longest} min. "
+            "{tip}",
+        },
+    },
+    "way_ha_suggested": {
+        "de": {
+            "text": "{person}: Die Anwesenheit kommt von einem Geofence oder einer Vorlage – "
+            "„Home Assistant entscheidet“ passt besser.",
+            "why": "Bei „Hauswacht bestätigt“ prüft Hauswacht die Ortung selbst. Ein Geofence "
+            "(z. B. Apple Home) oder ein Vorlagen-Tracker mit festen Koordinaten liefert dafür oft "
+            "keinen brauchbaren Beleg – dann gilt {person} nie als weg, und nichts schaltet. Mit "
+            "„Home Assistant entscheidet“ folgt Hauswacht einfach der Person in Home Assistant.",
+        },
+        "en": {
+            "text": "{person}: presence comes from a geofence or a template – “Home Assistant "
+            "decides” fits better.",
+            "why": "With “Hauswacht confirms”, Hauswacht checks the location itself. A geofence "
+            "(e.g. Apple Home) or a template tracker with fixed coordinates often gives no usable "
+            "proof – then {person} never counts as away and nothing switches. With “Home Assistant "
+            "decides”, Hauswacht simply follows the person in Home Assistant.",
+        },
+    },
+    "person_trigger": {
+        "de": {
+            "text": "{person}: Ob {person} zuhause oder weg ist, entscheidet „{entity}“ "
+            "(„Home Assistant entscheidet“).",
+            "why": "Zeigt „{entity}“ einen „weg“-Wert ({state}), gilt {person} als weg – ohne "
+            "Beleg, egal was Handy und Ortung sagen. Das ist gewollt, wenn deine eigene "
+            "Erkennung zuverlässig ist. Irrt sie sich, kann „Scharf, wenn alle weg“ scharf "
+            "schalten, obwohl {person} zuhause ist.",
+        },
+        "en": {
+            "text": "{person}: whether {person} is home or away is decided by “{entity}” "
+            "(“Home Assistant decides”).",
+            "why": "When “{entity}” shows an “away” value ({state}), {person} counts as away – "
+            "without proof, whatever phone and location say. That is intended if your own "
+            "detection is reliable. If it is wrong, “arm when everyone is away” may arm although "
+            "{person} is home.",
         },
     },
     "exit_no_inside": {
@@ -355,6 +414,14 @@ FIX_TEXTS: Mapping[str, Mapping[str, str]] = {
         "de": "„Tür + Signal“ für {person} ausschalten",
         "en": "Turn off “door + signal” for {person}",
     },
+    "window_set": {
+        "de": "Bestätigungsfenster auf {value} min setzen",
+        "en": "Set the confirmation window to {value} min",
+    },
+    "way_ha": {
+        "de": "Für {person} „Home Assistant entscheidet“ wählen (die Person selbst)",
+        "en": "Choose “Home Assistant decides” for {person} (the person itself)",
+    },
 }
 
 MODE_NAMES: Mapping[str, Mapping[str, str]] = {
@@ -458,9 +525,10 @@ def _away(
                 )
             )
         return entity_found
-    found = []
+    found = _window_short(options, pid, facts, lang, pname)
+    ha = {p for p, r in parse_presence_rules(options).items() if r.mode == MODE_HA}
     for person in auto.away_persons:
-        if person in facts.located or person in weak:
+        if person in facts.located or person in weak or person in ha:
             continue
         name = facts.name(person)
         found.append(
@@ -496,6 +564,49 @@ def _away(
             )
         )
     return found
+
+
+def _window_short(
+    options: Mapping[str, Any], pid: str, facts: Facts, lang: str, pname: str
+) -> list[dict[str, Any]]:
+    """Bestätigungsfenster kürzer, als das Weggehen gemessen dauert (ADR 0022) – nur für
+    Personen mit Beleg; „Home Assistant entscheidet“ hat kein Fenster."""
+    auto = parse_automation(options, pid)
+    rules = parse_presence_rules(options)
+    slow = {
+        p: need
+        for p in auto.away_persons
+        if (need := facts.leave_needed.get(p)) is not None
+        and need > auto.away_delay
+        and not (p in rules and rules[p].mode == MODE_HA)
+    }
+    if not slow:
+        return []
+    value = min(max(slow.values()), MAX_AWAY_DELAY)
+    persons = ", ".join(f"{facts.name(p)} ({m} min)" for p, m in sorted(slow.items()))
+    return [
+        _finding(
+            "window_short",
+            WARNING,
+            lang,
+            key=pid,
+            profile=pid,
+            profile_name=pname,
+            minutes=auto.away_delay,
+            persons=persons,
+            fixes=[
+                _fix(
+                    "window_set",
+                    lang,
+                    profile=pid,
+                    path="automation.auto_away_delay",
+                    op=OP_SET,
+                    value=value,
+                    current=auto.away_delay,
+                )
+            ],
+        )
+    ]
 
 
 def _return(
@@ -752,16 +863,44 @@ def _configured_persons(options: Mapping[str, Any]) -> list[str]:
 
 def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
     found = _frozen(facts, lang)
+    found.extend(_conflicts(facts, lang))
+    rules = parse_presence_rules(options)
     for person, rule in sorted(triggered(options).items()):
+        if rule.trigger == person:
+            continue  # die Person selbst: der normale Weg (ADR 0022), kein Hinweis
         found.append(
             _finding(
                 "person_trigger",
-                WARNING,
+                TIP,
                 lang,
                 key=person,
                 person=facts.name(person),
                 entity=facts.name(rule.trigger or ""),
-                state=rule.trigger_away,
+                state=", ".join(rule.trigger_away) or "–",
+            )
+        )
+    for person in sorted(facts.geofenced):
+        if rules.get(person) is not None and rules[person].mode == MODE_HA:
+            continue
+        name = facts.name(person)
+        found.append(
+            _finding(
+                "way_ha_suggested",
+                WARNING,
+                lang,
+                key=person,
+                person=name,
+                fixes=[
+                    _fix(
+                        "way_ha",
+                        lang,
+                        profile=None,
+                        path="presence_way",
+                        op=OP_SET,
+                        value=person,
+                        person=name,
+                    )
+                ],
             )
         )
     for person in _configured_persons(options):
@@ -790,6 +929,59 @@ def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[st
                         person=name,
                     )
                 ],
+            )
+        )
+    return found
+
+
+CONFLICT_WORDS: Mapping[str, Mapping[str, str]] = {
+    "ha_away": {
+        "de": "Home Assistant sagte „weg“, Hauswacht nicht",
+        "en": "Home Assistant said “away”, Hauswacht did not",
+    },
+    "hw_away": {
+        "de": "Hauswacht sagte „weg“, Home Assistant „zuhause“",
+        "en": "Hauswacht said “away”, Home Assistant “home”",
+    },
+    "tip_ha_away": {
+        "de": "Tipp: „Home Assistant entscheidet“ wählen oder das bremsende Signal fürs "
+        "Weggehen abwählen.",
+        "en": "Tip: choose “Home Assistant decides” or untick the slowing signal for leaving.",
+    },
+    "tip_hw_away": {
+        "de": "Tipp: Das Signal suchen, das zu früh „weg“ sagt, und es fürs Weggehen abwählen.",
+        "en": "Tip: find the signal that says “away” too early and untick it for leaving.",
+    },
+    "home": {"de": "ein Signal sagte noch „zuhause“.", "en": "a signal still said “home”."},
+    "unclear": {"de": "ein Signal war unklar.", "en": "a signal was unclear."},
+    "no_proof": {"de": "es fehlte ein Beleg.", "en": "proof was missing."},
+    "frozen": {"de": "die Ortung war eingefroren.", "en": "the location was frozen."},
+    "away": {"de": "Hauswacht hatte einen Beleg.", "en": "Hauswacht had proof."},
+    "": {"de": "unbekannt.", "en": "unknown."},
+}
+
+
+def _conflicts(facts: Facts, lang: str) -> list[dict[str, Any]]:
+    """Rückblick „Hinweis bei Widerspruch“ (ADR 0022)."""
+    found = []
+    for key, item in sorted(facts.conflicts.items()):
+        direction = str(item.get("direction"))
+        words = CONFLICT_WORDS.get(str(item.get("reason") or ""), CONFLICT_WORDS[""])
+        found.append(
+            _finding(
+                "presence_conflicts",
+                WARNING if direction == "hw_away" else TIP,
+                lang,
+                key=key,
+                person=facts.name(str(item.get("person"))),
+                count=item.get("count", 0),
+                minutes=facts.conflict_minutes,
+                what=CONFLICT_WORDS.get(direction, CONFLICT_WORDS[""])[lang],
+                reason=words[lang],
+                longest=round(int(item.get("longest", 0)) / 60),
+                tip=CONFLICT_WORDS[f"tip_{direction}"][lang]
+                if f"tip_{direction}" in CONFLICT_WORDS
+                else "",
             )
         )
     return found

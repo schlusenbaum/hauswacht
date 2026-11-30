@@ -20,6 +20,7 @@ Wer gar keine Ortung hat, gilt nie als weg (sichere Seite).
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -269,6 +270,8 @@ class AwayTracker:
         self._left_by: dict[str, dict[str, list[float]]] = {}  # Person -> Signal -> „weg“-Zeiten
         self._left_home: dict[str, float] = {}  # Person -> wann sie zuletzt nicht mehr zuhause war
         self._trigger: dict[str, tuple[str, float]] = {}  # „eines reicht“: welches Signal, wann
+        self._ha_since: dict[str, float] = {}  # „Home Assistant entscheidet“: seit wann „weg“
+        self._first_weg: dict[str, float] = {}  # erstes „weg“-Signal seit dem letzten „da“
 
     def note_door(self, now: float) -> None:
         self.doors = prune_doors([*self.doors, now], now)
@@ -279,9 +282,15 @@ class AwayTracker:
         Mit ``entity_id`` auch je Signal gemerkt – für „eines reicht“ (ADR 0021).
         """
         self._left[person] = prune_doors([*self._left.get(person, []), now], now)
+        self._first_weg.setdefault(person, now)
         if entity_id is not None:
             by = self._left_by.setdefault(person, {})
             by[entity_id] = prune_doors([*by.get(entity_id, []), now], now)
+
+    def note_signal_back(self, person: str) -> None:
+        """Ein Signal der Person wechselte von „weg“ zurück auf „da“: das erste „weg“ (Beginn des
+        Bestätigungsfensters) gilt nicht mehr – z. B. ein kurzer WLAN-Aussetzer (ADR 0022)."""
+        self._first_weg.pop(person, None)
 
     def judge(
         self, person: str, combined: bool | None, fixes: Iterable[Fix], now: float
@@ -389,21 +398,51 @@ class AwayTracker:
             return False
         return None
 
-    def judge_trigger(self, person: str, value: bool | None, now: float) -> bool | None:
-        """Eigener Auslöser der Person: er allein entscheidet, ohne Beleg.
+    def judge_trigger(
+        self, person: str, value: bool | None, now: float, minimum: float = 0.0
+    ) -> bool | None:
+        """„Home Assistant entscheidet“ (ADR 0022): die Entität allein entscheidet, ohne Beleg.
 
-        True zuhause, False weg, None unbekannt (zählt nie als weg).
+        True zuhause (sofort), False weg – erst wenn „weg“ mindestens ``minimum`` Sekunden stabil
+        ist (davor None, ``waiting_until`` sagt, bis wann). None unbekannt (zählt nie als weg).
         """
         if value is True:
+            self._ha_since.pop(person, None)
             self._set_home(person, now)
             return True
         self._leave_home(person, now)
         if value is None:
+            self._ha_since.pop(person, None)
             return None
+        since = self._ha_since.setdefault(person, now)
         if person not in self._proven:
+            if now - since < minimum:
+                return None
             self._proven.add(person)
             self._kind[person] = (PROOF_TRIGGER, now)
         return False
+
+    def waiting_until(self, person: str, minimum: float) -> float | None:
+        """„Home Assistant entscheidet“: bis wann die Mindestdauer noch läuft (sonst None)."""
+        since = self._ha_since.get(person)
+        if since is None or person in self._proven:
+            return None
+        return since + minimum
+
+    def first_left(self, person: str) -> float | None:
+        """Erstes „weg“ – Beginn des Bestätigungsfensters (ADR 0022).
+
+        „Home Assistant entscheidet“: seit wann die Entität „weg“ sagt. Sonst das erste Signal,
+        das auf „weg“ wechselte, ohne dass seitdem eines zurück auf „da“ kam; ohne solches der
+        Zeitpunkt, an dem die Person nicht mehr als zuhause galt.
+        """
+        if person in self._ha_since:
+            return self._ha_since[person]
+        if person in self._first_weg:
+            return self._first_weg[person]
+        if person in self._home:
+            return None
+        return self._left_home.get(person)
 
     def _one_left(
         self, person: str, rules: PersonRules, leave: Iterable[Signal]
@@ -425,7 +464,9 @@ class AwayTracker:
 
     def mark_proven(self, person: str, kind: str, now: float) -> None:
         """Beleg von außen setzen (Simulation im Testmodus)."""
-        self._home.discard(person)
+        if person in self._home:
+            self._leave_home(person, now)
+        self._left_home.setdefault(person, now)
         self._proven.add(person)
         self._kind[person] = (kind, now)
 
@@ -457,25 +498,39 @@ FROZEN_AFTER = 24 * 3600  # Sekunden
 _DIGITS = 6  # Koordinaten auf etwa 10 cm vergleichen
 
 
+def location_digest(latitude: float, longitude: float, salt: str = "") -> str:
+    """Kurzer Prüfwert einer gerundeten Position (0.67) – statt der Koordinaten gespeichert.
+
+    Für „eingefroren“ zählt nur „gleich wie vorher oder nicht“. Der Prüfwert ist absichtlich kurz
+    (8 Zeichen): Sehr viele Orte haben denselben Wert, aus der Datei lässt sich kein Standort
+    zurückrechnen.
+    """
+    text = f"{salt}|{round(latitude, _DIGITS):.{_DIGITS}f}|{round(longitude, _DIGITS):.{_DIGITS}f}"
+    return hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
 class FrozenLocations:
-    """Merkt sich je Ortung, seit wann sie exakt dieselben Koordinaten meldet.
+    """Merkt sich je Ortung, seit wann sie exakt dieselbe Position meldet.
 
     Eine echte Ortung schwankt immer ein wenig. Meldet sie über ``FROZEN_AFTER`` hinweg exakt
     dieselbe Position außerhalb von Zuhause, ist der Standort vorgetäuscht oder die App hängt –
     dann zählt sie nicht als Beleg für „weg“ (sichere Seite: niemand gilt fälschlich als weg).
     Bewegt sie sich wieder, zählt sie sofort wieder.
+
+    Gespeichert wird seit 0.67 **keine Position**, nur ein kurzer Prüfwert (``location_digest``).
     """
 
-    def __init__(self) -> None:
-        self.seen: dict[str, tuple[float, float, float]] = {}  # Entität -> (lat, lon, seit)
+    def __init__(self, salt: str = "") -> None:
+        self.salt = salt
+        self.seen: dict[str, tuple[str, float]] = {}  # Entität -> (Prüfwert, seit)
 
     def see(self, entity_id: str, latitude: float, longitude: float, now: float) -> bool:
-        """Koordinaten notieren. ``True``, wenn sich der Stand geändert hat (speichern)."""
-        lat, lon = round(latitude, _DIGITS), round(longitude, _DIGITS)
+        """Position notieren. ``True``, wenn sich der Stand geändert hat (speichern)."""
+        digest = location_digest(latitude, longitude, self.salt)
         known = self.seen.get(entity_id)
-        if known is not None and known[0] == lat and known[1] == lon:
+        if known is not None and known[0] == digest:
             return False
-        self.seen[entity_id] = (lat, lon, now)
+        self.seen[entity_id] = (digest, now)
         return True
 
     def frozen_for(self, entity_id: str, now: float) -> float | None:
@@ -483,20 +538,26 @@ class FrozenLocations:
         known = self.seen.get(entity_id)
         if known is None:
             return None
-        seconds = now - known[2]
+        seconds = now - known[1]
         return seconds if seconds >= FROZEN_AFTER else None
 
-    def dump(self) -> dict[str, list[float]]:
-        return {k: [v[0], v[1], v[2]] for k, v in self.seen.items()}
+    def dump(self) -> dict[str, list[Any]]:
+        return {k: [v[0], v[1]] for k, v in self.seen.items()}
 
-    def load(self, data: Any) -> None:
+    def load(self, data: Any) -> bool:
+        """Gespeicherten Stand laden. ``True``, wenn alte Koordinaten umgewandelt wurden
+        (dann sofort speichern, damit keine Position mehr in der Datei steht)."""
         if not isinstance(data, Mapping):
-            return
+            return False
+        converted = False
         for entity_id, value in data.items():
-            if (
-                isinstance(entity_id, str)
-                and isinstance(value, list | tuple)
-                and len(value) == 3
-                and all(_number(v) is not None for v in value)
-            ):
-                self.seen[entity_id] = (float(value[0]), float(value[1]), float(value[2]))
+            if not isinstance(entity_id, str) or not isinstance(value, list | tuple):
+                continue
+            if len(value) == 2 and isinstance(value[0], str) and _number(value[1]) is not None:
+                self.seen[entity_id] = (value[0], float(value[1]))
+            elif len(value) == 3 and all(_number(v) is not None for v in value):
+                # bis 0.66: [lat, lon, seit] – in einen Prüfwert umwandeln
+                digest = location_digest(float(value[0]), float(value[1]), self.salt)
+                self.seen[entity_id] = (digest, float(value[2]))
+                converted = True
+        return converted

@@ -118,6 +118,19 @@ class Verdict:
     delay: float | None  # s nach der Türöffnung; None ohne Tür
 
 
+DIRECTION_OPTIONS = frozenset({"away_from", "towards", "arrived", "stationary"})
+
+
+def is_direction(state: str | None, attributes: Mapping[str, Any]) -> bool:
+    """Ist das Signal ein Richtungssensor (Nähe/Proximity, Places)? – auch wenn er „unknown“ ist."""
+    options = attributes.get("options")
+    if isinstance(options, list | tuple) and DIRECTION_OPTIONS & {str(o) for o in options}:
+        return True
+    return state is not None and (
+        state in DIRECTION_HOME or state in DIRECTION_AWAY or state in DIRECTION_NEUTRAL
+    )
+
+
 def direction_hint(state: str | None) -> bool:
     """Richtung "nähert sich" oder "steht": für die Profil-Automatik kein Beleg.
 

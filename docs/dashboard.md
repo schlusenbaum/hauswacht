@@ -254,8 +254,8 @@ Kleinigkeiten lassen sich auch direkt im Dashboard ändern, ohne die Einstellung
 
 1. **Profil bearbeiten** (`select.hauswacht_profil_bearbeiten`): welches Profil die folgenden
    Einstellungen zeigen und ändern.
-2. Zahlen: Ausgangs- und Eingangsverzögerung, Dauer der Alarmreaktion, Alarmzyklen, Wartezeit
-   bei Abwesenheit, Bei Rückkehr: Zeitfenster Handy und Tür.
+2. Zahlen: Ausgangs- und Eingangsverzögerung, Dauer der Alarmreaktion, Alarmzyklen, Bestätigungsfenster
+   bei Abwesenheit (bis 0.66: „Wartezeit bei Abwesenheit“), Bei Rückkehr: Zeitfenster Handy und Tür.
 3. Auswahl: offene bzw. ausgefallene Sensoren beim Scharfschalten, Sirenenton, Lautstärke,
    [Bei Rückkehr](profile.md#bei-rückkehr) (Nichts / Unscharf nur wenn automatisch scharf /
    Unscharf mit Türbeleg / Unscharf auch nach Scharfschalten von Hand / Reinlassen). Die

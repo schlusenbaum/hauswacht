@@ -19,13 +19,18 @@ from ..away_proof import (
     OPT_AWAY_WINDOW,
     parse_proof_settings,
 )
+from ..conflicts import OPT_CONFLICT_MINUTES, OPT_CONFLICT_NOTIFY, conflict_minutes
 from ..pin import hash_pin, is_valid_pin_format
 from ..presence_rules import (
-    DEFAULT_TRIGGER_AWAY,
     MODE_ALL,
+    MODE_HA,
     MODES,
     PersonRules,
+    default_rule,
+    default_way,
     dump_presence_rules,
+    parse_minimum,
+    parse_values,
 )
 from ..profiles import MAX_STALE_HOURS, profile_ids
 from ..restart import (
@@ -142,14 +147,28 @@ def save_homecoming(options: Mapping[str, Any], data: Mapping[str, Any]) -> Chan
         new[OPT_AWAY_WEAK] = sorted(proof.weak)
         new[OPT_AWAY_WEAK_WINDOW] = proof.weak_window
         new[OPT_AWAY_GEOFENCE] = sorted(proof.geofence)
+    # Hinweis bei Widerspruch (ADR 0022): Schwelle in Minuten, Richtung A auch als Nachricht
+    if "conflict_minutes" in data:
+        new[OPT_CONFLICT_MINUTES] = conflict_minutes(
+            {OPT_CONFLICT_MINUTES: data["conflict_minutes"]}
+        )
+    if "conflict_notify" in data:
+        new[OPT_CONFLICT_NOTIFY] = data["conflict_notify"] is True
     # Ankommen/Weggehen je Person (ADR 0021): nur übernehmen, wenn mitgeschickt
     if isinstance(data.get("presence"), Mapping):
-        new.update(_presence(data["presence"], new[OPT_HOMECOMING_SIGNALS]))
+        new.update(_presence(data["presence"], new[OPT_HOMECOMING_SIGNALS], default_way(new)))
     return Change(options=new)
 
 
-def _presence(raw: Mapping[str, Any], signals: Mapping[str, list[str]]) -> dict[str, Any]:
-    """Regeln je Person aus dem Formular – nur Signale, die die Person wirklich hat."""
+def _presence(
+    raw: Mapping[str, Any], signals: Mapping[str, list[str]], way: str = MODE_ALL
+) -> dict[str, Any]:
+    """Regeln je Person aus dem Formular – nur Signale, die die Person wirklich hat.
+
+    Weg je Person (ADR 0022): ``mode`` "all" (Hauswacht bestätigt), "one" (eines reicht) oder
+    "ha" (Home Assistant entscheidet, mit ``trigger`` & Co.). Bis 0.66 gab es nur ``trigger`` –
+    ein Formular mit ``trigger`` und ohne ``mode`` gilt als "ha".
+    """
     rules: dict[str, PersonRules] = {}
     for person, data in raw.items():
         if not isinstance(person, str) or not isinstance(data, Mapping):
@@ -161,21 +180,35 @@ def _presence(raw: Mapping[str, Any], signals: Mapping[str, list[str]]) -> dict[
             items = value if isinstance(value, list | tuple) else []
             return frozenset(e for e in items if isinstance(e, str) and e in own)
 
-        mode = data.get("mode")
         trigger = data.get("trigger")
-        away = data.get("trigger_away")
+        entity = trigger if isinstance(trigger, str) and "." in trigger else None
+        mode = data.get("mode")
+        if mode not in MODES:
+            mode = MODE_HA if entity else way
+        if mode == MODE_HA and entity is None and isinstance(trigger, str) and trigger:
+            continue  # kaputte Eingabe (keine Entität): nichts ändern
+        extra: dict[str, Any] = {}
+        if mode == MODE_HA:
+            attr = data.get("trigger_attr")
+            extra = {
+                "trigger": entity or person,
+                "trigger_away": parse_values(data.get("trigger_away")),
+                "trigger_home": parse_values(data.get("trigger_home")),
+                "trigger_attr": attr.strip() if isinstance(attr, str) and attr.strip() else None,
+                "trigger_unknown": data.get("trigger_unknown") is True,
+                "trigger_min": parse_minimum(data.get("trigger_min")),
+            }
         rule = PersonRules(
             arrive_off=pick("arrive_off"),
             leave_off=pick("leave_off"),
-            mode=mode if mode in MODES else MODE_ALL,
+            leave_on=pick("leave_on"),
+            mode=mode,
             door=data.get("door", True) is not False,
-            # Eigener Auslöser je Person (ersetzt die Signale)
-            trigger=trigger if isinstance(trigger, str) and "." in trigger else None,
-            trigger_away=away if isinstance(away, str) and away else DEFAULT_TRIGGER_AWAY,
+            **extra,
         )
-        if rule != PersonRules():
+        if rule != default_rule(person, way):
             rules[person] = rule
-    return dump_presence_rules(rules)
+    return dump_presence_rules(rules, way)
 
 
 def save_settings_page(options: Mapping[str, Any], enabled: bool) -> Change:

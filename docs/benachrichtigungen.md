@@ -19,8 +19,8 @@
   Lautsprecher.
 - **Jedes Handy nur einmal:** Die Home-Assistant-App bietet für jedes Handy einen Dienst
   (`mobile_app_…`) und inzwischen zusätzlich eine Benachrichtigungs-Entität. Hauswacht zeigt nur
-  den Dienst – mit dem Namen des Handys aus Home Assistant, z. B. „Xiaomi 13 Christian“ statt
-  „2211133g xiaomi13“ –, denn nur er kann Knöpfe, Aufräumen und wichtige Hinweise. Früher
+  den Dienst – mit dem Namen des Handys aus Home Assistant, z. B. „Pixel 7 Ben“ statt
+  „pixel 7 ben“ –, denn nur er kann Knöpfe, Aufräumen und wichtige Hinweise. Früher
   gewählte App-Entitäten stellt Hauswacht einmalig auf den Dienst desselben Handys um.
 - **Pro Ereignis** (aufklappbare Bereiche): an/aus und eigene Empfänger.
 
@@ -173,7 +173,7 @@ mit dem Recht „Scharf schalten“ und wirken nur, wenn die Anlage noch unschar
 Sobald ein Profil scharf ist, aber **nicht alles überwacht** wird, kommt diese Nachricht – egal ob
 über Keypad, Karte, Push-Knopf oder Automatik:
 
-> Profil Nacht ist scharf (Christian, Keypad). Nicht überwacht: Eingang: Türkontakt vorne –
+> Profil Nacht ist scharf (Ben, Keypad). Nicht überwacht: Eingang: Türkontakt vorne –
 > offen, überbrückt bis zum Unscharfschalten; Kellerfenster – ausgefallen, wird wieder
 > überwacht, sobald er sich meldet.
 
@@ -186,7 +186,7 @@ Genannt werden:
 | **Offener Melder, der nur in Auslöseregeln vorkommt** | bis er zu und wieder auf geht |
 
 **Nur eine Nachricht:** Ist „Scharf geschaltet“ eingeschaltet, stehen die Lücken einfach in
-dieser Nachricht („Profil Nacht scharf geschaltet (Christian). Nicht überwacht: …“). Der eigene
+dieser Nachricht („Profil Nacht scharf geschaltet (Ben). Nicht überwacht: …“). Der eigene
 Hinweis kommt nur, wenn „Scharf geschaltet“ aus ist.
 
 Dazu ein Eintrag unter Benachrichtigungen in Home Assistant und das Ereignis `ArmedWithGaps`

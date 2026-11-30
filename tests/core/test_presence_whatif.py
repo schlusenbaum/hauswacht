@@ -154,21 +154,20 @@ def test_signal_not_for_leaving_is_ignored() -> None:
     assert world.run(rules)["persons"][ANNA]["current"]["median"] == 180
 
 
-def test_house_needs_everyone_and_wait() -> None:
-    a = [(100.0, 1000.0, False, 90.0)]
-    b = [(300.0, 2000.0, False, 250.0)]
+def test_house_needs_everyone_and_arms_at_once() -> None:
+    """Seit 0.67 (ADR 0022): sobald alle bestätigt weg sind, sofort scharf."""
+    a = [(100.0, 1000.0, False, 90.0, 0.0)]
+    b = [(300.0, 2000.0, False, 250.0, 0.0)]
     result = house({ANNA: a, BEN: b}, [ANNA, BEN], 2, 5000.0)
     assert result["armed"] == 1
     assert result["wrong"] == 0
-    assert result["after"] == round((300 + 120 - 250) / 60, 1)
-    # zu kurz für 15 Minuten Wartezeit
-    assert house({ANNA: a, BEN: b}, [ANNA, BEN], 15, 5000.0)["armed"] == 0
+    assert result["after"] == round((300 - 250) / 60, 1)
     # Ben nie weg -> nie scharf
     assert house({ANNA: a}, [ANNA, BEN], 1, 5000.0)["armed"] == 0
 
 
 def test_house_marks_wrong_and_short() -> None:
-    a = [(100.0, 400.0, True, 100.0)]  # Irrtum
+    a = [(100.0, 400.0, True, 100.0, 0.0)]  # Irrtum
     result = house({ANNA: a}, [ANNA], 1, 5000.0)
     assert result == {"armed": 1, "wrong": 1, "short": 1, "after": None}
 
@@ -180,13 +179,13 @@ def test_profiles_in_result() -> None:
     away = result["profiles"]["away"]
     assert away["observed"]
     assert away["current"]["armed"] == 5
-    assert away["advised_quick"]["delay"] == 3
+    assert "advised_quick" not in away  # keine Wartezeit mehr (ADR 0022)
     assert away["advised"]["after"] < away["current"]["after"]
     assert result["profiles"]["night"] == {"observed": False}  # Ben wird nicht beobachtet
 
 
-def test_short_mistake_does_not_count_rule_b() -> None:
-    """Regel B: Ein Irrtum kürzer als die Wartezeit hätte nicht scharf geschaltet."""
+def test_every_mistake_counts_with_confirmation_window() -> None:
+    """Seit 0.67 wird sofort scharf: auch ein kurzer Irrtum hätte scharf geschaltet (ADR 0022)."""
     world = World()
     _five_trips(world)
     at = 13 * DAY + 12 * 3600
@@ -194,25 +193,28 @@ def test_short_mistake_does_not_count_rule_b() -> None:
     world.flip(ANNA, WLAN, at + 60, at + 60 + 40)  # 40 s WLAN-Schluckauf nach fremder Tür
     rules = {ANNA: PersonRules(mode=MODE_ONE)}
     anna = world.run(rules)["persons"][ANNA]
-    assert anna["wait"] == 15  # Standard ohne Profil
+    assert anna["wait"] == 15  # Standard-Fenster ohne Profil
     assert anna["wait_profile"] is None
-    assert anna["current"]["mistakes"] == 0
+    assert anna["current"]["mistakes"] == 1
     wlan = {s["id"]: s for s in anna["signals"]}[WLAN]
     assert wlan["mistakes"] == 1
-    assert wlan["mistakes_long"] == 0
     assert wlan["longest_mistake"] == 40
 
 
-def test_wait_comes_from_the_persons_profile() -> None:
+def test_window_comes_from_the_persons_profile() -> None:
+    """Das Bestätigungsfenster des Profils: wer erst danach bestätigt ist, macht nicht scharf."""
     world = World()
     _five_trips(world)
-    at = 13 * DAY + 12 * 3600
-    world.door(at)
-    world.flip(ANNA, WLAN, at + 60, at + 60 + 240)  # 4 min
-    rules = {ANNA: PersonRules(mode=MODE_ONE)}
-    long_wait = world.run(rules, profiles={"away": ([ANNA], 15)})["persons"][ANNA]
-    assert long_wait["current"]["mistakes"] == 0
-    short_wait = world.run(rules, profiles={"away": ([ANNA], 3)})["persons"][ANNA]
-    assert short_wait["wait"] == 3
-    assert short_wait["wait_profile"] == "away"
-    assert short_wait["current"]["mistakes"] == 1  # kürzere Wartezeit -> strenger
+    long_window = world.run({}, profiles={"away": ([ANNA], 15)})
+    assert long_window["persons"][ANNA]["wait"] == 15
+    assert long_window["profiles"]["away"]["current"]["armed"] == 5
+    short = world.run({}, profiles={"away": ([ANNA], 1)})
+    assert short["persons"][ANNA]["wait"] == 1
+    assert short["persons"][ANNA]["wait_profile"] == "away"
+
+
+def test_house_ha_person_has_no_window() -> None:
+    """„Home Assistant entscheidet“: auch spät bestätigt zählt (kein Bestätigungsfenster)."""
+    late = [(1000.0, 3000.0, False, 900.0, 600.0)]  # erst 10 min nach dem ersten „weg“
+    assert house({ANNA: late}, [ANNA], 2, 5000.0)["armed"] == 0
+    assert house({ANNA: late}, [ANNA], 2, 5000.0, {ANNA})["armed"] == 1

@@ -28,7 +28,7 @@ const GOALS_TEXT = {
     goalsIntro: "Was soll Hauswacht für dich tun? Mehrere Ziele sind möglich. Vorhandenes wird nur ergänzt – was überschrieben würde, siehst du im Plan.",
     goal: {
       night: ["Nachts absichern", "Ein Profil für die Nacht: Türen und Fenster scharf, drinnen darf man sich bewegen. Auf Wunsch zu festen Uhrzeiten."],
-      away: ["Automatisch scharf, wenn alle weg sind", "Sobald alle gewählten Personen sicher weg sind, wird das Abwesend-Profil nach einer Wartezeit scharf."],
+      away: ["Automatisch scharf, wenn alle weg sind", "Sobald alle gewählten Personen sicher weg sind, wird das Abwesend-Profil sofort scharf (im Bestätigungsfenster)."],
       return: ["Beim Heimkommen unscharf", "Kommt jemand heim, wird das Abwesend-Profil unscharf – ohne PIN, wenn Handy und Tür zusammenpassen."],
       night_return: ["Nachts heimkommen, ohne dass „Nacht“ aus ist", "Wer nachts heimkommt, wird reingelassen – das Nacht-Profil bleibt scharf."],
       garage: ["Garage oder Werkstatt getrennt", "Eigener Bereich „Garage“ mit eigenem Bedienfeld – unabhängig vom Haus scharf, z. B. nachts, während im Haus noch jemand wach ist. „Alle Bereiche → Abwesend“ schaltet sie mit."],
@@ -58,7 +58,7 @@ const GOALS_TEXT = {
     armTime: "Scharf um (leer = von Hand)",
     disarmTime: "Unscharf um (leer = von Hand)",
     persons: "Personen",
-    delay: "Wartezeit, bis scharf geschaltet wird (Minuten)",
+    delay: "Bestätigungsfenster (Minuten)",
     mode: "Wie sicher?",
     modes: {
       door: "Unscharf mit Türbeleg (empfohlen) – Handy zuhause und Eingangstür auf, beides im Zeitfenster",
@@ -115,7 +115,7 @@ const GOALS_TEXT = {
     goalsIntro: "What should Hauswacht do for you? Several goals are possible. Existing settings are only extended – the plan shows what would be overwritten.",
     goal: {
       night: ["Secure the night", "A profile for the night: doors and windows armed, moving around inside is fine. Optionally at fixed times."],
-      away: ["Arm automatically when everyone is away", "As soon as all chosen persons are surely away, the Away profile arms after a waiting time."],
+      away: ["Arm automatically when everyone is away", "As soon as all chosen persons are surely away, the Away profile arms at once (within the confirmation window)."],
       return: ["Disarm when coming home", "When someone comes home, the Away profile is disarmed – without PIN if phone and door match."],
       night_return: ["Come home at night without turning “Night” off", "Whoever comes home at night is let in – the Night profile stays armed."],
       garage: ["Garage or workshop separately", "Own area “Garage” with its own alarm panel – armed independently of the house, e.g. at night while someone in the house is still awake. “All areas → Away” arms it too."],
@@ -145,7 +145,7 @@ const GOALS_TEXT = {
     armTime: "Arm at (empty = by hand)",
     disarmTime: "Disarm at (empty = by hand)",
     persons: "Persons",
-    delay: "Waiting time until arming (minutes)",
+    delay: "Confirmation window (minutes)",
     mode: "How safe?",
     modes: {
       door: "Disarm with door proof (recommended) – phone home and entry door open, both within the time window",

@@ -213,7 +213,7 @@ async def test_reader_card(hass: HomeAssistant, mqtt_mock: MqttMockHAClient) -> 
 
 async def _setup_without_pin(hass: HomeAssistant) -> Any:
     options = {
-        "users": {"niklas": {"name": "Niklas", "tags": [CARD, "0011223344"]}},
+        "users": {"niklas": {"name": "Leo", "tags": [CARD, "0011223344"]}},
         "controls": _controls(),
     }
     entry = make_entry(options)
@@ -234,18 +234,18 @@ async def test_card_works_without_any_pin(hass: HomeAssistant, mqtt_mock: MqttMo
     await _press(hass, "disarm", None, 1)  # ohne Karte: abgelehnt
     assert _panel(hass) == AlarmControlPanelState.ARMED_NIGHT
     assert {"mode": "invalid_code", "transaction": 1} in _sent(mqtt_mock)
-    await _press(hass, "disarm", "00-11-22-33-44", 2)  # zweite Karte von Niklas
+    await _press(hass, "disarm", "00-11-22-33-44", 2)  # zweite Karte von Leo
     assert _panel(hass) == AlarmControlPanelState.DISARMED
     state = hass.states.get(PANEL)
     assert state is not None
-    assert state.attributes["changed_by"] == "Niklas (Keypad Flur)"
+    assert state.attributes["changed_by"] == "Leo (Keypad Flur)"
 
 
 async def test_disabled_card_reports_and_counts(
     hass: HomeAssistant, mqtt_mock: MqttMockHAClient
 ) -> None:
     niklas = {
-        "name": "Niklas",
+        "name": "Leo",
         "tags": [CARD],
         "tags_disabled": ["0011223344"],
         "tag_names": {"0011223344": "Geldbörse"},
@@ -263,13 +263,13 @@ async def test_disabled_card_reports_and_counts(
     state = hass.states.get(PANEL)
     assert state is not None
     assert state.attributes["code_failures"] == 1
-    assert any("Geldbörse" in c.data["message"] and "Niklas" in c.data["message"] for c in push)
+    assert any("Geldbörse" in c.data["message"] and "Leo" in c.data["message"] for c in push)
     # deaktivierte Karte wird nicht zum Anlernen angeboten
     assert entry.runtime_data.controls.unknown_cards == {}
 
 
 async def test_card_name_in_logbook_actor(hass: HomeAssistant, mqtt_mock: MqttMockHAClient) -> None:
-    niklas = {"name": "Niklas", "tags": [CARD, "0011223344"], "tag_names": {CARD: "Schlüsselbund"}}
+    niklas = {"name": "Leo", "tags": [CARD, "0011223344"], "tag_names": {CARD: "Schlüsselbund"}}
     await setup_entry(hass, make_entry({"users": {"niklas": niklas}, "controls": _controls()}))
     await hass.services.async_call(
         "alarm_control_panel", "alarm_arm_night", {"entity_id": PANEL}, blocking=True
@@ -279,7 +279,7 @@ async def test_card_name_in_logbook_actor(hass: HomeAssistant, mqtt_mock: MqttMo
     assert _panel(hass) == AlarmControlPanelState.DISARMED
     state = hass.states.get(PANEL)
     assert state is not None
-    assert state.attributes["changed_by"] == "Niklas · Schlüsselbund (Keypad Flur)"
+    assert state.attributes["changed_by"] == "Leo · Schlüsselbund (Keypad Flur)"
     # Karte ohne Namen: wie bisher nur der Benutzer
     await hass.services.async_call(
         "alarm_control_panel", "alarm_arm_night", {"entity_id": PANEL}, blocking=True
@@ -288,7 +288,7 @@ async def test_card_name_in_logbook_actor(hass: HomeAssistant, mqtt_mock: MqttMo
     await _press(hass, "disarm", "0011223344", 6)
     state = hass.states.get(PANEL)
     assert state is not None
-    assert state.attributes["changed_by"] == "Niklas (Keypad Flur)"
+    assert state.attributes["changed_by"] == "Leo (Keypad Flur)"
 
 
 async def test_reset_failed_attempts_admin_only(
@@ -355,7 +355,7 @@ async def test_learning_only_while_disarmed(
 async def test_learning_time_setting(hass: HomeAssistant, mqtt_mock: MqttMockHAClient) -> None:
     """Anlernzeit 0: unbekannte Karten werden gar nicht erst gemerkt."""
     options = {
-        "users": {"niklas": {"name": "Niklas", "tags": [CARD, "0011223344"]}},
+        "users": {"niklas": {"name": "Leo", "tags": [CARD, "0011223344"]}},
         "controls": _controls(),
         "card_learn_minutes": 0,
     }

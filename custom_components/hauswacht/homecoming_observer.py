@@ -473,6 +473,76 @@ class HomecomingObserver:
         self._rev += 1
         self._on_change()
 
+    # --- Einzelne Messwerte nicht mitzählen (0.67) --------------------------------
+
+    def samples(self, limit: int = 20) -> dict[str, Any]:
+        """Einzelwerte zum Prüfen: Heimkehrten (Tür → erstes Signal) je Person und Eingänge.
+
+        ``id`` ist ``<Art>|<Zeit>|<Person oder Tür>``; ``ignored`` heißt „zählt nicht mit“.
+        """
+        start = float(self.since or 0.0)
+        flagged = {
+            (float(a["at"]), str(a["source"])): bool(a.get("ignored"))
+            for a in self.arrivals
+            if float(a["at"]) >= start
+        }
+        arrivals = [
+            Arrival(float(a["at"]), str(a["person"]), str(a["source"]), float(a["away"]))
+            for a in self.arrivals
+            if float(a["at"]) >= start and str(a["source"]).endswith(EARLIEST)
+        ]
+        _arr, doors = self._parsed()
+        persons: dict[str, list[dict[str, Any]]] = {}
+        for verdict in judge(arrivals, doors, windows=self._windows(arrivals)):
+            arrival = verdict.arrival
+            persons.setdefault(arrival.person, []).append(
+                {
+                    "id": f"arrival|{arrival.at}|{arrival.source}",
+                    "at": arrival.at,
+                    "delay": None if verdict.delay is None else round(verdict.delay),
+                    "ignored": flagged.get((arrival.at, arrival.source), False),
+                }
+            )
+        entries = [
+            {
+                "id": f"entry|{float(e['at'])}|{e['door']}",
+                "at": float(e["at"]),
+                "door": str(e["door"]),
+                "seconds": float(e["seconds"]),
+                "in_time": bool(e["in_time"]),
+                "ignored": bool(e.get("ignored")),
+            }
+            for e in self.entries
+        ]
+        return {
+            "arrivals": {p: items[-limit:] for p, items in persons.items()},
+            "entries": entries[-limit:],
+        }
+
+    def set_ignored(self, sample_id: str, ignored: bool) -> bool:
+        """Einen Einzelwert (nicht) mitzählen. ``False``, wenn es ihn nicht gibt."""
+        kind, _, rest = sample_id.partition("|")
+        at_text, _, key = rest.partition("|")
+        try:
+            at = float(at_text)
+        except ValueError:
+            return False
+        items = self.arrivals if kind == "arrival" else self.entries if kind == "entry" else None
+        field = "source" if kind == "arrival" else "door"
+        if items is None:
+            return False
+        for item in items:
+            if float(item["at"]) == at and str(item[field]) == key:
+                if ignored:
+                    item["ignored"] = True
+                else:
+                    item.pop("ignored", None)
+                self._store.async_delay_save(self._data, 1)
+                self._rev += 1
+                self._on_change()
+                return True
+        return False
+
     def _data(self) -> dict[str, Any]:
         return {
             "doors": self.doors,
@@ -530,6 +600,7 @@ class HomecomingObserver:
                 passage=bool(e.get("passage", False)),
             )
             for e in self.entries
+            if not e.get("ignored")  # „nicht mitzählen“ (0.67)
         ]
 
     # --- Auswertung ----------------------------------------------------------
@@ -550,7 +621,7 @@ class HomecomingObserver:
                 away_seconds=float(a["away"]),
             )
             for a in self.arrivals
-            if float(a["at"]) >= start
+            if float(a["at"]) >= start and (everything or not a.get("ignored"))
         ]
         doors = [
             DoorOpening(at=float(d["at"]), sensor=str(d["sensor"]))

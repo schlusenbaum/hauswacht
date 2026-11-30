@@ -647,8 +647,8 @@ The list shows every card with name, number, owner and when it last switched:
 ```
 ➕ Learn new card (hold it up)
 ⌨️ Type in card number
-🟢 key ring (04A1B2C3) – Christian · last 07:12
-🟢 wallet (0011223344) – Christian · last 02.11.2026
+🟢 key ring (04A1B2C3) – Ben · last 07:12
+🟢 wallet (0011223344) – Ben · last 02.11.2026
 ⏸️ spare card (A1B2C3D4E5) – Anna · disabled
 🟢 Nuki app (Nuki user 4711) – Anna · never used
 ```
@@ -690,16 +690,16 @@ Tap a card in the list:
 
 **A disabled card is used:** it switches nothing, the keypad shows "invalid", and it counts as a
 failed attempt for the [lockout](users.md#lockout-after-wrong-entries). You get a message: *"The
-disabled card “wallet” (Christian) was used at Keypad hallway."* With a disabled lock ID,
+disabled card “wallet” (Ben) was used at Keypad hallway."* With a disabled lock ID,
 Hauswacht also switches nothing and reports it (a door lock does not count as a failed attempt).
 
-**Example – wallet gone:** Christian misses his wallet with the tag in it. Cards and tags →
-"wallet (0011223344) – Christian" → **Active off** → submit. If the wallet turns up again: active
+**Example – wallet gone:** Ben misses his wallet with the tag in it. Cards and tags →
+"wallet (0011223344) – Ben" → **Active off** → submit. If the wallet turns up again: active
 on again. If it stays lost: **Delete card**. If anyone tries to disarm with the tag in the
 meantime, you know at once.
 
 With names, the logbook, the alarm panel ("changed by") and messages also show **which** card
-was used – "Christian · key ring (Keypad hallway)" – and the [system overview](overview.md)
+was used – "Ben · key ring (Keypad hallway)" – and the [system overview](overview.md)
 shows "key ring …B2C3" (disabled ones with ⏸).
 
 ### Rules for learning

@@ -42,19 +42,20 @@ from .core.exit_detection import (
     inside_ok,
     parse_exit,
 )
-from .core.homecoming import direction_hint, presence
+from .core.homecoming import direction_hint, is_direction, presence
 from .core.presence_rules import (
     DEFAULT_RULES,
     MODE_ONE,
     PersonRules,
     Signal,
+    ha_value,
     parse_presence_rules,
-    trigger_value,
     triggered,
 )
 from .core.profiles import profile_ids
 from .core.returning import parse_return
 from .names import display_name
+from .presence_proof import ha_raw
 
 if TYPE_CHECKING:
     from .runtime import HauswachtRuntime
@@ -157,8 +158,9 @@ class ExitDetector:
         rule = parse_presence_rules(self.runtime.options).get(person, DEFAULT_RULES)
         if rule.trigger is not None:
             # Eigener Auslöser der Person: nur er zählt
+            # „Home Assistant entscheidet“ (ADR 0022): nur die gewählte Entität zählt
             state = self.hass.states.get(rule.trigger)
-            value = trigger_value(state.state if state else None, rule.trigger_away)
+            value = ha_value(ha_raw(self.hass, rule), rule)
             since = state.last_changed.timestamp() if state is not None else 0.0
             return [Signal(rule.trigger, value, since)]
         raw = self.runtime.options.get(OPT_HOMECOMING_SIGNALS, {})
@@ -171,6 +173,12 @@ class ExitDetector:
             since = state.last_changed.timestamp() if state is not None else 0.0
             if entity_id.startswith("person."):
                 found.append(Signal(entity_id, person_value(value), since))
+            elif (
+                state is not None
+                and is_direction(value, state.attributes)
+                and not rule.leaves(entity_id, direction=True)
+            ):
+                continue  # Richtungssensor: nur fürs Ankommen (ADR 0022) – hier geht es ums Gehen
             elif not direction_hint(value):
                 found.append(Signal(entity_id, presence(value, ssids), since))
         return found

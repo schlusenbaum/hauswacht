@@ -72,22 +72,32 @@ from .core.away_proof import (
     AwayTracker,
     parse_proof_settings,
 )
+from .core.conflicts import (
+    HW_AWAY,
+    Conflict,
+    ConflictWatch,
+    conflict_minutes,
+    conflict_notify,
+    direction_of,
+)
 from .core.debug_log import describe
 from .core.homecoming import DIRECTION_HINT as DIRECTION_APPROACH
-from .core.homecoming import direction_hint, presence
+from .core.homecoming import direction_hint, is_direction, presence
 from .core.notify_events import NotifyEvent
 from .core.presence_rules import (
     DEFAULT_RULES,
+    MODE_HA,
     MODE_ONE,
     Signal,
+    ha_value,
     parse_presence_rules,
-    trigger_value,
 )
-from .core.profiles import profile_ids
-from .core.returning import ReturnConfig, parse_return
+from .core.profiles import auto_enabled, profile_ids
+from .core.returning import RETURN_AUTO_ONLY, RETURN_OFF, ReturnConfig, parse_return
 from .core.state_machine import AlarmState
 from .core.texts import tr
-from .presence_proof import locatable, person_fixes
+from .names import display_name
+from .presence_proof import frozen_locations, ha_raw, locatable, person_fixes
 
 if TYPE_CHECKING:
     from .runtime import HauswachtRuntime
@@ -109,6 +119,9 @@ class AutomationRunner:
         self.engine = AutomationEngine()
         self._unsubs: list[CALLBACK_TYPE] = []
         self._away_timers: dict[str, CALLBACK_TYPE] = {}
+        self._recheck: CALLBACK_TYPE | None = None  # Mindestdauer „weg“ (ADR 0022)
+        self.conflicts = ConflictWatch()  # Hinweis bei Widerspruch (ADR 0022)
+        self._recheck_due = float("inf")
         self._shown: tuple[Any, ...] = ()  # zuletzt angezeigter Stand (Anwesenheit)
         self.signals: dict[str, tuple[str, ...]] = {}
         self.ssids: frozenset[str] = frozenset()
@@ -155,12 +168,18 @@ class AutomationRunner:
         configs = {
             pid: cfg
             for pid in profile_ids(options)
-            if (cfg := parse_automation(options, pid)).enabled
+            if auto_enabled(options, pid) and (cfg := parse_automation(options, pid)).enabled
         }
         returns = {
-            pid: back for pid in profile_ids(options) if (back := parse_return(options, pid)).active
+            pid: back
+            for pid in profile_ids(options)
+            if auto_enabled(options, pid) and (back := parse_return(options, pid)).active
         }
-        self.engine.configure(configs, returns)
+        # Ohne Beleg (Mindestdauer statt Bestätigungsfenster): „Home Assistant entscheidet“ und
+        # der eigene Auslöser für „alle weg“ (ADR 0022)
+        direct = {p for p, rule in self.proof.rules.items() if rule.mode == MODE_HA}
+        direct |= {cfg.away_entity for cfg in configs.values() if cfg.away_entity}
+        self.engine.configure(configs, returns, direct)
         raw = options.get(OPT_HOMECOMING_SIGNALS, {})
         self.signals = {
             str(person): tuple(e for e in entities if isinstance(e, str))
@@ -253,6 +272,10 @@ class AutomationRunner:
         for cancel in self._away_timers.values():
             cancel()
         self._away_timers.clear()
+        if self._recheck is not None:
+            self._recheck()
+            self._recheck = None
+            self._recheck_due = float("inf")
 
     @callback
     def on_disarmed(self) -> None:
@@ -316,14 +339,17 @@ class AutomationRunner:
         """
         return self._assess(person)[0]
 
-    def _assess(self, person: str) -> tuple[bool | None, dict[str, Any]]:
+    def _assess(self, person: str, now: float | None = None) -> tuple[bool | None, dict[str, Any]]:
         """Bewertung einer Person mit Grund (für die Anzeige in Testkarte und Einstellungen)."""
-        now = dt_util.utcnow().timestamp()
+        if now is None:
+            now = dt_util.utcnow().timestamp()
         away_state = self._away_entities().get(person)
         if away_state is not None:
-            # Eigener Auslöser für „alle weg“ (ADR 0018): die Entität entscheidet, kein Beleg
+            # Eigener Auslöser für „alle weg“ (ADR 0018): die Entität entscheidet, kein Beleg –
+            # „weg“ muss die Mindestdauer stabil sein (ADR 0022)
             value = entity_away_value(self._state(person), away_state)
-            return value, {"kind": "entity", "state": self._state(person)}
+            why: dict[str, Any] = {"kind": "entity", "state": self._state(person)}
+            return self._judge_entity(person, value, self._away_entity_min(person), now, why)
         simulated = self.runtime.presence_simulated(person)
         if simulated is not None:
             if simulated == SIM_HOME:
@@ -335,16 +361,31 @@ class AutomationRunner:
             return False, {"kind": "simulated"}
         rule = self.proof.rules.get(person)
         if rule is not None and rule.trigger is not None:
-            # Eigener Auslöser der Person: er allein entscheidet, ohne Beleg
-            state = self._state(rule.trigger)
-            value = trigger_value(state, rule.trigger_away)
-            return self.proof.judge_trigger(person, value, now), {"kind": "entity", "state": state}
+            # „Home Assistant entscheidet“ (ADR 0022): die Entität allein, ohne Beleg
+            raw = ha_raw(self.hass, rule)
+            why = {
+                "kind": "entity",
+                "entity": rule.trigger,
+                "state": raw if isinstance(raw, str) or raw is None else str(raw),
+            }
+            return self._judge_entity(person, ha_value(raw, rule), rule.trigger_min, now, why)
         signals = self.signals.get(person, ())
         values = {person: person_value(self._state(person))}
+        own = rule or DEFAULT_RULES
         for signal in signals:
             state = self._state(signal)
-            if not direction_hint(state):
-                values[signal] = presence(state, self.ssids)
+            if direction_hint(state):
+                continue
+            value = presence(state, self.ssids)
+            obj = self.hass.states.get(signal)
+            if (
+                value is not True
+                and obj is not None
+                and is_direction(obj.state, obj.attributes)
+                and not own.leaves(signal, direction=True)
+            ):
+                continue  # Richtungssensor: standardmäßig nur fürs Ankommen (ADR 0022)
+            values[signal] = value
         combined = combine(list(values.values()))
         rules_set = person in self.proof.rules
         fixes = (
@@ -395,6 +436,23 @@ class AutomationRunner:
             if cfg.away_entity
         }
 
+    def _judge_entity(
+        self, key: str, value: bool | None, minimum: float, now: float, why: dict[str, Any]
+    ) -> tuple[bool | None, dict[str, Any]]:
+        """Eine Entität entscheidet (ADR 0022) – „weg“ erst nach der Mindestdauer."""
+        result = self.proof.judge_trigger(key, value, now, minimum)
+        if result is None and value is False:
+            until = self.proof.waiting_until(key, minimum)
+            why = {**why, "kind": "waiting", "until": until}
+            if until is not None:
+                self._recheck_at(until)
+        return result, why
+
+    def _away_entity_min(self, entity_id: str) -> int:
+        """Mindestdauer des eigenen Auslösers (kürzeste, wenn mehrere Profile ihn nutzen)."""
+        found = [c.away_entity_min for c in self.configs.values() if c.away_entity == entity_id]
+        return min(found) if found else 0
+
     def unlocatable(self) -> list[str]:
         """Personen der Automatik ohne Ortung und ohne „Tür + Signal“ – nie weg (Hinweis)."""
         return [
@@ -434,7 +492,8 @@ class AutomationRunner:
 
     @callback
     def skip_wait(self) -> list[str]:
-        """„Wartezeit überspringen“ (Testmodus): laufende „alle weg“-Wartezeiten jetzt beenden."""
+        """„Bestätigungsfenster beenden“ (Testmodus): laufende Bestätigungsfenster jetzt beenden
+        (seit 0.67, ADR 0022 – das Fenster verfällt, wenn noch nicht alle bestätigt weg sind)."""
         done = list(self._away_timers)
         for pid in done:
             cancel = self._away_timers.get(pid)
@@ -457,6 +516,7 @@ class AutomationRunner:
                 "reason": reason,
                 "simulated": self.runtime.presence_simulated(person),
                 "approach_at": approach if approach and now - approach <= 3600 else None,
+                "conflict": self._conflict_report(person, reason),
             }
         ctx = self.runtime.ctx
         armed = (
@@ -485,6 +545,16 @@ class AutomationRunner:
             )
         return {"persons": persons, "profiles": profiles}
 
+    def _conflict_report(self, person: str, why: dict[str, Any]) -> dict[str, Any] | None:
+        conflict = self.conflicts.shown(person)
+        if conflict is None:
+            return None
+        return {
+            "direction": conflict.direction,
+            "since": conflict.since,
+            "text": self.conflict_text(person, conflict.direction, why),
+        }
+
     def _signal_value(self, entity_id: str, state: str | None) -> bool | None:
         if entity_id.startswith("person."):
             return person_value(state)
@@ -504,20 +574,167 @@ class AutomationRunner:
         ):
             for owner in self._owners.get(entity_id, ()):
                 self.proof.note_signal_left(owner, now, entity_id)
+        elif (
+            old is not None
+            and new_state is not None
+            and self._signal_value(entity_id, old.state) is False
+            and self._signal_value(entity_id, new_state.state) is True
+        ):
+            for owner in self._owners.get(entity_id, ()):
+                self.proof.note_signal_back(owner)
         # Annäherung (Richtung „nähert sich“) – verlängert die Eingangsverzögerung (ADR 0015)
         if new_state is not None and new_state.state in DIRECTION_APPROACH:
             for owner in self._owners.get(entity_id, ()):
                 self.engine.note_approach(owner, now)
         self._evaluate(now)
 
+    # --- Hinweis bei Widerspruch (ADR 0022) ---------------------------------------
+
+    @callback
+    def _check_conflicts(
+        self,
+        assessed: dict[str, tuple[bool | None, dict[str, Any]]],
+        now: float,
+        alarm: AlarmView,
+    ) -> None:
+        """Sagt Home Assistant etwas anderes als Hauswacht – und das zu lange? Dann melden."""
+        options = self.runtime.options
+        threshold = conflict_minutes(options) * 60
+        disarmed = alarm.state is AlarmState.DISARMED
+        # Die Folge hängt vom Profilzustand ab: „alle weg“ kann nur unscharf scharf schalten;
+        # „Bei Rückkehr“ wirkt nur im aktiven Profil während Scharf-/Eingangsverzögerung.
+        away_relevant = (
+            {p for cfg in self.configs.values() if not cfg.away_entity for p in cfg.away_persons}
+            if disarmed
+            else set()
+        )
+        active_profile = alarm.profile_id
+        return_relevant = {
+            person
+            for pid, back in self.returns.items()
+            if pid == active_profile
+            and back.mode != RETURN_OFF
+            and alarm.state in (AlarmState.ARMED, AlarmState.PENDING)
+            and (back.mode != RETURN_AUTO_ONLY or self.auto_armed_by == pid)
+            for person in back.persons
+        }
+        relevant = away_relevant | return_relevant
+        before = len(self.conflicts.history)
+        for person, (judged, why) in assessed.items():
+            rule = self.proof.rules.get(person, DEFAULT_RULES)
+            if (
+                not person.startswith("person.")
+                or rule.mode == MODE_HA
+                or self.runtime.presence_simulated(person) is not None
+            ):
+                self.conflicts.update(person, None, "", now, relevant=False)
+                continue
+            direction = direction_of(person_value(self._state(person)), judged, rule.mode)
+            self.conflicts.update(
+                person,
+                direction,
+                self._reason_kind(person, why),
+                now,
+                relevant=person in relevant,
+            )
+        for conflict in self.conflicts.due(threshold, now):
+            self._report_conflict(conflict, assessed.get(conflict.person, (None, {}))[1])
+        if len(self.conflicts.history) != before:
+            self.runtime.save_soon()
+        upcoming = self.conflicts.next_due(threshold)
+        if upcoming is not None:
+            self._recheck_at(upcoming)
+
+    def _reason_kind(self, person: str, why: dict[str, Any]) -> str:
+        kind = str(why.get("kind") or "")
+        if kind == "no_proof" and frozen_locations(self.hass, person, self.signals.get(person, ())):
+            return "frozen"
+        return kind
+
+    def conflict_text(self, person: str, direction: str, why: dict[str, Any]) -> str:
+        """Ein Satz mit Grund und Tipp (für Nachricht und Anzeige), ohne Orte."""
+        lang = self.runtime.lang
+        name = display_name(self.hass, person)
+        minutes = conflict_minutes(self.runtime.options)
+        if direction == HW_AWAY:
+            return tr(lang, "conflict_hw_away", name=name, minutes=minutes)
+        kind = self._reason_kind(person, why)
+        names = ", ".join(
+            f"„{display_name(self.hass, e)}“ ({self._state(e) or tr(lang, 'entity_missing')})"
+            for e in why.get("by") or []
+        )
+        reason = (
+            tr(lang, f"conflict_reason_{kind}", names=names)
+            if kind
+            in (
+                "home",
+                "unclear",
+                "no_proof",
+                "frozen",
+            )
+            else tr(lang, "conflict_reason_other")
+        )
+        return tr(lang, "conflict_ha_away", name=name, minutes=minutes, reason=reason)
+
+    @callback
+    def _report_conflict(self, conflict: Conflict, why: dict[str, Any]) -> None:
+        runtime = self.runtime
+        text = self.conflict_text(conflict.person, conflict.direction, why)
+        self._event(
+            "PresenceConflict",
+            "",
+            person=conflict.person,
+            direction=conflict.direction,
+            reason=conflict.reason,
+            minutes=conflict_minutes(runtime.options),
+        )
+        if conflict.direction == HW_AWAY or conflict_notify(runtime.options):
+            runtime.notifier.notify(
+                NotifyEvent.SYSTEM,
+                tr(runtime.lang, "conflict_title"),
+                text,
+                values={"person": display_name(self.hass, conflict.person)},
+                test_mode=runtime.ctx.test_mode,
+            )
+
+    def _first_left(self, person: str) -> float | None:
+        """Erstes „weg“ der Person für das Bestätigungsfenster (Simulation: wann simuliert)."""
+        if self.runtime.presence_simulated(person) is not None:
+            kind = self.proof.kind(person)
+            return kind[1] if kind else self.proof.first_left(person)
+        return self.proof.first_left(person)
+
+    @callback
+    def _recheck_at(self, when: float) -> None:
+        """Mindestdauer „weg“ (ADR 0022): zu diesem Zeitpunkt noch einmal bewerten."""
+        if self._recheck is not None and self._recheck_due <= when:
+            return
+        if self._recheck is not None:
+            self._recheck()
+        delay = max(0.0, when - dt_util.utcnow().timestamp()) + 0.05
+        self._recheck_due = when
+
+        @callback
+        def _fire(_now: datetime) -> None:
+            self._recheck = None
+            self._recheck_due = float("inf")
+            # mindestens der geplante Zeitpunkt – auch wenn die Uhr (Tests) nicht mitläuft
+            self._evaluate(max(dt_util.utcnow().timestamp(), when))
+
+        self._recheck = async_call_later(self.hass, delay, _fire)
+
     @callback
     def _evaluate(self, now: float) -> None:
         """Anwesenheit neu bewerten: Rückkehr erkennen, „alle weg“ planen oder abbrechen."""
-        assessed = {person: self._assess(person) for person in list(self._home)}
+        assessed = {person: self._assess(person, now) for person in list(self._home)}
         current = {person: result for person, (result, _why) in assessed.items()}
-        self._run(self.engine.presence(current, now, self._alarm()))
+        first = {person: self._first_left(person) for person in current}
+        alarm = self._alarm()
+        self._check_conflicts(assessed, now, alarm)
+        self._run(self.engine.presence(current, now, alarm, first))
+        shown = tuple(sorted(p for p in self.conflicts.active if self.conflicts.shown(p)))
         # Anzeige (Testkarte, Einstellungsseite) nur bei einer Änderung auffrischen
-        signature = (tuple(sorted(current.items())), tuple(sorted(self.engine.away_due)))
+        signature = (tuple(sorted(current.items())), tuple(sorted(self.engine.away_due)), shown)
         if signature != self._shown:
             self._shown = signature
             if _LOGGER.isEnabledFor(logging.DEBUG):
@@ -573,12 +790,35 @@ class AutomationRunner:
                     cancel()
             elif isinstance(action, Note):
                 self._event(action.kind, action.profile_id, **action.data)
+                if action.kind == "AutoArmExpired":
+                    self._notify_expired(action.profile_id, action.data.get("minutes"))
             elif action is REFRESH:
                 self._refresh_display()
 
     @callback
+    def _notify_expired(self, profile_id: str, minutes: Any) -> None:
+        """Bestätigungsfenster verfallen (ADR 0022): alle weg, aber nicht rechtzeitig bestätigt."""
+        runtime = self.runtime
+        name = runtime.profile_name(profile_id)
+        runtime.notifier.notify(
+            NotifyEvent.AUTOMATION,
+            tr(runtime.lang, "window_expired_title"),
+            tr(runtime.lang, "window_expired", profile=name, minutes=minutes),
+            values={"profil": name},
+            test_mode=runtime.ctx.test_mode,
+        )
+
+    @callback
     def _away_elapsed(self, profile_id: str, _now: datetime) -> None:
         self._away_timers.pop(profile_id, None)
+        # Erst neu bewerten (z. B. endet die Mindestdauer genau jetzt) – dann erst verfallen lassen
+        due = self.engine.away_due.get(profile_id)
+        self._evaluate(max(dt_util.utcnow().timestamp(), due or 0.0))
+        if profile_id not in self.engine.away_due:
+            return  # inzwischen entschieden (scharf) oder abgebrochen
+        cancel = self._away_timers.pop(profile_id, None)
+        if cancel is not None:
+            cancel()
         cfg = self.configs.get(profile_id)
         values = [self.person_home(p) for p in cfg.away_sources] if cfg is not None else []
         self._run(self.engine.away_elapsed(profile_id, values))

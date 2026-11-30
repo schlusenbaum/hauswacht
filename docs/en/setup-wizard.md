@@ -55,13 +55,24 @@ them even when no side sheet is open.
 | **"Arm when all away" follows an own trigger** (entity instead of persons) – Hauswacht does not check itself ([more](profiles.md#own-trigger-for-all-away)) | ⚠️ Warning | – |
 | **Exit detection** is on, but the profile has no entry delay – it never applies ([more](passage.md#detect-going-out-without-a-pin-exit-detection), from 0.66.0b9) | ⛔ Error | – |
 | **Exit detection without a sensor in the house** – a break-in through the entry door also only gives an alarm after the waiting time while someone is home (from 0.66.0b9) | ⚠️ Warning | – (add a sensor in the house in the profile) |
-| For a person an **own trigger** decides instead of the signals – Hauswacht does not check this person itself ([more](profiles.md#own-trigger-per-person), from 0.66.0b11) | ⚠️ Warning | – |
+| For a person an **own trigger** – "Home Assistant decides" – decides instead of the signals; Hauswacht does not check this person itself ([more](profiles.md#home-assistant-decides), from 0.66.0b11). *From 0.67* only a tip, and only if the trigger is **not** the person itself | 💡 Tip | – |
+| *From 0.67:* a person is set to "Hauswacht confirms", but their presence comes from a **geofence or a template** (e.g. Apple Home, template tracker with fixed coordinates) – that often gives no usable proof, so they never count as away ([more](profiles.md#three-ways-per-person)) | ⚠️ Warning | choose **"Home Assistant decides"** for the person |
+| *From 0.67.0b4:* a profile's **confirmation window** is shorter than the measured leaving of a person with proof ("Hauswacht confirms", "one is enough") ([more](profiles.md#confirmation-window)). Persons with "Home Assistant decides" do not count – there is no window for them | ⚠️ Warning | **"Set the confirmation window to … min"** (measured value) |
+| *From 0.67:* a **contradiction** between Hauswacht and Home Assistant happened in the last 14 days (longer than the threshold), with the most common reason and the longest duration ([more](profiles.md#hint-on-contradiction)). "Hauswacht says away, Home Assistant home" is a warning, the other direction a tip | ⚠️ Warning / 💡 Tip | – |
 | An **own trigger** is set, but persons are still ticked in "arm when all away" – they are ignored ([more](profiles.md#own-trigger-for-all-away), from 0.66.0b3) | 💡 Tip | Untick the persons |
 | Something is set for a person under **Presence** (signals, ticks, "detect leaving"), but the person counts **nowhere**: in no "arm when all away" without own trigger, in no "On return", not in the observation (from 0.66.0b3) | 💡 Tip | – |
 | **"Door + signal"** is on although the person has a location | 💡 Tip | Turn off "door + signal" |
 
 Measurements count only from **3 measurements** on – before that the assistant says nothing
-about them.
+about them. A **switched-off profile** (*from 0.67*, [profile on/off](profiles.md#profile-onoff-and-automation-onoff))
+is not checked by the check-up.
+
+**Example (from 0.67):** Ben's presence comes from Apple Home (geofence via a template tracker),
+Ben is set to "Hauswacht confirms":
+
+> ⚠️ **Warning:** Ben: presence comes from a geofence or a template – "Home Assistant decides"
+> fits better.
+> [⚠ "Home Assistant decides" for Ben]
 
 **Example:** In the profile "Away", Ben is in "arm when all away". Ben does not share his
 location. The assistant shows:
@@ -145,8 +156,8 @@ Per profile, where it fits:
 | **Burglary through the door …** | per entry door of the profile | Profile armed, the door opens, nobody disarms |
 | **Burglary through the door … while someone is home** | profile has exit detection on (from 0.66.0b9) | Without a sensor in the house: ⚠️ siren only after the waiting time. With a sensor in the house: ✅ normal entry delay, because nobody came from inside |
 | **Burglary through a window** | profile has windows | Profile armed, a window opens |
-| **… comes home** | per person in "On return" | Everyone leaves (if "all away" arms the profile, it is armed automatically, otherwise by hand); two hours later the person comes home. The phone reports 30 s **before** the door – or, if measured, as late **after** the door as observed in your home |
-| **Everyone leaves** | profile has "arm when all away" | Everyone leaves through the door one after another, then the phone reports "away". Persons with "one is enough (after a door)" thus count as away, even without a location (from 0.66.0b8) |
+| **… comes home** | per person in "On return" | Everyone leaves – first those who are not in "arm when all away" (*from 0.67.0b3*) – (if "all away" arms the profile, it is armed automatically, otherwise by hand); two hours later the person comes home. The phone reports 30 s **before** the door – or, if measured, as late **after** the door as observed in your home |
+| **Everyone leaves** | profile has "arm when all away" | Everyone leaves through the door one after another, then the phone reports "away". Persons with "one is enough (after a door)" thus count as away, even without a location (from 0.66.0b8) *From 0.67* the [confirmation window](profiles.md#confirmation-window) counts: if the last person's confirmation only comes after it, the preview shows ❌ "the confirmation window is too short". *From 0.67.0b4* the location outside comes as late as the person's leaving was measured (otherwise after 5 minutes); persons with "Home Assistant decides" have no window |
 | **Everyone is home, the phones go to sleep** | profile has "arm when all away" | All phones report "away" without any door opening (also: Wi-Fi outage). If "after a door" is switched off for someone, the profile arms here – ❌ |
 | **Someone steps out briefly – meanwhile the phone of … goes to sleep** | per person with "door + signal" or "one is enough (after a door)" (from 0.66.0b8) | The others are out. Someone opens the door briefly (parcel, rubbish), shortly after that the person's phone goes to sleep |
 
@@ -193,7 +204,7 @@ Instead of setting by setting, the assistant asks **what Hauswacht should do for
    | Goal | What is set up |
    |---|---|
    | **Secure the night** | Profile with the button "Night": sensor groups (suggested: all without motion sensors), optionally "Arm at" and "Disarm at" |
-   | **Arm automatically when everyone is away** | Profile with the button "Away": sensor groups, "arm when all away" with persons and waiting time |
+   | **Arm automatically when everyone is away** | Profile with the button "Away": sensor groups, "arm when all away" with persons and confirmation window |
    | **Disarm when coming home** | "On return" in the Away profile: persons and how safe (recommended: door proof); the entry delay from your measurements |
    | **Come home at night without turning "Night" off** | "On return: let in" in the Night profile – whoever comes home is let in, the profile stays armed |
    | **Garage or workshop separately** (*since 0.65.0b3*) | Own [area](profiles.md#areas) "Garage" with its own alarm panel (`alarm_control_panel.hauswacht_garage`) – armed independently of the house, e.g. at night while someone in the house is still awake. Plus a sensor group "Garage" and, in the area, a profile with the button "Away", so "All areas → Away" arms the garage too. Optionally "arm when all away" (same persons as the house) and times. If the area exists already, it is extended |

@@ -130,22 +130,22 @@ def test_shared_pauses_do_not_spoil_the_advice() -> None:
 
 def test_report_texts_and_csv() -> None:
     verdicts = _leaving([60, 90, 120], (3600,))
-    names = {NIKLAS + EARLIEST: "Niklas (frühestes Signal)", NIKLAS: "Niklas", DOOR: "Haustür"}
+    names = {NIKLAS + EARLIEST: "Leo (frühestes Signal)", NIKLAS: "Leo", DOOR: "Haustür"}
     advice = wait_advice(verdicts, days=10)
     lines = departure_lines(departure_stats(verdicts), advice, names, DE)
-    assert "| Niklas (frühestes Signal) | 3 | 90 s | 120 s | 1 | 60 min |" in lines
-    assert any("Niklas: Alle Signale haben 1× länger als 3 min geschwiegen" in x for x in lines)
+    assert "| Leo (frühestes Signal) | 3 | 90 s | 120 s | 1 | 60 min |" in lines
+    assert any("Leo: Alle Signale haben 1× länger als 3 min geschwiegen" in x for x in lines)
     assert departure_lines({}, {}, names) == []
     rows = departure_csv_rows(verdicts, names, lambda at: f"t{at:.0f}", EN)
     assert rows[0][1][0] == "Leaving"
     assert rows[0][1][3] == "Haustür"
     assert rows[-1][1][6].startswith("silent pause without door, 60 min")
-    assert "zuverlässig" in advice_text(dict(advice[NIKLAS], status="ok"), "Niklas")
+    assert "zuverlässig" in advice_text(dict(advice[NIKLAS], status="ok"), "Leo")
 
 
 def _overview(status: str) -> dict[str, Any]:
     person = {
-        "name": "Niklas",
+        "name": "Leo",
         "status": status,
         "with_door": 4,
         "wait_minutes": 3,
@@ -170,7 +170,7 @@ def test_checks_show_advice_and_warnings() -> None:
     assert codes("ok") == [("leaving_ok", "info")]
     assert codes("slow") == [("leaving_slow", "warning")]
     assert codes("pauses") == [("leaving_pauses", "warning")]
-    text = next(f["text"] for f in run_checks(_overview("pauses"), "en") if f["key"] == "Niklas")
+    text = next(f["text"] for f in run_checks(_overview("pauses"), "en") if f["key"] == "Leo")
     assert "silent 2× for longer than 3 min" in text
 
 

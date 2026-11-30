@@ -14,6 +14,37 @@ const PT = {
     delete: "Löschen",
     deleteConfirm: "Profil wirklich löschen?",
     secGeneral: "Allgemein",
+    blkWatch: "Was wird überwacht?",
+    blkAlarm: "Was passiert bei Alarm?",
+    blkInOut: "Rein und raus",
+    blkAuto: "Was schaltet von selbst?",
+    blkGeneral: "Name, Symbol, Knopf, Bereich",
+    showAll: "Alle Einstellungen zeigen",
+    profileOn: "Profil an",
+    profileOnHint: "Aus: Das Profil lässt sich nicht scharf schalten, steht nicht in der Auswahl und nicht auf den Knöpfen, seine Automatik läuft nicht. Die Einstellungen bleiben.",
+    autoOn: "Automatik an",
+    autoOnHint: "Aus: Nichts schaltet dieses Profil von selbst – keine Uhrzeit, kein „Scharf, wenn alle weg“, kein „Bei Rückkehr“, kein „Scharf beim Schließen der Tür“.",
+    sum: {
+      watch: "{g} Meldergruppen, {n} Melder",
+      sirens: "{n} Sirenen",
+      noSirens: "keine Sirene",
+      silent: "still",
+      reaction: "{m} min, {c} Zyklen",
+      exit: "Ausgang {s} s",
+      entry: "Eingang {s} s",
+      passage: "Durchgang an",
+      exitDetect: "Rausgehen ohne PIN an",
+      arm: "scharf {t}",
+      disarm: "unscharf {t}",
+      schedule: "Zeitplan",
+      away: "alle weg ({n})",
+      awayEntity: "eigener Auslöser",
+      close: "Schließen der Tür",
+      nothing: "nichts",
+      autoOff: "Automatik aus",
+      off: "Profil aus",
+    },
+    entityMin: "Mindestdauer des Auslösers (Sekunden)",
     secWatch: "Was wird überwacht",
     secTimes: "Zeiten",
     secArming: "Beim Scharfschalten",
@@ -27,7 +58,8 @@ const PT = {
     exitInsideNone: "Keine passenden Melder gefunden (Bewegungsmelder, Lichter, Schalter).",
     exitNoInside: "Ohne Melder im Haus gilt die stille Wartezeit für jede Öffnung der Eingangstür, solange jemand zuhause ist – auch für einen Einbruch: Die Sirene käme erst nach der Wartezeit. Die Nachricht mit „Alarm jetzt“ kommt trotzdem sofort. Empfehlung: einen Bewegungsmelder im Flur oder an der Treppe oder das Treppenlicht eintragen.",
     exitExpert: "Längere Wartezeit erlauben (bis 15 Minuten, Expertenoption)",
-    exitExpertWarn: "So lange bliebe ein Einbruch ohne Melder im Haus still. Nur wählen, wenn eure Handys wirklich so lange brauchen, um „weg“ zu melden.",
+    exitExpertWarn: "Jetzt lässt sich oben bei „Stille Wartezeit (Minuten)“ bis 15 eintragen. So lange bliebe ein Einbruch ohne Melder im Haus still. Nur wählen, wenn eure Handys wirklich so lange brauchen, um „weg“ zu melden.",
+    exitWaitMax: "höchstens {m}",
     exitNoDelay: "Das Profil hat keine Eingangsverzögerung – ohne sie gibt es nichts aufzuschieben.",
     passageOn: "Durchgang erlauben",
     passageHint: "Gedacht für Profile, die nur die Außenhaut überwachen: Melder im Haus bleiben scharf – der Durchgang hilft nur an den Außentüren. Reinkommen: in der Eingangsverzögerung PIN oder Karte und eine Profil-Taste (oder die Durchgang-Taste) am Keypad. Rausgehen: solange scharf, PIN oder Karte und irgendeine Profil-Taste (es wird nie umgeschaltet) oder die Durchgang-Taste.",
@@ -79,9 +111,9 @@ const PT = {
     awayEntityState: "Dieser Zustand heißt „alle weg“",
     awayEntityStates: { on: "an (on)", off: "aus (off)", not_home: "nicht zuhause (not_home, z. B. Personengruppe)" },
     awayEntityPersons: "Ein eigener Auslöser ist gesetzt (unter „Mehr Einstellungen“): Die Personen hier werden für „alle weg“ nicht beachtet – und damit auch ihre Signale unter System → Anwesenheit. Es zählt nur die Entität.",
-    awayEntityWarn: "Damit prüft Hauswacht nicht mehr selbst, ob wirklich alle weg sind: Zeigt die Entität den Zustand, wird nach der Wartezeit scharf geschaltet – egal, was Handys und Ortungen sagen. Irrt sich die Entität, während jemand zuhause ist, gibt es einen Fehlalarm. Unbekannt oder nicht verfügbar zählt nie als weg.",
+    awayEntityWarn: "Damit prüft Hauswacht nicht mehr selbst, ob wirklich alle weg sind: Zeigt die Entität den Zustand – mindestens die Mindestdauer lang –, wird sofort scharf geschaltet – egal, was Handys und Ortungen sagen. Irrt sich die Entität, während jemand zuhause ist, gibt es einen Fehlalarm. Unbekannt oder nicht verfügbar zählt nie als weg.",
     persons: "Scharf, wenn alle diese Personen weg sind",
-    awayDelay: "Wartezeit, wenn alle weg sind (min)",
+    awayDelay: "Bestätigungsfenster, wenn alle gehen (min)",
     passagePhoneMoved: "Handy-Reinlassen ist umgezogen: oben bei „Bei Rückkehr“ → „Reinlassen (Durchgang)“.",
     secReturn: "Bei Rückkehr",
     returnIntro: "Was Hauswacht tut, wenn eine bestimmte Person nach Hause kommt. Grundlage ist der Personen-Status in Home Assistant (meist das Handy).",
@@ -103,6 +135,14 @@ const PT = {
     approachHow: "Hat sich eine der Personen in den letzten {v} Minuten genähert (Richtung „nähert sich“), wartet Hauswacht nach dem Öffnen {s} s statt {n} s auf das Handy. Wer sich nicht genähert hat – etwa ein Einbrecher –, hat weiter nur {n} s.",
     apply: "übernehmen",
     noFix: "⚠ keine Ortung – gilt nie als weg",
+    ways: { ha: "Home Assistant entscheidet", all: "Hauswacht bestätigt", one: "eines reicht (nach Tür)" },
+    wayHa: "Home Assistant entscheidet: {e}, ab {s} s „weg“",
+    wayHaPerson: "die Person",
+    wayHint: "So entscheidet Hauswacht, ob diese Person weg ist. Einstellen unter System → Anwesenheit (Knopf unten).",
+    presenceLink: "Wie wird entschieden, ob jemand weg ist? System → Anwesenheit öffnen",
+    presenceUnsaved: "Das Profil hat ungespeicherte Änderungen. Trotzdem zu System → Anwesenheit wechseln? Die Änderungen gehen verloren.",
+    windowNone: "Kein Bestätigungsfenster nötig: Für alle angehakten Personen entscheidet Home Assistant – die Mindestdauer ist die Bestätigung.",
+    windowFor: "Gilt nur für Personen, die einen Beleg brauchen: {names}. Personen mit „Home Assistant entscheidet“ zählen, sobald ihre Mindestdauer um ist.",
     noFixHint: "Hauswacht findet für diese Person keine Ortung mit Koordinaten (z. B. Companion App mit Standort). Ohne Ortung außerhalb gilt sie nie als weg: „Scharf, wenn alle weg“ wartet dann für immer, „Bei Rückkehr“ löst nie aus. Abhilfe: in der Companion App den Standort auf „Immer“ stellen oder unter System → Anwesenheit einen GPS-Tracker als Signal eintragen.",
     returnModes: { off: "Nichts", auto_only: "Unscharf, nur wenn automatisch scharf", door: "Unscharf mit Türbeleg", always: "Unscharf, auch nach Scharfschalten von Hand", passage: "Reinlassen (Durchgang)" },
     returnHow: {
@@ -128,8 +168,9 @@ const PT = {
       daily: "täglich",
       autoArm: "Scharf um {t} ({days}).",
       autoDisarm: "Unscharf um {t} ({days}).",
-      autoAway: "Scharf, wenn alle {n} Personen {m} Minuten sicher weg sind.",
-      autoEntity: "Scharf, wenn „{e}“ {m} Minuten lang „{s}“ zeigt – die Personen zählen dafür nicht.",
+      autoAway: "Sofort scharf, sobald alle {n} Personen sicher weg sind. Wer einen Beleg braucht ({names}), muss innerhalb von {m} Minuten nach dem ersten „weg“ bestätigt sein, sonst verfällt das Fenster. Was „sicher weg“ je Person heißt, steht neben dem Namen.",
+      autoAwayHa: "Sofort scharf, sobald alle {n} Personen weg sind – jeweils, sobald ihr Wert die Mindestdauer lang „weg“ zeigt (Home Assistant entscheidet). Ein Bestätigungsfenster gibt es dabei nicht.",
+      autoEntity: "Sofort scharf, wenn „{e}“ mindestens {min} s lang „{s}“ zeigt – die Personen zählen dafür nicht.",
       closeOff: "Aus: Nach dem Scharfschalten läuft immer die volle Ausgangsverzögerung.",
       closeOn: "Tür auf, raus, Tür zu – {s} s später ist die Anlage scharf, statt nach {exit} s Ausgangsverzögerung.",
       closeNoDoors: "An, aber noch keine Ausgangstür gewählt.",
@@ -167,8 +208,10 @@ const PT = {
       auto_disarm_time: "Uhrzeit, zu der Hauswacht dieses Profil unscharf schaltet – auch wenn du es von Hand scharf geschaltet hast, aber nie während Eingangsverzögerung oder Alarm. Leer = aus.",
       auto_weekdays: "An diesen Tagen gelten die Uhrzeiten. Keiner angehakt = täglich. Liegt „Unscharf um“ vor „Scharf um“ (über Nacht), gehört der Morgen zur Nacht davor.",
       auto_schedule: "Für je Wochentag andere Zeiten: ein Zeitplan-Helfer von Home Assistant. Beginn eines Zeitblocks = scharf, Ende = unscharf. Die Wochentage oben gelten dafür nicht.",
-      auto_away_persons: "Sind alle gewählten Personen sicher weg (mit Beleg, siehe System → Anwesenheit), schaltet Hauswacht nach der Wartezeit scharf. Unbekannt oder nicht verfügbar zählt nie als weg.",
-      auto_away_delay: "So lange müssen alle weg sein, bevor scharf geschaltet wird. Kommt in der Zeit jemand zurück, passiert nichts. Fängt auch kurze Aussetzer von Handys ab.",
+      auto_away_persons: "Sind alle gewählten Personen sicher weg (mit Beleg, siehe System → Anwesenheit), schaltet Hauswacht sofort scharf (im Bestätigungsfenster). Unbekannt oder nicht verfügbar zählt nie als weg.",
+      auto_away_delay: "Bestätigungsfenster (ab 0.67): Das erste „weg“ der letzten Person öffnet es. Ist sie in dieser Zeit sicher weg, wird sofort scharf geschaltet. Kommt die Bestätigung später, verfällt das Fenster – dann wird nicht scharf, und es kommt eine Systemmeldung. Das Fenster gilt nur für Personen, die einen Beleg brauchen („Hauswacht bestätigt“, „eines reicht“) – Personen mit „Home Assistant entscheidet“ zählen, sobald ihre Mindestdauer um ist, und öffnen oder begrenzen das Fenster nicht (ab 0.67.0b4). Wählen: so lang, wie Hauswacht beim Weggehen bis zum Beleg braucht (Check-up und Messungen zeigen das) plus Puffer.",
+      profile_enabled: "Aus: Das Profil lässt sich nicht scharf schalten, verschwindet aus der Auswahl und von den Knöpfen am Bedienfeld, seine Automatik läuft nicht, der Check-up prüft es nicht. Die Einstellungen bleiben. Ausschalten geht nur, wenn es unscharf ist; mindestens ein Profil bleibt an.",
+      auto_enabled: "Aus: Nichts schaltet dieses Profil von selbst – keine Uhrzeit, kein Zeitplan, kein „Scharf, wenn alle weg“, kein „Bei Rückkehr“, kein „Scharf beim Schließen der Tür“. Von Hand geht alles wie immer. Gut z. B. für den Urlaub; auch als Schalter-Entität.",
       close_enabled: "An: Nach dem Scharfschalten genügt es, durch eine Ausgangstür zu gehen und sie zu schließen – dann ist die Anlage scharf, ohne die volle Ausgangsverzögerung abzuwarten. Die Ausgangstüren dürfen beim Scharfschalten offen sein.",
       close_doors: "Durch diese Türen gehst du beim Verlassen, z. B. Haustür vorne und hinten.",
       close_settle: "So lange muss die Tür nach dem Schließen zu bleiben, bevor scharf geschaltet wird. Geht sie vorher wieder auf, beginnt die Zeit neu.",
@@ -199,6 +242,7 @@ const PT = {
     volumes: { low: "leise", medium: "mittel", high: "laut", very_high: "sehr laut" },
     days: { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" },
     errors: {
+      last_profile: "Mindestens ein Profil muss eingeschaltet bleiben.",
       profile_name_required: "Bitte einen Namen eingeben.",
       profile_name_taken: "Diesen Namen gibt es schon.",
       panel_mode_taken: "Diesen Knopf hat in diesem Bereich schon ein anderes Profil.",
@@ -219,6 +263,37 @@ const PT = {
     delete: "Delete",
     deleteConfirm: "Really delete the profile?",
     secGeneral: "General",
+    blkWatch: "What is monitored?",
+    blkAlarm: "What happens on alarm?",
+    blkInOut: "In and out",
+    blkAuto: "What switches by itself?",
+    blkGeneral: "Name, icon, button, area",
+    showAll: "Show all settings",
+    profileOn: "Profile on",
+    profileOnHint: "Off: the profile cannot be armed, is not in the selection or on the buttons, and its automation does not run. The settings are kept.",
+    autoOn: "Automation on",
+    autoOnHint: "Off: nothing switches this profile by itself – no time, no “arm when everyone is away”, no “On return”, no “arm when the door closes”.",
+    sum: {
+      watch: "{g} sensor groups, {n} sensors",
+      sirens: "{n} sirens",
+      noSirens: "no siren",
+      silent: "silent",
+      reaction: "{m} min, {c} cycles",
+      exit: "exit {s} s",
+      entry: "entry {s} s",
+      passage: "passage on",
+      exitDetect: "going out without PIN on",
+      arm: "arm {t}",
+      disarm: "disarm {t}",
+      schedule: "schedule",
+      away: "everyone away ({n})",
+      awayEntity: "own trigger",
+      close: "door closing",
+      nothing: "nothing",
+      autoOff: "automation off",
+      off: "profile off",
+    },
+    entityMin: "Minimum duration of the trigger (seconds)",
     secWatch: "What is monitored",
     secTimes: "Times",
     secArming: "When arming",
@@ -232,7 +307,8 @@ const PT = {
     exitInsideNone: "No suitable sensors found (motion sensors, lights, switches).",
     exitNoInside: "Without a sensor in the house the silent waiting time applies to every opening of the entry door while someone is home – also to a break-in: the siren would only come after the waiting time. The message with “Alarm now” still comes immediately. Recommendation: add a motion sensor in the hallway or on the stairs, or the stair light.",
     exitExpert: "Allow a longer waiting time (up to 15 minutes, expert option)",
-    exitExpertWarn: "A break-in without a sensor in the house would stay silent that long. Only choose this if your phones really take that long to report “away”.",
+    exitExpertWarn: "Now you can enter up to 15 above under “Silent waiting time (minutes)”. A break-in without a sensor in the house would stay silent that long. Only choose this if your phones really take that long to report “away”.",
+    exitWaitMax: "at most {m}",
     exitNoDelay: "The profile has no entry delay – without it there is nothing to postpone.",
     passageOn: "Allow passage",
     passageHint: "Meant for profiles that only watch the outer shell: sensors inside stay armed – the passage only helps at the outer doors. Coming in: during the entry delay, PIN or card and any profile key (or the passage key) at the keypad. Going out: while armed, PIN or card and any profile key (never switches profile) or the passage key.",
@@ -284,9 +360,9 @@ const PT = {
     awayEntityState: "This state means “all away”",
     awayEntityStates: { on: "on", off: "off", not_home: "not home (not_home, e.g. a person group)" },
     awayEntityPersons: "An own trigger is set (under “More settings”): the persons here are ignored for “all away” – and so are their signals under System → Presence. Only the entity counts.",
-    awayEntityWarn: "Hauswacht then no longer checks itself whether everyone is really away: when the entity shows the state, it arms after the waiting time – whatever phones and locations say. If the entity is wrong while someone is home, there is a false alarm. Unknown or unavailable never counts as away.",
+    awayEntityWarn: "Hauswacht then no longer checks itself whether everyone is really away: when the entity shows the state – for at least the minimum duration –, it arms at once – whatever phones and locations say. If the entity is wrong while someone is home, there is a false alarm. Unknown or unavailable never counts as away.",
     persons: "Arm when all these persons are away",
-    awayDelay: "Waiting time when everyone is away (min)",
+    awayDelay: "Confirmation window when everyone leaves (min)",
     passagePhoneMoved: "Letting in by phone has moved: above at “On return” → “Let in (passage)”.",
     secReturn: "On return",
     returnIntro: "What Hauswacht does when a certain person comes home. It is based on the person state in Home Assistant (usually the phone).",
@@ -308,6 +384,14 @@ const PT = {
     approachHow: "If one of the persons approached in the last {v} minutes (direction “towards”), Hauswacht waits {s} s instead of {n} s for the phone after the door opens. Whoever did not approach – such as a burglar – still only has {n} s.",
     apply: "apply",
     noFix: "⚠ no location – never counts as away",
+    ways: { ha: "Home Assistant decides", all: "Hauswacht confirms", one: "one is enough (after a door)" },
+    wayHa: "Home Assistant decides: {e}, “away” after {s} s",
+    wayHaPerson: "the person",
+    wayHint: "This is how Hauswacht decides whether this person is away. Set it under System → Presence (button below).",
+    presenceLink: "How is it decided whether someone is away? Open System → Presence",
+    presenceUnsaved: "The profile has unsaved changes. Switch to System → Presence anyway? The changes will be lost.",
+    windowNone: "No confirmation window needed: Home Assistant decides for all ticked persons – the minimum duration is the confirmation.",
+    windowFor: "Only applies to persons who need proof: {names}. Persons with “Home Assistant decides” count as soon as their minimum duration is over.",
     noFixHint: "Hauswacht finds no location with coordinates for this person (e.g. Companion app with location). Without a location outside, the person never counts as away: “arm when all away” then waits forever, “On return” never triggers. Fix: set the location in the Companion app to “Always” or add a GPS tracker as a signal under System → Presence.",
     returnModes: { off: "Nothing", auto_only: "Disarm, only if armed automatically", door: "Disarm with door proof", always: "Disarm, also after arming by hand", passage: "Let in (passage)" },
     returnHow: {
@@ -333,8 +417,9 @@ const PT = {
       daily: "daily",
       autoArm: "Arm at {t} ({days}).",
       autoDisarm: "Disarm at {t} ({days}).",
-      autoAway: "Arm when all {n} persons have been reliably away for {m} minutes.",
-      autoEntity: "Arm when “{e}” has shown “{s}” for {m} minutes – the persons do not count for that.",
+      autoAway: "Armed at once as soon as all {n} persons are surely away. Whoever needs proof ({names}) must be confirmed within {m} minutes of the first “away”, otherwise the window expires. What “surely away” means per person is shown next to the name.",
+      autoAwayHa: "Armed at once as soon as all {n} persons are away – each as soon as their value has shown “away” for the minimum duration (Home Assistant decides). There is no confirmation window then.",
+      autoEntity: "Armed at once when “{e}” shows “{s}” for at least {min} s – the persons do not count for that.",
       closeOff: "Off: after arming, the full exit delay always runs.",
       closeOn: "Door open, out, door closed – {s} s later the system is armed instead of after the {exit} s exit delay.",
       closeNoDoors: "On, but no exit door chosen yet.",
@@ -372,8 +457,10 @@ const PT = {
       auto_disarm_time: "Time at which Hauswacht disarms this profile – also if you armed it by hand, but never during the entry delay or an alarm. Empty = off.",
       auto_weekdays: "The times apply on these days. None ticked = daily. If “Disarm at” is before “Arm at” (overnight), the morning belongs to the night before.",
       auto_schedule: "For different times per weekday: a schedule helper of Home Assistant. Start of a time block = armed, end = disarmed. The weekdays above do not apply to it.",
-      auto_away_persons: "When all chosen persons are reliably away (with proof, see System → Presence), Hauswacht arms after the waiting time. Unknown or unavailable never counts as away.",
-      auto_away_delay: "This long everyone has to be away before arming. If someone comes back in that time, nothing happens. Also absorbs short dropouts of phones.",
+      auto_away_persons: "When all chosen persons are reliably away (with proof, see System → Presence), Hauswacht arms at once (within the confirmation window). Unknown or unavailable never counts as away.",
+      auto_away_delay: "Confirmation window (from 0.67): the last person's first “away” opens it. If they are surely away within this time, the profile arms at once. If the confirmation comes later, the window expires – then nothing arms, and you get a system message. The window only applies to persons who need proof (“Hauswacht confirms”, “one is enough”) – persons with “Home Assistant decides” count as soon as their minimum duration is over and neither open nor limit the window (from 0.67.0b4). Choose: as long as Hauswacht needs until the proof when leaving (shown by the check-up and measurements) plus a buffer.",
+      profile_enabled: "Off: the profile cannot be armed, disappears from the selection and from the keypad buttons, its automation does not run, the check-up does not check it. The settings are kept. Switching off only works while it is disarmed; at least one profile stays on.",
+      auto_enabled: "Off: nothing switches this profile by itself – no time, no schedule, no “arm when everyone is away”, no “On return”, no “arm when the door closes”. By hand everything works as usual. Good e.g. for holidays; also as a switch entity.",
       close_enabled: "On: after arming it is enough to go through an exit door and close it – then the system is armed without waiting for the full exit delay. The exit doors may be open when arming.",
       close_doors: "You leave through these doors, e.g. front and back door.",
       close_settle: "This long the door has to stay closed after closing before arming. If it opens again before, the time starts over.",
@@ -404,6 +491,7 @@ const PT = {
     volumes: { low: "low", medium: "medium", high: "high", very_high: "very high" },
     days: { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" },
     errors: {
+      last_profile: "At least one profile must stay switched on.",
       profile_name_required: "Please enter a name.",
       profile_name_taken: "This name already exists.",
       panel_mode_taken: "Another profile in this area already has this button.",
@@ -432,6 +520,7 @@ const PROFILE_STYLE = `
   .days .chk { padding: 2px 0; }
   .tool { display: flex; gap: 8px; flex-wrap: wrap; }
   a.b { text-decoration: none; font-size: .9rem; padding: 6px 14px; }
+  .way { margin-left: 8px; font-size: .85rem; color: var(--secondary-text-color); cursor: help; }
   .nofix { margin-left: 8px; font-size: .85rem; color: var(--warning-color, #ff9800); cursor: help; }
   .info { border: none; background: none; color: var(--primary-color); cursor: help; font-size: 1rem; padding: 0 2px; }
   .tip[hidden] { display: none; }
@@ -439,6 +528,15 @@ const PROFILE_STYLE = `
   .how { margin: 8px 0 4px; font-size: .9rem; }
   .warn { margin: 6px 0; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--warning-color, #ff9800); background: var(--secondary-background-color); font-size: .9rem; }
   details.more { margin-top: 10px; }
+  details.blk { margin-top: 12px; border-top: 1px solid var(--divider-color); padding-top: 6px; }
+  details.blk > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  details.blk > summary::-webkit-details-marker { display: none; }
+  details.blk > summary::before { content: "▸"; color: var(--secondary-text-color); }
+  details.blk[open] > summary::before { content: "▾"; }
+  details.blk > summary .t { font-weight: 500; }
+  details.blk > summary .s { color: var(--secondary-text-color); font-size: .9rem; }
+  details.blk > summary .w { color: var(--warning-color, #ff9800); }
+  .flags { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0; }
   details.more summary { cursor: pointer; color: var(--primary-color); }
 `;
 
@@ -454,13 +552,80 @@ class HauswachtProfileEditor extends HTMLElement {
     this._draft = JSON.parse(JSON.stringify(base || edit.defaults));
     this._errors = {};
     this._busy = false;
-    this._opened = new Set(); // offene „Mehr Einstellungen“
+    this._opened = new Set(); // offene „Mehr Einstellungen“ (nur noch mit „Alle Einstellungen“)
+    // Aufgeklappte Blöcke (ADR 0023): gemerkt im Browser; ein neues Profil startet mit allen offen
+    this._blocks = this.profile ? this._loadBlocks() : new Set(["watch", "alarm", "inout", "auto", "general"]);
+    this._all = this._loadFlag("hauswacht.profileAll");
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._render();
+    // Stand nach dem ersten Zeichnen: für „System → Anwesenheit öffnen“ (ungespeichert?)
+    this._collect();
+    this._start = JSON.stringify(this._draft);
   }
 
   get _lang() {
     return (this.hass?.language || "en").startsWith("de") ? "de" : "en";
+  }
+
+  _loadBlocks() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem("hauswacht.profileBlocks") || "null");
+      return new Set(Array.isArray(raw) ? raw : ["watch"]);
+    } catch (_err) {
+      return new Set(["watch"]);
+    }
+  }
+
+  _saveBlocks() {
+    try {
+      window.localStorage.setItem("hauswacht.profileBlocks", JSON.stringify([...this._blocks]));
+      window.localStorage.setItem("hauswacht.profileAll", this._all ? "1" : "0");
+    } catch (_err) {
+      /* ohne Speicher im Browser: nur für diese Sitzung */
+    }
+  }
+
+  _loadFlag(key) {
+    try {
+      return window.localStorage.getItem(key) === "1";
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  _block(id, title, summary, body) {
+    const warn = body.includes('class="warn"') || body.includes('class="err"');
+    return `<details class="blk" data-blk="${pe(id)}" ${this._blocks.has(id) ? "open" : ""}><summary><span class="t">${pe(title)}</span><span class="s">${pe(summary)}</span>${warn ? '<span class="w">⚠</span>' : ""}</summary>${body}</details>`;
+  }
+
+  _summary(id, members) {
+    const d = this._draft;
+    const m = this._t("sum");
+    const a = d.automation;
+    if (id === "watch") return m.watch.replace("{g}", d.zones.length).replace("{n}", members.length);
+    if (id === "alarm") {
+      const sirens = d.sirens.length ? m.sirens.replace("{n}", d.sirens.length) : m.noSirens;
+      const reaction = m.reaction.replace("{m}", Math.round((Number(d.reaction_time) || 0) / 6) / 10).replace("{c}", d.max_alarm_cycles);
+      return [sirens, d.silent ? m.silent : null, reaction].filter(Boolean).join(", ");
+    }
+    if (id === "inout") {
+      return [m.exit.replace("{s}", d.exit_delay), m.entry.replace("{s}", d.entry_delay), d.passage?.enabled ? m.passage : null, d.exit_detect?.enabled ? m.exitDetect : null].filter(Boolean).join(", ");
+    }
+    if (id === "auto") {
+      if (d.enabled === false) return m.off;
+      if (d.auto_enabled === false) return m.autoOff;
+      const parts = [
+        a.auto_arm_time ? m.arm.replace("{t}", a.auto_arm_time.slice(0, 5)) : null,
+        a.auto_disarm_time ? m.disarm.replace("{t}", a.auto_disarm_time.slice(0, 5)) : null,
+        a.auto_schedule ? m.schedule : null,
+        a.auto_away_entity ? m.awayEntity : a.auto_away_persons.length ? m.away.replace("{n}", a.auto_away_persons.length) : null,
+        d.return && d.return.mode !== "off" ? `${this._t("secReturn")}: ${(this._t("returnModes") || {})[d.return.mode] || d.return.mode}` : null,
+        d.arm_on_close?.enabled ? m.close : null,
+      ].filter(Boolean);
+      return parts.length ? parts.join(", ") : m.nothing;
+    }
+    if (id === "general") return [d.name, (this._t("modes") || {})[d.panel_mode] || d.panel_mode].filter(Boolean).join(", ");
+    return "";
   }
 
   _t(key) {
@@ -578,7 +743,8 @@ class HauswachtProfileEditor extends HTMLElement {
   }
 
   _more(id, body) {
-    return `<details class="more" data-more="${pe(id)}" ${this._opened.has(id) ? "open" : ""}><summary>${pe(this._t("moreSettings"))}</summary>${body}</details>`;
+    // Seltenere Einstellungen: nur mit „Alle Einstellungen zeigen“ (ADR 0023)
+    return this._all ? `<div class="more" data-more="${pe(id)}">${body}</div>` : "";
   }
 
   // „So verhält sich das:“ – ein Satz, der sich mit den Werten sofort ändert
@@ -612,8 +778,11 @@ class HauswachtProfileEditor extends HTMLElement {
         if (a.auto_arm_time) parts.push(fill(h.autoArm, { t: a.auto_arm_time, days }));
         if (a.auto_disarm_time) parts.push(fill(h.autoDisarm, { t: a.auto_disarm_time, days }));
       }
-      if (a.auto_away_entity) parts.push(fill(h.autoEntity, { e: this._name(a.auto_away_entity), s: a.auto_away_entity_state || "on", m: a.auto_away_delay }));
-      else if (a.auto_away_persons.length) parts.push(fill(h.autoAway, { n: a.auto_away_persons.length, m: a.auto_away_delay }));
+      if (a.auto_away_entity) parts.push(fill(h.autoEntity, { e: this._name(a.auto_away_entity), s: a.auto_away_entity_state || "on", min: a.auto_away_entity_min ?? 60 }));
+      else if (a.auto_away_persons.length) {
+        const proof = this._proofPersons(this.settings.profile_edit.choices, a);
+        parts.push(fill(proof.length ? h.autoAway : h.autoAwayHa, { n: a.auto_away_persons.length, m: a.auto_away_delay, names: proof.map((x) => x.name).join(", ") }));
+      }
       return parts.length ? parts.join(" ") : h.autoOff;
     }
     if (id === "close") {
@@ -665,54 +834,35 @@ class HauswachtProfileEditor extends HTMLElement {
     const t = (group, v) => (this._t(group) || {})[v] || v;
     const areas = c.areas.length > 1 ? this._select("area", d.area, this._t("area"), c.areas.map((x) => [x.id, x.name])) : "";
     const inf = (key) => this._info(key, true);
-    return `
-      <h2>${pe(this.profile ? this._t("titleEdit") : this._t("titleNew"))}</h2>
-      <div class="sec">${pe(this._t("secGeneral"))}</div>
-      ${this._text("name", d.name, this._t("name"))}
+    const flags = `<div class="flags"><div class="chk"><input type="checkbox" data-k="enabled" data-bool="1" ${d.enabled === false ? "" : "checked"}><span><b>${pe(this._t("profileOn"))}</b>${inf("profile_enabled")}</span></div>
+      <div class="chk"><input type="checkbox" data-k="auto_enabled" data-bool="1" ${d.auto_enabled === false ? "" : "checked"} ${d.enabled === false ? "disabled" : ""}><span><b>${pe(this._t("autoOn"))}</b>${inf("auto_enabled")}</span></div>
+      <div class="chk"><input type="checkbox" data-all="1" ${this._all ? "checked" : ""}><span>${pe(this._t("showAll"))}</span></div></div>
+      ${d.enabled === false ? `<div class="muted">${pe(this._t("profileOnHint"))}</div>` : d.auto_enabled === false ? `<div class="muted">${pe(this._t("autoOnHint"))}</div>` : ""}`;
+    const generalBody = `${this._text("name", d.name, this._t("name"))}
       ${this._select("panel_mode", d.panel_mode, this._t("button"), c.panel_modes.map((m) => [m, t("modes", m)]))}
       ${areas}
-      ${this._more("general", this._text("icon", d.icon, this._t("icon")))}
-      <div class="sec">${pe(this._t("secWatch"))}</div>
-      ${this._multi("zones", d.zones, this.settings.groups.map((g) => [g.id, g.name]), this._t("zones"))}
+      ${this._more("general", this._text("icon", d.icon, this._t("icon")))}`;
+    const watchBody = `      ${this._multi("zones", d.zones, this.settings.groups.map((g) => [g.id, g.name]), this._t("zones"))}
       ${this._multi("excluded", d.excluded, members.map((id) => [id, this._name(id)]), this._t("excluded"), this._t("noMembers"))}
       ${c.rules.length ? this._multi("rules", d.rules, c.rules.map((r) => [r.id, r.name]), this._t("rules")) : ""}
       ${c.tilt ? this._check("tilt_allowed", d.tilt_allowed, this._t("tilt")) : ""}
-      <div class="sec">${pe(this._t("secTimes"))}</div>
-      <div class="two">${this._num("exit_delay", d.exit_delay, this._t("exit"), 0, lim.delay)}${this._num("entry_delay", d.entry_delay, this._t("entry"), 0, lim.delay)}</div>
-      ${this._how("times")}
-      ${this._more("times", `<div class="two">${this._num("reaction_time", d.reaction_time, this._t("reaction"), 1, lim.reaction)}${this._num("max_alarm_cycles", d.max_alarm_cycles, this._t("cycles"), 1, lim.cycles)}</div>`)}
       <div class="sec">${pe(this._t("secArming"))}</div>
       ${this._select("open_policy", d.open_policy, this._t("openPolicy"), c.open_policies.map((p) => [p, t("policy", p)]))}
       ${this._how("arming")}
       ${this._more("arming", `${this._select("unavailable_policy", d.unavailable_policy, this._t("unavailablePolicy"), c.unavailable_policies.map((p) => [p, t("policy", p) + (p === "bypass_auto" ? this._t("experts") : "")]))}
       ${this._check("tamper_triggers_alarm", d.tamper_triggers_alarm, this._t("tamper"))}`)}
-      <div class="sec">${pe(this._t("secReaction"))}</div>
-      ${this._multi("sirens", d.sirens, c.sirens.map((x) => [x.id, x.name]), this._t("sirens"), this._t("noSirens"))}
+`;
+    const alarmBody = `      ${this._multi("sirens", d.sirens, c.sirens.map((x) => [x.id, x.name]), this._t("sirens"), this._t("noSirens"))}
       ${this._check("silent", d.silent, this._t("silent"))}
       ${this._multi("notify", d.notify, c.notify.map((x) => [x.id, x.name]), this._t("notify"))}
       ${this._how("reaction")}
       ${this._more("reaction", `<div class="two"><div>${this._select("siren_tone", d.siren_tone, this._t("tone"), c.tones.map((x) => [x, t("tones", x)]))}</div>
       <div>${this._select("siren_volume", d.siren_volume, this._t("volume"), c.volumes.map((x) => [x, t("volumes", x)]))}</div></div>
       ${this._multi("speakers", d.speakers, c.speakers.map((x) => [x.id, x.name]), this._t("speakers"))}`)}
-      <div class="sec">${pe(this._t("secAuto"))}</div>
-      <div class="two"><div><label>${pe(this._t("armTime"))}${inf("auto_arm_time")}</label><input type="time" data-a="auto_arm_time" value="${pe(a.auto_arm_time || "")}"></div>
-      <div><label>${pe(this._t("disarmTime"))}${inf("auto_disarm_time")}</label><input type="time" data-a="auto_disarm_time" value="${pe(a.auto_disarm_time || "")}"></div></div>
-      <label>${pe(this._t("weekdays"))}${inf("auto_weekdays")}</label><div class="days">${c.weekdays.map((w) => `<div class="chk"><input type="checkbox" data-am="auto_weekdays" value="${w}" ${a.auto_weekdays.includes(w) ? "checked" : ""}><span>${pe(t("days", w))}</span></div>`).join("")}</div>
-      <label>${pe(this._t("persons"))}${inf("auto_away_persons")}</label>${c.persons.map((x) => `<div class="chk"><input type="checkbox" data-am="auto_away_persons" value="${pe(x.id)}" ${a.auto_away_persons.includes(x.id) ? "checked" : ""}><span>${pe(x.name)}</span>${this._noFix(x)}</div>`).join("") || `<div class="muted">${pe(this._t("none"))}</div>`}
-      ${a.auto_away_entity ? `<div class="warn">${pe(this._t("awayEntityPersons"))}</div>` : ""}
-      <label>${pe(this._t("awayDelay"))}${inf("auto_away_delay")}</label><input class="small" type="number" min="1" max="${lim.away_delay}" data-a="auto_away_delay" data-num="1" value="${pe(a.auto_away_delay)}">
-      ${this._how("auto")}
-      ${this._more("auto", `<label>${pe(this._t("awayEntity"))}</label>${this._awayEntityPick(c, a)}
-      ${a.auto_away_entity ? `<label>${pe(this._t("awayEntityState"))}</label><select data-a="auto_away_entity_state">${Object.entries(this._t("awayEntityStates")).map(([v, l]) => `<option value="${v}" ${v === (a.auto_away_entity_state || "on") ? "selected" : ""}>${pe(l)}</option>`).join("")}</select><div class="warn">${pe(this._t("awayEntityWarn"))}</div>` : ""}
-      <label>${pe(this._t("schedule"))}${inf("auto_schedule")}</label><select data-a="auto_schedule"><option value="">${pe(this._t("noSchedule"))}</option>${c.schedules.map((x) => `<option value="${pe(x.id)}" ${x.id === a.auto_schedule ? "selected" : ""}>${pe(x.name)}</option>`).join("")}</select>
-      <div class="tool" style="margin-top:6px"><a class="b" href="/config/helpers" target="_blank" rel="noopener">${pe(this._t("scheduleCreate"))}</a><button class="b" data-act="refresh">${pe(this._t("refreshLists"))}</button></div>
-      <div class="muted">${pe(this._t("scheduleHint"))}</div>`)}
-${this._returnSection(c, lim, t)}
-      <div class="sec">${pe(this._t("secClose"))}</div>
-      <div class="chk"><input type="checkbox" data-c="enabled" ${close.enabled ? "checked" : ""}><span>${pe(this._t("closeOn"))}${inf("close_enabled")}</span></div>
-      ${close.enabled ? `<label>${pe(this._t("doors"))}${inf("close_doors")}</label>${doors.map((id) => `<div class="chk"><input type="checkbox" data-cm="doors" value="${pe(id)}" ${close.doors.includes(id) ? "checked" : ""}><span>${pe(this._name(id))}</span></div>`).join("") || `<div class="muted">${pe(this._t("noDoors"))}</div>`}` : ""}
-      ${this._how("close")}
-      ${close.enabled ? this._more("close", `<label>${pe(this._t("settle"))}${inf("close_settle")}</label><input class="small" type="number" min="1" max="${lim.settle}" data-c="settle" data-num="1" value="${pe(close.settle)}">`) : ""}
+      ${this._more("times", `<div class="two">${this._num("reaction_time", d.reaction_time, this._t("reaction"), 1, lim.reaction)}${this._num("max_alarm_cycles", d.max_alarm_cycles, this._t("cycles"), 1, lim.cycles)}</div>`)}
+`;
+    const inoutBody = `      <div class="two">${this._num("exit_delay", d.exit_delay, this._t("exit"), 0, lim.delay)}${this._num("entry_delay", d.entry_delay, this._t("entry"), 0, lim.delay)}</div>
+      ${this._how("times")}
       <div class="sec">${pe(this._t("secPassage"))}</div>
       <div class="chk"><input type="checkbox" data-p="enabled" ${pass.enabled ? "checked" : ""}><span>${pe(this._t("passageOn"))}${inf("passage_enabled")}</span></div>
       <div class="muted">${pe(this._t("passageHint"))}</div>
@@ -724,6 +874,36 @@ ${this._returnSection(c, lim, t)}
       <label>${pe(this._t("passageOutEnd"))}${inf("passage_out_end")}</label><select data-p="out_end">${["time", "returned"].map((v) => `<option value="${v}" ${v === pass.out_end ? "selected" : ""}>${pe(t("outEnd", v))}</option>`).join("")}</select>`) : ""}
       <div class="muted">${pe(this._t("passagePhoneMoved"))}</div>
       ${this._exitSection(c, d, lim, inf)}
+`;
+    const autoBody = `      <div class="two"><div><label>${pe(this._t("armTime"))}${inf("auto_arm_time")}</label><input type="time" data-a="auto_arm_time" value="${pe(a.auto_arm_time || "")}"></div>
+      <div><label>${pe(this._t("disarmTime"))}${inf("auto_disarm_time")}</label><input type="time" data-a="auto_disarm_time" value="${pe(a.auto_disarm_time || "")}"></div></div>
+      <label>${pe(this._t("weekdays"))}${inf("auto_weekdays")}</label><div class="days">${c.weekdays.map((w) => `<div class="chk"><input type="checkbox" data-am="auto_weekdays" value="${w}" ${a.auto_weekdays.includes(w) ? "checked" : ""}><span>${pe(t("days", w))}</span></div>`).join("")}</div>
+      <label>${pe(this._t("persons"))}${inf("auto_away_persons")}</label>${c.persons.map((x) => `<div class="chk"><input type="checkbox" data-am="auto_away_persons" value="${pe(x.id)}" ${a.auto_away_persons.includes(x.id) ? "checked" : ""}><span>${pe(x.name)}</span>${this._way(x)}${this._noFix(x)}</div>`).join("") || `<div class="muted">${pe(this._t("none"))}</div>`}
+      ${c.persons.length && !a.auto_away_entity ? `<div class="tool" style="margin-top:6px"><button class="b" data-act="presence">${pe(this._t("presenceLink"))}</button></div>` : ""}
+      ${a.auto_away_entity ? `<div class="warn">${pe(this._t("awayEntityPersons"))}</div>` : ""}
+      ${this._windowField(c, a, lim, inf)}
+      ${this._how("auto")}
+      ${this._more("auto", `<label>${pe(this._t("awayEntity"))}</label>${this._awayEntityPick(c, a)}
+      ${a.auto_away_entity ? `<label>${pe(this._t("awayEntityState"))}</label><select data-a="auto_away_entity_state">${Object.entries(this._t("awayEntityStates")).map(([v, l]) => `<option value="${v}" ${v === (a.auto_away_entity_state || "on") ? "selected" : ""}>${pe(l)}</option>`).join("")}</select><div class="warn">${pe(this._t("awayEntityWarn"))}</div>
+      <label>${pe(this._t("entityMin"))}</label><input class="small" type="number" min="0" max="1800" data-a="auto_away_entity_min" data-num="1" value="${pe(a.auto_away_entity_min ?? 60)}">` : ""}
+      <label>${pe(this._t("schedule"))}${inf("auto_schedule")}</label><select data-a="auto_schedule"><option value="">${pe(this._t("noSchedule"))}</option>${c.schedules.map((x) => `<option value="${pe(x.id)}" ${x.id === a.auto_schedule ? "selected" : ""}>${pe(x.name)}</option>`).join("")}</select>
+      <div class="tool" style="margin-top:6px"><a class="b" href="/config/helpers" target="_blank" rel="noopener">${pe(this._t("scheduleCreate"))}</a><button class="b" data-act="refresh">${pe(this._t("refreshLists"))}</button></div>
+      <div class="muted">${pe(this._t("scheduleHint"))}</div>`)}
+${this._returnSection(c, lim, t)}
+      <div class="sec">${pe(this._t("secClose"))}</div>
+      <div class="chk"><input type="checkbox" data-c="enabled" ${close.enabled ? "checked" : ""}><span>${pe(this._t("closeOn"))}${inf("close_enabled")}</span></div>
+      ${close.enabled ? `<label>${pe(this._t("doors"))}${inf("close_doors")}</label>${doors.map((id) => `<div class="chk"><input type="checkbox" data-cm="doors" value="${pe(id)}" ${close.doors.includes(id) ? "checked" : ""}><span>${pe(this._name(id))}</span></div>`).join("") || `<div class="muted">${pe(this._t("noDoors"))}</div>`}` : ""}
+      ${this._how("close")}
+      ${close.enabled ? this._more("close", `<label>${pe(this._t("settle"))}${inf("close_settle")}</label><input class="small" type="number" min="1" max="${lim.settle}" data-c="settle" data-num="1" value="${pe(close.settle)}">`) : ""}
+`;
+    return `
+      <h2>${pe(this.profile ? this._t("titleEdit") : this._t("titleNew"))}</h2>
+      ${flags}
+      ${this._block("watch", this._t("blkWatch"), this._summary("watch", members), watchBody)}
+      ${this._block("alarm", this._t("blkAlarm"), this._summary("alarm", members), alarmBody)}
+      ${this._block("inout", this._t("blkInOut"), this._summary("inout", members), inoutBody)}
+      ${this._block("auto", this._t("blkAuto"), this._summary("auto", members), autoBody)}
+      ${this._block("general", this._t("blkGeneral"), this._summary("general", members), generalBody)}
       ${this._err("base")}`;
   }
 
@@ -739,11 +919,12 @@ ${this._returnSection(c, lim, t)}
       : `<div class="muted">${pe(this._t("exitInsideNone"))}</div>`;
     return `<div class="chk" style="margin-top:12px"><input type="checkbox" data-x="enabled" ${x.enabled ? "checked" : ""}><span><b>${pe(this._t("exitOn"))}</b>${inf("exit_enabled")}</span></div>
       ${x.enabled && !Number(d.entry_delay) ? `<div class="warn">${pe(this._t("exitNoDelay"))}</div>` : ""}
-      ${x.enabled ? `${x.inside.length ? "" : `<label>${pe(this._t("exitWait"))}${inf("exit_wait")}</label><input class="small" type="number" min="1" max="${max}" data-x="wait" data-num="1" value="${pe(Math.min(x.wait, max))}">`}
+      ${x.enabled ? `${x.inside.length ? "" : `<label>${pe(this._t("exitWait"))}${inf("exit_wait")}</label><input class="small" type="number" min="1" max="${max}" data-x="wait" data-num="1" value="${pe(Math.min(x.wait, max))}"> <span class="muted">${pe(this._t("exitWaitMax").replace("{m}", max))}</span>
+      ${this._more("exit", `<div class="chk"><input type="checkbox" data-x="expert" ${x.expert ? "checked" : ""}><span>${pe(this._t("exitExpert"))}</span></div>${x.expert ? `<div class="warn">${pe(this._t("exitExpertWarn"))}</div>` : ""}`)}`}
       <label>${pe(this._t("exitInside"))}${inf("exit_inside")}</label><div class="scroll">${inside}</div>
       ${x.inside.length ? "" : `<div class="warn">${pe(this._t("exitNoInside"))}</div>`}` : ""}
       ${this._how("exit")}
-      ${x.enabled ? this._more("exit", `<div class="chk"><input type="checkbox" data-x="expert" ${x.expert ? "checked" : ""}><span>${pe(this._t("exitExpert"))}</span></div>${x.expert ? `<div class="warn">${pe(this._t("exitExpertWarn"))}</div>` : ""}`) : ""}`;
+`;
   }
 
   // --- Bei Rückkehr (ADR 0015) ----------------------------------------------------
@@ -753,6 +934,34 @@ ${this._returnSection(c, lim, t)}
     const text = this._t("info")[key] || "";
     if (optional && !text) return "";
     return ` <button type="button" class="info" data-info="${pe(key)}" title="${pe(text)}" aria-label="${pe(this._t("infoLabel"))}">ⓘ</button><span class="tip" data-tip="${pe(key)}" hidden>${pe(text)}</span>`;
+  }
+
+  // Wie System → Anwesenheit über die Person entscheidet (ADR 0022) – nur Anzeige, geändert wird dort
+  _way(person) {
+    const ways = this._t("ways");
+    if (!person.way || !ways[person.way]) return "";
+    const text = person.way === "ha"
+      ? this._t("wayHa").replace("{e}", person.trigger === person.id ? this._t("wayHaPerson") : person.trigger_name || person.trigger).replace("{s}", person.min ?? 60)
+      : ways[person.way];
+    return `<span class="way" title="${pe(this._t("wayHint"))}">${pe(text)}</span>`;
+  }
+
+  // Wer bei „alle weg“ einen Beleg braucht – nur für sie gilt das Bestätigungsfenster (ADR 0022)
+  _proofPersons(c, a) {
+    if (a.auto_away_entity) return [];
+    return c.persons.filter((x) => a.auto_away_persons.includes(x.id) && x.way !== "ha");
+  }
+
+  // Bestätigungsfenster nur, wenn jemand einen Beleg braucht; sonst bleibt der Wert gespeichert
+  _windowField(c, a, lim, inf) {
+    const field = `<input class="small" type="number" min="1" max="${lim.away_delay}" data-a="auto_away_delay" data-num="1" value="${pe(a.auto_away_delay)}">`;
+    if (!a.auto_away_persons.length && !a.auto_away_entity) return `<label>${pe(this._t("awayDelay"))}${inf("auto_away_delay")}</label>${field}`;
+    const proof = this._proofPersons(c, a);
+    if (!proof.length) {
+      return `<input type="hidden" data-a="auto_away_delay" data-num="1" value="${pe(a.auto_away_delay)}"><div class="muted" style="margin-top:8px">${pe(this._t("windowNone"))}</div>`;
+    }
+    const names = proof.map((x) => x.name).join(", ");
+    return `<label>${pe(this._t("awayDelay"))}${inf("auto_away_delay")}</label>${field}<div class="muted">${pe(this._t("windowFor").replace("{names}", names))}</div>`;
   }
 
   _noFix(person) {
@@ -917,6 +1126,7 @@ ${this._returnSection(c, lim, t)}
         const act = btn.dataset.act;
         if (act === "cancel") this._close();
         else if (act === "refresh") this._refreshChoices();
+        else if (act === "presence") this._gotoPresence();
         else if (act === "save") {
           this._collect();
           this._apply("profile_save", this._payload());
@@ -953,7 +1163,23 @@ ${this._returnSection(c, lim, t)}
       this.shadowRoot.querySelector(".sheet").scrollTop = top;
     };
     this.shadowRoot.querySelector('[data-r="approach_delay"]')?.addEventListener("change", redraw);
+    // Blöcke auf/zu merken; „Alle Einstellungen zeigen“; Profil/Automatik an/aus (ADR 0023)
+    this.shadowRoot.querySelectorAll("details[data-blk]").forEach((el) =>
+      el.addEventListener("toggle", () => {
+        if (el.open) this._blocks.add(el.dataset.blk);
+        else this._blocks.delete(el.dataset.blk);
+        this._saveBlocks();
+      })
+    );
+    this.shadowRoot.querySelector("[data-all]")?.addEventListener("change", (ev) => {
+      this._all = ev.target.checked;
+      this._saveBlocks();
+      redraw();
+    });
+    this.shadowRoot.querySelectorAll('[data-k="enabled"], [data-k="auto_enabled"]').forEach((el) => el.addEventListener("change", redraw));
     this.shadowRoot.querySelector("[data-awayent]")?.addEventListener("change", redraw);
+    // Personen bei „alle weg“: ob ein Bestätigungsfenster nötig ist, hängt davon ab (ADR 0022)
+    this.shadowRoot.querySelectorAll('[data-am="auto_away_persons"]').forEach((el) => el.addEventListener("change", redraw));
     this._wirePicker();
     this.shadowRoot.querySelector('[data-act="away-entity-clear"]')?.addEventListener("click", () => {
       this._collect();
@@ -1035,6 +1261,13 @@ ${this._returnSection(c, lim, t)}
     const top = this.shadowRoot.querySelector(".sheet").scrollTop;
     this._render();
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
+  }
+
+  _gotoPresence() {
+    // System → Anwesenheit öffnen; ungespeicherte Änderungen nur nach Rückfrage verwerfen
+    this._collect();
+    if (JSON.stringify(this._draft) !== this._start && !window.confirm(this._t("presenceUnsaved"))) return;
+    this.dispatchEvent(new CustomEvent("hw-goto", { bubbles: true, composed: true, detail: "sys:homecoming" }));
   }
 
   _close() {

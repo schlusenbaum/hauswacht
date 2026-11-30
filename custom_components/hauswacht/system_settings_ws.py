@@ -25,6 +25,7 @@ from .core.away_proof import ACCURACY_MODES, is_locator, parse_proof_settings
 from .core.away_proof import MAX_WEAK_WINDOW as PROOF_MAX_WEAK_WINDOW
 from .core.away_proof import MAX_WINDOW as PROOF_MAX_WINDOW
 from .core.changes.cards import all_cards
+from .core.conflicts import conflict_minutes, conflict_notify
 from .core.controls import (
     ALL_AREAS,
     ARM_KEYS,
@@ -34,8 +35,13 @@ from .core.controls import (
     lock_id_label,
     parse_controls,
 )
-from .core.homecoming import direction_hint, presence
-from .core.presence_rules import DEFAULT_RULES, leaves_by_door, parse_presence_rules
+from .core.homecoming import direction_hint, is_direction, presence
+from .core.presence_rules import (
+    DEFAULT_RULES,
+    default_way,
+    leaves_by_door,
+    parse_presence_rules,
+)
 from .core.profiles import MAX_STALE_HOURS, profile_ids, profile_info, stale_override_hours
 from .core.restart import BEHAVIORS, continue_alarm, restart_behavior
 from .core.returning import parse_return
@@ -69,27 +75,53 @@ def _geofence_choices(
     result = []
     for entity_id in dict.fromkeys(found):
         tracked = hass.states.get(entity_id)
-        if tracked is None or is_locator(tracked.attributes):
-            continue  # mit Koordinaten zählt es ohnehin als Ortung
-        result.append({"id": entity_id, "name": display_name(hass, entity_id)})
+        if tracked is None:
+            continue
+        # Auch mit Koordinaten markierbar (ADR 0022): Vorlagen-Tracker mit festen Koordinaten
+        result.append(
+            {
+                "id": entity_id,
+                "name": display_name(hass, entity_id),
+                "coordinates": is_locator(tracked.attributes),
+            }
+        )
     return result
 
 
 def _presence_rules(options: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    """Ankommen/Weggehen je Person (ADR 0021) – für jede Person, auch ohne Abweichung."""
-    rules = parse_presence_rules(options)
+    """Weg je Person (ADR 0022) und Ankommen/Weggehen je Signal (ADR 0021) – für jede Person."""
+    persons = tuple(_presence_persons(options))
+    rules = parse_presence_rules(options, persons)
     result = {}
-    for person in _presence_persons(options):
+    for person in persons:
+        # Fehlt die Person, hat sie ausdrücklich „Hauswacht bestätigt“ (Standard-Regeln): Mit
+        # ``persons`` nimmt parse_presence_rules beim Standard-Weg „ha“ alle anderen auf.
         rule = rules.get(person, DEFAULT_RULES)
         result[person] = {
             "arrive_off": sorted(rule.arrive_off),
             "leave_off": sorted(rule.leave_off),
+            "leave_on": sorted(rule.leave_on),
             "mode": rule.mode,
             "door": rule.door,
             "trigger": rule.trigger,
-            "trigger_away": rule.trigger_away,
+            "trigger_away": list(rule.trigger_away),
+            "trigger_home": list(rule.trigger_home),
+            "trigger_attr": rule.trigger_attr,
+            "trigger_unknown": rule.trigger_unknown,
+            "trigger_min": rule.trigger_min,
         }
     return result
+
+
+def _directions(hass: HomeAssistant, options: Mapping[str, Any]) -> list[str]:
+    """Signale, die Richtungssensoren sind – sie zählen standardmäßig nur fürs Ankommen."""
+    found: list[str] = []
+    for person in _presence_persons(options):
+        for signal in _signals(options, person):
+            state = hass.states.get(signal)
+            if state is not None and is_direction(state.state, state.attributes):
+                found.append(signal)
+    return sorted(set(found))
 
 
 def _signal_now(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, Any]:
@@ -335,13 +367,27 @@ def build_system_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
             "signal_choices": _entities(hass, ["device_tracker", "binary_sensor", "sensor"]),
             # Ankommen/Weggehen je Signal und Person (ADR 0021) und was die Signale gerade sagen
             "presence": _presence_rules(options),
+            "default_way": default_way(options),
+            # Hinweis bei Widerspruch (ADR 0022)
+            "conflict_minutes": conflict_minutes(options),
+            "conflict_notify": conflict_notify(options),
             "signal_now": _signal_now(hass, options),
-            # Eigener Auslöser je Person: wählbare Entitäten und was sie gerade zeigen
+            "directions": _directions(hass, options),
+            # „Home Assistant entscheidet“ (ADR 0022): wählbare Entitäten jeder Art
             "trigger_choices": [
                 {"id": s.entity_id, "name": display_name(hass, s.entity_id)}
                 for s in sorted(
                     hass.states.async_all(
-                        ["input_boolean", "binary_sensor", "group", "device_tracker", "switch"]
+                        [
+                            "person",
+                            "device_tracker",
+                            "input_boolean",
+                            "input_select",
+                            "binary_sensor",
+                            "sensor",
+                            "group",
+                            "switch",
+                        ]
                     ),
                     key=lambda s: display_name(hass, s.entity_id).casefold(),
                 )

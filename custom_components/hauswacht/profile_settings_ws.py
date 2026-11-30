@@ -27,7 +27,12 @@ from .core.exit_detection import MAX_WAIT, MAX_WAIT_EXPERT, exit_from_input, par
 from .core.passage import MAX_DURATION as PASSAGE_MAX_DURATION
 from .core.passage import MAX_PATH_AFTER as PASSAGE_MAX_AFTER
 from .core.passage import parse_passage, passage_from_input
-from .core.presence_rules import leaves_by_door
+from .core.presence_rules import (
+    DEFAULT_RULES,
+    MODE_HA,
+    leaves_by_door,
+    parse_presence_rules,
+)
 from .core.profiles import (
     DEFAULT_ALARM_CYCLES,
     DEFAULT_ENTRY_DELAY,
@@ -39,6 +44,7 @@ from .core.profiles import (
     MAX_REACTION_TIME,
     PANEL_MODES,
     profile_behaviour,
+    profile_enabled,
     profile_info,
     profile_settings,
 )
@@ -107,7 +113,12 @@ def _profile(options: Any, pid: str) -> dict[str, Any]:
             "auto_away_delay": auto.away_delay,
             "auto_away_entity": auto.away_entity,
             "auto_away_entity_state": auto.away_entity_state,
+            "auto_away_entity_min": auto.away_entity_min,
         },
+        # Profil an/aus und Automatik an/aus (ADR 0023)
+        "enabled": profile_enabled(options, pid),
+        "auto_enabled": options.get("profiles", {}).get(pid, {}).get("auto_enabled", True)
+        is not False,
         # „Bei Rückkehr“ (ADR 0015)
         "return": return_to_storage(parse_return(options, pid)),
         "arm_on_close": {
@@ -174,13 +185,40 @@ def profile_payload(options: Any, pid: str) -> dict[str, Any]:
     return _profile(options, pid)
 
 
+def _person_choice(
+    hass: HomeAssistant,
+    options: Mapping[str, Any],
+    state: Any,
+    proof: Any,
+    ways: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Eine Person für „Scharf, wenn alle weg“, mit ihrem Weg unter System → Anwesenheit."""
+    person = state.entity_id
+    # Fehlt die Person, gilt „Hauswacht bestätigt“ (ausdrücklich gewählt oder Standard)
+    rule = ways.get(person, DEFAULT_RULES)
+    ha = rule.mode == MODE_HA
+    return {
+        "id": person,
+        "name": state.name,
+        "locatable": ha
+        or person in proof.weak
+        or person in leaves_by_door(options)
+        or locatable(hass, person, _signals(options, person), proof.geofence),
+        "way": rule.mode,
+        "trigger": (rule.trigger or person) if ha else None,
+        "trigger_name": display_name(hass, rule.trigger or person) if ha else None,
+        "min": rule.trigger_min if ha else None,
+    }
+
+
 def build_profile_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
     options = main.entry.options
     rules = parse_rules(options)
     areas = parse_areas(options)
     proof = parse_proof_settings(options)
-    weak, geofence = proof.weak, proof.geofence
     registered = [s for s in options.get("sirens", []) if isinstance(s, str)]
+    people = hass.states.async_all("person")
+    ways = parse_presence_rules(options, tuple(x.entity_id for x in people))
     return {
         "profiles": [_profile(options, pid) for pid in options.get("profiles", {})],
         # Empfehlungen aus der Heimkehr-Beobachtung je Person (Annäherung, ADR 0015)
@@ -196,17 +234,9 @@ def build_profile_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
             "volumes": list(VOLUME_LEVELS),
             "notify": _notify_choices(hass),
             "speakers": _speaker_choices(hass),
-            # locatable: kann als weg erkannt werden (Ortung oder „Tür + Signal“) – sonst nie
-            "persons": [
-                {
-                    "id": s.entity_id,
-                    "name": s.name,
-                    "locatable": s.entity_id in weak
-                    or s.entity_id in leaves_by_door(options)
-                    or locatable(hass, s.entity_id, _signals(options, s.entity_id), geofence),
-                }
-                for s in hass.states.async_all("person")
-            ],
+            # locatable: kann als weg erkannt werden (Ortung oder „Tür + Signal“) – sonst nie;
+            # way/trigger/min: wie System → Anwesenheit entscheidet (ADR 0022), nur zur Anzeige
+            "persons": [_person_choice(hass, options, s, proof, ways) for s in people],
             # Melder im Haus für die Ausgangserkennung (ADR 0014): Bewegung, Licht, Schalter
             "inside": sorted(
                 (
@@ -269,7 +299,10 @@ def build_profile_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
                 "auto_away_delay": DEFAULT_AWAY_DELAY,
                 "auto_away_entity": None,
                 "auto_away_entity_state": "on",
+                "auto_away_entity_min": 60,
             },
+            "enabled": True,
+            "auto_enabled": True,
             "return": return_to_storage(ReturnConfig()),
             "arm_on_close": {"enabled": False, "doors": [], "settle": DEFAULT_SETTLE},
             "passage": passage_from_input({}),

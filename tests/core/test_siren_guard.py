@@ -171,7 +171,7 @@ def test_explicit_stop_of_foreign_device_is_blocked() -> None:
 
 @pytest.mark.parametrize("fire", [FireIndicator.ACTIVE, FireIndicator.UNKNOWN])
 def test_fire_anywhere_blocks_every_stop(fire: FireIndicator) -> None:
-    # Einbruchalarm lief auf Diele, nun Brand in Finjas Zimmer: NICHTS darf
+    # Einbruchalarm lief auf Diele, nun Brand in Mias Zimmer: NICHTS darf
     # ausgeschaltet werden, auch nicht die von Hauswacht aktivierte Diele.
     guard = ctx(device("diele"), device("finja", fire), activated=frozenset({"diele"}))
     decision = decide_stop(guard)

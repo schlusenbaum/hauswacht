@@ -123,23 +123,41 @@ The tab **Profiles** lists every profile with its values; **"Edit"** opens the s
 - Below the most important fields of a section there is the sentence **"This is how it
   behaves:"**. It changes right away when you set something – e.g. "After arming you have 30 s
   to leave. If you then open an entry door, you have 30 s to disarm …".
-- Rarely changed fields are under **"More settings"** to expand: icon; duration of the alarm
-  reaction and alarm cycles; failed sensors and tampering; tone, volume and speakers; schedule;
-  settle time; for the passage "which door" and "end".
+- Rarely changed fields are hidden at first. The switch **"Show all settings"** at the top of
+  the profile (*from 0.67*; replaces the individual "More settings") shows them: icon; duration of
+  the alarm reaction and alarm cycles; failed sensors and tampering; tone, volume and speakers;
+  schedule; own trigger; settle time; for the passage "which door" and "end". The page remembers
+  the choice.
 - Fields that only make sense with a switch (exit doors, passage times) only appear when the
   switch is on.
 
-| Section | Content |
+### How a profile is structured
+
+*From 0.67* ([ADR 0023](../entwicklung/adr/0023-profil-und-automatik-schalter.md), German). At
+the very top there are three switches: **Profile on**, **Automation on** (see [profile on/off
+and automation on/off](profiles.md#profile-onoff-and-automation-onoff)) and **Show all
+settings**. Below follow five **collapsible blocks**. Even when collapsed, each block shows in one
+line what is set, and a **⚠** if it contains a warning – so you see at a glance where to look:
+
+```text
+▾ What is monitored?         3 sensor groups, 14 sensors
+▸ What happens on alarm?     2 sirens, 3 min, 3 cycles
+▸ In and out                 exit 30 s, entry 30 s, passage on
+▸ What switches by itself?   arm 23:00, disarm 06:30, everyone away (2)  ⚠
+▸ Name, icon, button, area   Night, Night
+```
+
+**Several blocks** may be open at the same time. The page remembers which ones you had open; a
+new profile starts with all blocks open. Below the fields there are, as before, the **ⓘ** and the
+sentence **"This is how it behaves:"**.
+
+| Block | Content |
 |---|---|
-| **General** | Name, button on the alarm panel, area (only with several areas); under "More settings" the icon (e.g. `mdi:weather-night`) |
-| **What is monitored** | Sensor groups (every sensor triggers on its own), **excluded** – the list shows exactly the sensors of the ticked groups –, trigger rules, "Tilted windows allowed" (only with [sensors with tilt position](sensors.md#sensors-with-tilt-position-tilted)) |
-| **Times** | Exit and entry delay, duration of the alarm reaction, maximum alarm cycles |
-| **When arming** | Open sensors, failed sensors, tampering triggers an alarm |
-| **Reaction on alarm** | Sirens (those registered under alarm devices), tone, volume, silent alarm, recipients, additional speakers |
-| **Automation** | Arm at / disarm at, weekdays, schedule, persons ("everyone away"), waiting time – see [automation](profiles.md#automation). **"Create schedule ↗"** opens the helpers in a new window ("Create helper" → "Schedule"); then **"Refresh list"** – your entries in the profile are kept |
-| **On return** *(new in 0.61, only here)* | What happens when someone comes home: level (Nothing, Disarm only if armed automatically, Disarm with door proof, Disarm also after arming by hand, Let in), its own list of persons, under **"More settings"** the time window phone and door plus the [entry delay after approach](profiles.md#approach-extends-the-entry-delay) with its validity and recommendations to apply. With an **ⓘ** per field, the sentence **"This is how it behaves:"** and a warning for "also after arming by hand" – see [On return](profiles.md#on-return) |
-| **Arm by closing the door** | On/off, exit doors (the sensors of type door in the chosen groups), settle time |
-| **Passage** | Allow passage, times, which door, sensors on the way – see [passage](passage.md). Letting in by phone has moved to "On return" |
+| **What is monitored?** | Sensor groups (every sensor triggers on its own), **excluded** – the list shows exactly the sensors of the ticked groups –, trigger rules, "Tilted windows allowed" (only with [sensors with tilt position](sensors.md#sensors-with-tilt-position-tilted)). Below it **When arming:** open sensors, failed sensors, tampering triggers an alarm |
+| **What happens on alarm?** | Sirens (those registered under alarm devices), silent alarm, recipients; with "Show all settings" tone, volume, additional speakers, duration of the alarm reaction and maximum alarm cycles |
+| **In and out** | Exit and entry delay, [passage](passage.md) (allow, times, which door, sensors on the way) and [exit detection](passage.md#detect-going-out-without-a-pin-exit-detection) |
+| **What switches by itself?** | Arm at / disarm at, weekdays, persons ("everyone away"), [confirmation window](profiles.md#confirmation-window); with "Show all settings" schedule and [own trigger](profiles.md#own-trigger-for-all-away) with minimum duration – see [automation](profiles.md#automation). **"Create schedule ↗"** opens the helpers in a new window ("Create helper" → "Schedule"); then **"Refresh list"** – your entries in the profile are kept. Also **On return** (level, own list of persons, time window phone and door, [entry delay after approach](profiles.md#approach-extends-the-entry-delay) – see [On return](profiles.md#on-return)) and **Arm by closing the door** (on/off, exit doors, settle time) |
+| **Name, icon, button, area** | Name, button on the alarm panel, area (only with several areas); with "Show all settings" the icon (e.g. `mdi:weather-night`) |
 
 These rules apply: a name is needed and must be unique, every button only
 once per area, "On return" (except "Nothing") only with at least one person. **Delete** asks once.
@@ -233,7 +251,7 @@ reports "problem", normal again above 6.") and the learning time.
 | **Behaviour after restart** | Restore the previous state · always armed (with a profile per area) · always disarmed; "continue a running alarm" – see [behaviour after a restart](installation.md#behaviour-after-a-restart) |
 | **Sensor radio silence** | General value (hours until "failed", 0 = off) and a table **per sensor**: longest gap, recommendation, own value – click a sensor to give it an own value. See [radio silence](sensors.md#sensor-radio-silence) Below it: since when it measures; **Reset measurement** deletes the measurement of all sensors and starts again |
 | **Radio networks and gateways** | Status sensors, e.g. the Zigbee2MQTT bridge – see [radio networks](sensors.md#monitor-radio-networks-and-gateways) |
-| **Presence and homecoming observation** | Observation on/off, persons, home Wi-Fi(s), additional signals per person – see [homecoming observation](observations.md#homecoming-observation). From 0.66.0b1 per person the table **"Which signals count?"** with ticks for **Arriving** and **Leaving**, what each signal reports **now**, the choice **"Detect leaving"** (all must be away · one is enough after a door) and a sentence on what happens – see [Arriving and leaving per signal](profiles.md#arriving-and-leaving-per-signal). Below that **"When does someone count as away?"** (from 0.61, only here): location outside **check precisely** or **simple**, under "More settings" the **time window for the proof** (default 15 minutes) with a recommendation from the "leaving" measurement and an **apply** button; per person **"Proof for 'away'"**: location only (safe) or also door + signal (uncertain, with a warning and its own time window); from 0.65.0b4 per person **"Counts as location (geofence)"** for sources without coordinates that evaluate the position ([more](profiles.md#away-only-with-proof)); warning for persons without a location – see ["away" only with proof](profiles.md#away-only-with-proof). From 0.63 the card also shows **"Who counts as home right now?"**: home/away/unknown per person with the reason, and per profile one line about what the automation and "On return" are doing right now; from 0.65.0b4 for "no proof" also what is missing, and a **Refresh** button – see [Testing presence](test-mode.md#testing-presence). Below it the block **Measurements**: view, save, reset – see [Measurements on the settings page](observations.md#measurements-on-the-settings-page) |
+| **Presence and homecoming observation** | Observation on/off, persons, home Wi-Fi(s), additional signals per person – see [homecoming observation](observations.md#homecoming-observation). From 0.66.0b1 per person the table **"Which signals count?"** with ticks for **Arriving** and **Leaving**, what each signal reports **now**, the choice **"Detect leaving"** (all must be away · one is enough after a door) and a sentence on what happens – see [Arriving and leaving per signal](profiles.md#arriving-and-leaving-per-signal). *From 0.67* each person first has the choice **"How is it decided whether … is away?"** with the [three ways](profiles.md#three-ways-per-person); with "Home Assistant decides" the fields entity, "away" values, minimum duration, "Now: …" with the current value and under **Expert options** attribute, own "home" values and "unknown counts as away". Direction sensors are not ticked for leaving by default. Also the box **["Hint on contradiction"](profiles.md#hint-on-contradiction)**: "Hint after (minutes)" (default 10) and "also as a message when Home Assistant says 'away' and Hauswacht does not". Below that **"When does someone count as away?"** (from 0.61, only here): location outside **check precisely** or **simple**, under "More settings" the **time window for the proof** (default 15 minutes) with a recommendation from the "leaving" measurement and an **apply** button; per person **"Proof for 'away'"**: location only (safe) or also door + signal (uncertain, with a warning and its own time window); from 0.65.0b4 per person **"Counts as location (geofence)"** for sources without coordinates that evaluate the position ([more](profiles.md#away-only-with-proof)); warning for persons without a location – see ["away" only with proof](profiles.md#away-only-with-proof). From 0.63 the card also shows **"Who counts as home right now?"**: home/away/unknown per person with the reason, and per profile one line about what the automation and "On return" are doing right now; from 0.65.0b4 for "no proof" also what is missing, and a **Refresh** button – see [Testing presence](test-mode.md#testing-presence). Below it the block **Measurements**: view, save, reset – see [Measurements on the settings page](observations.md#measurements-on-the-settings-page) |
 | **Areas** | add, rename, icon, delete (only without profiles) – see [areas](profiles.md#areas) |
 | **Settings page** | **Show in the sidebar** on/off. When hidden, only the sidebar entry disappears – the page stays reachable from the device page, "Configure" on the integration and `/hauswacht-settings` |
 | **Download configuration** | A file (JSON) for troubleshooting, with placeholders instead of names and secrets – see [Download configuration](#download-configuration) (from 0.65.0b8) |

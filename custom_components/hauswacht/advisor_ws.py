@@ -32,15 +32,18 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .core.advisor import Facts, Measured, advise, find_fix, patch
 from .core.automation import parse_automation
 from .core.away_proof import parse_proof_settings
 from .core.changes import Change
+from .core.conflicts import conflict_minutes, summary
 from .core.homecoming import DIRECTION_AWAY, DIRECTION_HOME, DIRECTION_NEUTRAL, door_proof_advice
 from .core.homecoming import entry_stats as entry_stats_of
-from .core.profiles import profile_behaviour, profile_ids
+from .core.profiles import active_options, profile_behaviour, profile_ids
 from .core.returning import parse_return
 from .core.scenarios import scenarios
 from .core.sensor_types import SensorType, default_type, excluded_sensors
@@ -137,6 +140,7 @@ def build_facts(
         names.update({e: plain_name(hass, e) for ids in group.values() for e in ids})
     return Facts(
         located=frozenset(p for p in persons if locatable(hass, p, _signals(options, p), geofence)),
+        geofenced=frozenset(p for p in persons if _geofenced(hass, p, geofence)),
         direction=frozenset(p for p in persons if _has_direction(hass, _signals(options, p))),
         entry_doors=doors,
         windows=windows,
@@ -144,13 +148,59 @@ def build_facts(
         proof_needed=proof,
         frozen=frozen,
         names=names,
+        conflicts=_conflict_summary(main, options),
+        conflict_minutes=conflict_minutes(options),
+        leave_needed=_leave_needed(main),
     )
+
+
+def _leave_needed(main: Any) -> dict[str, int]:
+    """Gemessen: Minuten, bis beim Weggehen alle Signale „weg“ sagen (ab genug Messungen)."""
+    observer = getattr(main, "homecoming", None)
+    if observer is None or not observer.enabled:
+        return {}
+    return {
+        person: int(v["needed_minutes"])
+        for person, v in observer.departure_advice().items()
+        if v.get("status") != "few" and v.get("needed_minutes") is not None
+    }
+
+
+def _conflict_summary(main: Any, options: Mapping[str, Any]) -> dict[str, Any]:
+    """Rückblick „Hinweis bei Widerspruch“ aller Bereiche (letzte 14 Tage)."""
+    history: list[dict[str, Any]] = []
+    for area in getattr(main, "areas", {}).values():
+        watch = getattr(getattr(area, "automation", None), "conflicts", None)
+        if watch is not None:
+            history.extend(watch.history)
+    del options
+    return summary(history, dt_util.utcnow().timestamp())
+
+
+def _geofenced(hass: HomeAssistant, person: str, geofence: frozenset[str]) -> bool:
+    """Hat die Person einen Geofence- oder Vorlagen-Tracker? Dann passt meist „Home Assistant
+    entscheidet“ besser (ADR 0022: Vorlagen-Tracker mit festen Koordinaten)."""
+    state = hass.states.get(person)
+    trackers = state.attributes.get("device_trackers", []) if state is not None else []
+    if not isinstance(trackers, list):
+        return False
+    registry = er.async_get(hass)
+    for tracker in trackers:
+        if not isinstance(tracker, str):
+            continue
+        if tracker in geofence:
+            return True
+        entry = registry.async_get(tracker)
+        if entry is not None and entry.platform == "template":
+            return True
+    return False
 
 
 def check(
     hass: HomeAssistant, main: Any, options: Mapping[str, Any], language: str
 ) -> list[dict[str, Any]]:
-    return advise(options, build_facts(hass, main, options), language)
+    active = active_options(options)  # ausgeschaltete Profile prüft der Check-up nicht
+    return advise(active, build_facts(hass, main, active), language)
 
 
 def _language(hass: HomeAssistant, wanted: str | None) -> str:
@@ -208,6 +258,8 @@ def homecoming_payload(options: Mapping[str, Any]) -> dict[str, Any]:
         "proof_weak": sorted(proof.weak),
         "proof_weak_window": proof.weak_window,
         "proof_geofence": sorted(proof.geofence),
+        "conflict_minutes": conflict_minutes(options),
+        "conflict_notify": options.get("presence_conflict_notify") is True,
     }
 
 
@@ -224,6 +276,18 @@ def fix_change(hass: HomeAssistant, main: Any, fix: Mapping[str, Any]) -> Change
         form = profile_payload(options, str(fix["profile"]))
         patch(form, path, op, value)
         return apply_change(hass, main, "profile_save", form)
+    if path == "presence_way":
+        # „Home Assistant entscheidet“ für eine Person (ADR 0022)
+        from .system_settings_ws import _presence_rules  # noqa: PLC0415
+
+        form = homecoming_payload(options)
+        presence = _presence_rules(options)
+        rule = dict(presence.get(str(value)) or {})
+        rule["mode"] = "ha"
+        rule["trigger"] = rule.get("trigger") or str(value)
+        presence[str(value)] = rule
+        form["presence"] = presence
+        return apply_change(hass, main, "homecoming_save", form)
     if path != "away_proof_weak":
         return Change(errors={"base": "unknown_fix"})
     form = homecoming_payload(options)
@@ -294,7 +358,9 @@ def ws_advisor_scenarios(
     options = main.entry.options
     facts = build_facts(hass, main, options)
     language = _language(hass, msg.get("language"))
-    connection.send_result(msg["id"], {"scenarios": scenarios(options, facts, language)})
+    connection.send_result(
+        msg["id"], {"scenarios": scenarios(active_options(options), facts, language)}
+    )
 
 
 @websocket_api.require_admin

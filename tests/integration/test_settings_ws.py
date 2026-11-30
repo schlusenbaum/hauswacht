@@ -867,8 +867,8 @@ async def test_frozen_location_does_not_count(hass: HomeAssistant, hass_ws_clien
     assert first["findings"] == []  # Anna kann geortet werden
     # Gemerkt: dieselben Koordinaten schon seit 25 Stunden (statt die Uhr vorzustellen)
     store = hass.data[DATA_FROZEN]
-    lat, lon, since = store.data.seen[gps]
-    store.data.seen[gps] = (lat, lon, since - 25 * 3600)
+    digest, since = store.data.seen[gps]  # seit 0.67 nur ein Prüfwert, keine Koordinaten
+    store.data.seen[gps] = (digest, since - 25 * 3600)
     later = await _ws(hass_ws_client, hass, type="hauswacht/advisor/check", language="de")
     codes = {f["code"] for f in later["findings"]}
     assert codes == {"away_never", "location_frozen"}
@@ -1056,3 +1056,27 @@ async def test_presence_whatif(hass: HomeAssistant, hass_ws_client: Any) -> None
     assert dict(entry.options) == before  # nichts gespeichert
     settings = await _ws(hass_ws_client, hass, type="hauswacht/settings/get")
     assert settings["system"]["homecoming"]["whatif"]["enabled"] is True
+
+
+async def test_profile_persons_show_their_way(hass: HomeAssistant, hass_ws_client: Any) -> None:
+    """Das Profil zeigt je Person, wie System → Anwesenheit entscheidet (ADR 0022)."""
+    hass.states.async_set("person.anna", "home", {"friendly_name": "Anna"})
+    hass.states.async_set("person.ben", "home", {"friendly_name": "Ben"})
+    options = {
+        "presence_default_way": "ha",
+        "presence_leave_mode": {"person.ben": "all"},
+        "homecoming_persons": ["person.anna", "person.ben"],
+    }
+    await setup_entry(hass, make_entry(options))
+    data = await _ws(hass_ws_client, hass, type="hauswacht/settings/get")
+    persons = {p["id"]: p for p in data["profile_edit"]["choices"]["persons"]}
+    assert persons["person.anna"]["way"] == "ha"
+    assert persons["person.anna"]["trigger"] == "person.anna"
+    assert persons["person.anna"]["min"] == 60
+    assert persons["person.anna"]["locatable"] is True
+    assert persons["person.ben"]["way"] == "all"
+    assert persons["person.ben"]["trigger"] is None
+    # Auch System → Anwesenheit zeigt Bens ausdrücklich gewählten Weg (nicht den Standard)
+    presence = data["system"]["homecoming"]["presence"]
+    assert presence["person.ben"]["mode"] == "all"
+    assert presence["person.anna"]["mode"] == "ha"

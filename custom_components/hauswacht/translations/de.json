@@ -73,6 +73,12 @@
       },
       "guest_mode": {
         "name": "Gastmodus"
+      },
+      "profile_enabled": {
+        "name": "Profil {profile}"
+      },
+      "profile_auto": {
+        "name": "Automatik {profile}"
       }
     },
     "sensor": {
@@ -206,7 +212,7 @@
         "name": "Alarmzyklen"
       },
       "setting_auto_away_delay": {
-        "name": "Wartezeit bei Abwesenheit"
+        "name": "Bestätigungsfenster bei Abwesenheit"
       },
       "setting_auto_arrival_window": {
         "name": "Bei Rückkehr: Zeitfenster Handy und Tür"
@@ -321,6 +327,15 @@
     },
     "unknown_presence_person": {
       "message": "{person} kommt in keiner Profil-Automatik vor („Scharf, wenn alle weg“, „Bei Rückkehr“)."
+    },
+    "profile_disabled": {
+      "message": "Das Profil {profile} ist ausgeschaltet und lässt sich nicht scharf schalten. Einschalten: Einstellungsseite → Profil → „Profil an“."
+    },
+    "profile_armed": {
+      "message": "Das Profil {profile} ist gerade scharf. Ausschalten geht erst, wenn es unscharf ist."
+    },
+    "last_profile": {
+      "message": "Mindestens ein Profil muss eingeschaltet bleiben."
     }
   },
   "services": {
@@ -475,8 +490,8 @@
       }
     },
     "skip_wait": {
-      "name": "Wartezeit überspringen",
-      "description": "Beendet eine laufende „Scharf, wenn alle weg“-Wartezeit sofort (nur im Testmodus)."
+      "name": "Bestätigungsfenster beenden",
+      "description": "Lässt ein laufendes „Scharf, wenn alle weg“-Bestätigungsfenster sofort verfallen (nur im Testmodus)."
     }
   },
   "issues": {

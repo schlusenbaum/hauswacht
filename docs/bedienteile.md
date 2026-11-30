@@ -665,8 +665,8 @@ Die Liste zeigt jede Karte mit Name, Nummer, Besitzer und wann sie zuletzt gesch
 ```
 ➕ Neue Karte anlernen (hinhalten)
 ⌨️ Kartennummer eintippen
-🟢 Schlüsselbund (04A1B2C3) – Christian · zuletzt 07:12
-🟢 Geldbörse (0011223344) – Christian · zuletzt 02.11.2026
+🟢 Schlüsselbund (04A1B2C3) – Ben · zuletzt 07:12
+🟢 Geldbörse (0011223344) – Ben · zuletzt 02.11.2026
 ⏸️ Ersatzkarte (A1B2C3D4E5) – Anna · deaktiviert
 🟢 Nuki-App (Nuki-Benutzer 4711) – Anna · noch nie benutzt
 ```
@@ -710,17 +710,17 @@ In der Liste eine Karte antippen:
 
 **Deaktivierte Karte wird benutzt:** Sie schaltet nichts, am Keypad erscheint „ungültig“, und es
 zählt als Fehlversuch für die [Sperre](benutzer.md#sperre-nach-falschen-eingaben). Du bekommst
-eine Nachricht: *„Die deaktivierte Karte ‚Geldbörse‘ (Christian) wurde an Keypad Flur benutzt.“*
+eine Nachricht: *„Die deaktivierte Karte ‚Geldbörse‘ (Ben) wurde an Keypad Flur benutzt.“*
 Bei einer deaktivierten Schloss-Kennung schaltet Hauswacht ebenfalls nichts und meldet es (ein
 Türschloss zählt nicht als Fehlversuch).
 
-**Beispiel – Geldbörse weg:** Christian vermisst seine Geldbörse mit dem Anhänger darin. Karten
-und Anhänger → „Geldbörse (0011223344) – Christian“ → **Aktiv aus** → Absenden. Taucht die
+**Beispiel – Geldbörse weg:** Ben vermisst seine Geldbörse mit dem Anhänger darin. Karten
+und Anhänger → „Geldbörse (0011223344) – Ben“ → **Aktiv aus** → Absenden. Taucht die
 Geldbörse wieder auf: Aktiv wieder an. Bleibt sie verschwunden: **Karte löschen**. Versucht in
 der Zwischenzeit jemand, mit dem Anhänger unscharf zu schalten, weißt du es sofort.
 
 Mit Namen zeigen außerdem Logbuch, Bedienfeld („Geändert von“) und Nachrichten, **welche** Karte
-benutzt wurde – „Christian · Schlüsselbund (Keypad Flur)“ – und die
+benutzt wurde – „Ben · Schlüsselbund (Keypad Flur)“ – und die
 [Systemübersicht](uebersicht.md) zeigt „Schlüsselbund …B2C3“ (deaktivierte mit ⏸).
 
 ### Regeln beim Anlernen

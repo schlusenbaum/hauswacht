@@ -93,7 +93,7 @@ async def test_door_alone_and_cellar_alone_do_not_trigger(
 ) -> None:
     await _setup(hass)
     await _set(hass, DOOR, "on")
-    await _wait(hass, freezer, 130)  # Niklas geht nach oben
+    await _wait(hass, freezer, 130)  # Leo geht nach oben
     assert _panel(hass) == AlarmControlPanelState.ARMED_NIGHT
     await _set(hass, MOTION, "on")  # später in den Keller: zwei Melder reagieren
     await _set(hass, MOTION2, "on")

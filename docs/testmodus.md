@@ -106,19 +106,22 @@ Pro Person eine Zeile: **zuhause**, **weg** oder **unbekannt** – und warum. Be
 
 | Anzeige | Bedeutung |
 |---|---|
-| Niklas: **zuhause** – zuhause laut: Niklas iPhone WLAN | Mindestens ein Signal sagt „zuhause“. |
-| Finja: **weg** – Beleg: frische Ortung außerhalb (14:32) | Eine frische, genaue Ortung liegt außerhalb der Heimzone. |
+| Leo: **zuhause** – zuhause laut: Leo iPhone WLAN | Mindestens ein Signal sagt „zuhause“. |
+| Mia: **weg** – Beleg: frische Ortung außerhalb (14:32) | Eine frische, genaue Ortung liegt außerhalb der Heimzone. |
 | Martin: **weg** – Beleg: Tür + Signal (unsicher) | Tür ging auf, danach meldete das Signal „weg“ (nur, wenn für ihn erlaubt). |
 | Anna: **weg** – Beleg: Tür + eines der Signale | „Weggehen erkennen: eines reicht (nach Tür)“ – Tür ging auf, danach sagte eines ihrer Weggehen-Signale „weg“ (ab 0.66.0b1). Ohne „nach Tür“ heißt es „eines der Signale (ohne Tür, unsicher)“. |
-| Niklas: **zuhause** – alle Signale „weg“, aber kein Beleg | Alles sagt „weg“, aber es gibt keinen Beleg. Für Hauswacht zählt er weiter als **nicht weg**. |
-| Finja: **unbekannt** – unklar: Finja iPhone (unknown) | Ein Signal liefert gerade nichts Brauchbares. In Klammern steht *ab 0.66.0b13* sein echter Zustand – z. B. `unknown` oder `unavailable` (oft kurz nach einem Neustart) oder „gibt es nicht“, wenn die Entität fehlt (umbenannt oder gelöscht). |
+| Leo: **zuhause** – alle Signale „weg“, aber kein Beleg | Alles sagt „weg“, aber es gibt keinen Beleg. Für Hauswacht zählt er weiter als **nicht weg**. |
+| Ben: **weg** – Home Assistant entscheidet, Zustand „not_home“ | *Ab 0.67:* Für Ben gilt [„Home Assistant entscheidet“](profile.md#home-assistant-entscheidet). Der gewählte Wert sagt „weg“, und das schon die Mindestdauer lang. |
+| Ben: **zuhause** – Home Assistant sagt „weg“ („not_home“) – Mindestdauer läuft bis 08:01 | *Ab 0.67:* Der Wert sagt „weg“, aber noch nicht lange genug. Um 08:01 gilt Ben als weg, wenn sich bis dahin nichts ändert. |
+| Anna: **zuhause** – … ⚠ Anna: Home Assistant sagt seit 12 min „weg“, Hauswacht noch nicht. Grund: Anna iPad WLAN sagt noch „zuhause“. | *Ab 0.67:* [Hinweis bei Widerspruch](profile.md#hinweis-bei-widerspruch) – Home Assistant und Hauswacht sind länger als die Schwelle uneins. Die zweite Zeile nennt den Grund und einen Tipp. |
+| Mia: **unbekannt** – unklar: Mia iPhone (unknown) | Ein Signal liefert gerade nichts Brauchbares. In Klammern steht *ab 0.66.0b13* sein echter Zustand – z. B. `unknown` oder `unavailable` (oft kurz nach einem Neustart) oder „gibt es nicht“, wenn die Entität fehlt (umbenannt oder gelöscht). |
 
 Darüber steht **pro Profil mit Automatik oder „Bei Rückkehr“** eine Zeile, was gerade los ist:
 
 | Anzeige | Bedeutung |
 |---|---|
-| **Abwesend** – wird scharf, wenn alle weg sind. Noch nicht weg: Niklas, Finja | Die Automatik wartet. Diese Personen gelten noch nicht als weg. |
-| **Abwesend** – alle weg, wird scharf in 4:12 | Alle sind weg, die Wartezeit läuft. Danach wird das Profil eingeschaltet. |
+| **Abwesend** – wird scharf, wenn alle weg sind. Noch nicht weg: Leo, Mia | Die Automatik wartet. Diese Personen gelten noch nicht als weg. |
+| **Abwesend** – Bestätigungsfenster läuft (noch 4:12) | *Ab 0.67:* Die letzte Person hat ein erstes „weg“, die Bestätigung fehlt noch. Kommt sie im Fenster, wird sofort scharf geschaltet; sonst verfällt das Fenster ([Bestätigungsfenster](profile.md#bestätigungsfenster)). |
 | **Abwesend** – ist scharf (automatisch). Bei Rückkehr: unscharf mit Türbeleg | Das Profil ist scharf. „(automatisch)“ heißt: die Automatik hat es eingeschaltet. |
 | **Abwesend** – ist scharf. Bei Rückkehr: unscharf mit Türbeleg – Heimkehr erkannt, wartet auf die Tür (noch 4:30) | Jemand ist heimgekommen. Geht innerhalb der Zeit eine Eingangstür auf, wird unscharf geschaltet. |
 | **Abwesend** – Eingangsverzögerung läuft. Bei Rückkehr: … – Tür gesehen, wartet auf eine Heimkehr (noch 4:50) | Die Tür ging auf. Kommt innerhalb der Zeit jemand aus der Liste heim, wird unscharf geschaltet. |
@@ -148,15 +151,18 @@ Hauswacht.** Die Personen in Home Assistant und alle anderen Automationen bleibe
 auf **Auf** (oder löst sie kurz aus), gilt das auch für „Bei Rückkehr“ (Türbeleg, Durchgang)
 und als Beleg für „weg“ (Tür + Signal). So lässt sich die ganze Heimkehr durchspielen.
 
-Die Wartezeit von „alle weg“ wird **nicht** verkürzt – die Anlage verhält sich genau wie im
-echten Betrieb. Damit du nicht warten musst, gibt es während der Wartezeit den Knopf
-**„Wartezeit überspringen“**: Er beendet die Wartezeit sofort, als wäre sie abgelaufen.
+*Ab 0.67* wird **sofort** scharf geschaltet, sobald alle sicher weg sind – eine Wartezeit gibt es
+nicht mehr. Simuliertes **Weg** gilt sofort als bestätigt. Mit **„Weg ohne Beleg“** öffnet sich
+das Bestätigungsfenster, ohne dass die Bestätigung kommt; der Knopf **„Bestätigungsfenster
+beenden“** lässt es sofort verfallen, als wäre die Zeit abgelaufen.
 
 **Beispiel – scharf schalten, wenn alle weg sind:**
 
 1. Testmodus an.
-2. Bei allen Personen **Weg** drücken → beim Profil steht „alle weg, wird scharf in …“.
-3. **Wartezeit überspringen** → das Profil wird scharf geschaltet (Testmodus: keine Sirene).
+2. Bei allen Personen **Weg** drücken → sobald die letzte Person weg ist, wird das Profil sofort
+   scharf geschaltet (Testmodus: keine Sirene).
+3. Gegenprobe: Bei der letzten Person **Weg ohne Beleg** → „Bestätigungsfenster läuft“;
+   **Bestätigungsfenster beenden** → nicht scharf, Meldung „nicht automatisch scharf“.
 4. Heimkehr mit „Bei Rückkehr: unscharf mit Türbeleg“: Haustür in der Karte **Auf** →
    Eingangsverzögerung läuft, beim Profil steht „Tür gesehen, wartet auf eine Heimkehr“.
    Dann bei dir **Zuhause** drücken → unscharf. Die Reihenfolge ist egal: erst **Zuhause**,

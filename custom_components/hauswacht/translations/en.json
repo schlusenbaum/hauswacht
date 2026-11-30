@@ -73,6 +73,12 @@
       },
       "guest_mode": {
         "name": "Guest mode"
+      },
+      "profile_enabled": {
+        "name": "Profile {profile}"
+      },
+      "profile_auto": {
+        "name": "Automation {profile}"
       }
     },
     "sensor": {
@@ -206,7 +212,7 @@
         "name": "Alarm cycles"
       },
       "setting_auto_away_delay": {
-        "name": "Away delay"
+        "name": "Confirmation window when away"
       },
       "setting_auto_arrival_window": {
         "name": "On return: time window phone and door"
@@ -321,6 +327,15 @@
     },
     "unknown_presence_person": {
       "message": "{person} is not part of any profile automation (“arm when all away”, “On return”)."
+    },
+    "profile_disabled": {
+      "message": "The profile {profile} is switched off and cannot be armed. Switch it on: settings page → profile → “Profile on”."
+    },
+    "profile_armed": {
+      "message": "The profile {profile} is armed right now. It can only be switched off when it is disarmed."
+    },
+    "last_profile": {
+      "message": "At least one profile must stay switched on."
     }
   },
   "services": {
@@ -475,8 +490,8 @@
       }
     },
     "skip_wait": {
-      "name": "Skip waiting time",
-      "description": "Ends a running “arm when all away” waiting time at once (test mode only)."
+      "name": "End confirmation window",
+      "description": "Lets a running “arm when all away” confirmation window expire at once (test mode only)."
     }
   },
   "issues": {

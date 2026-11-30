@@ -21,7 +21,7 @@ man erst beim Speichern – im Betrieb sah das aus, als würde das Profil nicht 
 Die Beobachtung (0.58–0.60) hat außerdem gezeigt:
 
 - **Falsche Heimkehrten:** Ein Handy, das nachts schweigt, gilt heute als „weg“. Meldet es sich
-  wieder, sieht das aus wie eine Heimkehr (Finjas Ping schwieg bis zu 12 Stunden, Niklas' bis zu
+  wieder, sieht das aus wie eine Heimkehr (Mias Ping schwieg bis zu 12 Stunden, Leos bis zu
   7½). Deshalb ist „unscharf bei Rückkehr“ heute nur abgesichert möglich.
 - **Späte Erkennung:** Das Handy meldet „zuhause“ manchmal erst lange nach der Tür (gemessen bis
   70 s). Mit 30 s Eingangsverzögerung gäbe es bei „mit Türbeleg“ oder „reinlassen“ Alarm.
@@ -92,7 +92,7 @@ Ortung, die sich nicht mehr aktualisiert, zählt deshalb nur zusammen mit einer 
 - Ein schlafendes Handy macht niemanden abwesend – also gibt es auch **keine falsche Heimkehr**.
 - Gilt für **„Scharf, wenn alle weg“**, **„Bei Rückkehr“** (jede Auswahl) und das Reinlassen.
 - **Wer nicht außerhalb geortet werden kann** (z. B. Standort in der App abgeschaltet), gilt nie
-  als weg. Hinweis direkt an der Einstellung („Niklas kann nicht als weg erkannt werden – keine
+  als weg. Hinweis direkt an der Einstellung („Leo kann nicht als weg erkannt werden – keine
   Ortung“) und als Prüfhinweis. „Scharf, wenn alle weg“ wartet mit so einer Person in der Liste
   für immer – das ist die sichere Seite.
 - **Zurück** ist eine Person, sobald ein Signal wieder „zuhause“ meldet (wie heute, Richtung nur
@@ -119,7 +119,7 @@ Die Richtung (Nähe, Places) schaltet **nie** selbst unscharf. Sie gibt dem echt
 - **ⓘ je Feld:** mit der Maus ein kurzer Text beim Darüberfahren; Antippen oder Anklicken klappt
   ihn unter dem Feld auf (Handy, Tablet). Ein, zwei Sätze.
 - **„So verhält sich das“:** ein Klartext-Satz je Abschnitt, der sich mit der Einstellung ändert,
-  z. B. „Kommt Christian oder Petra heim und geht innerhalb von 5 Minuten eine Tür auf, wird
+  z. B. „Kommt Ben oder Anna heim und geht innerhalb von 5 Minuten eine Tür auf, wird
   ‚Nacht‘ nicht unscharf, sondern die Tür ist frei – das Haus bleibt scharf. Hat sich das Handy
   vorher genähert, wartet Hauswacht bis zu 90 s auf das Handy-Signal.“
 - **Empfehlung am Feld** mit Knopf „übernehmen“; **Warnung am Feld**, nicht erst beim Speichern.

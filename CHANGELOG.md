@@ -6,6 +6,190 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-11-30
+
+**Anwesenheit überarbeitet – drei Wege je Person, Bestätigungsfenster und klarere Profileinstellungen**
+([ADR 0022](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md),
+[ADR 0023](docs/entwicklung/adr/0023-profil-und-automatik-schalter.md)).
+
+### Neu
+
+- **Drei Wege je Person:** „Home Assistant entscheidet“ (Standard bei Neuinstallationen),
+  „Hauswacht bestätigt“ und „Eines reicht (nach Tür)“.
+- **Profil an/aus und Automatik an/aus** für jedes Profil, auch als Schalter-Entitäten.
+- **Profilseite in Blöcken:** übersichtliche Gruppen für Überwachung, Alarm, Rein und Raus sowie
+  Automatik; „Alle Einstellungen zeigen“ öffnet alle Einstellungen.
+- **Einzelne Messwerte nicht mitzählen:** Ausreißer können von Empfehlungen ausgeschlossen
+  werden, ohne sie zu löschen.
+- **Check-up:** Hinweise, wenn „Home Assistant entscheidet“ besser passt, das Bestätigungsfenster
+  zu kurz ist oder Anwesenheitssignale einander widersprechen.
+
+### Geändert
+
+- **Bestätigungsfenster statt Wartezeit:** Es gilt nur für Personen, für die Hauswacht einen
+  Beleg braucht. Sobald alle betreffenden Personen als weg bestätigt sind, wird sofort scharf
+  geschaltet – es wird nicht bis zum Ende des Fensters gewartet.
+- **Szenarien** verwenden die gemessenen Weggeh-Zeiten der Personen und zeigen, wenn das
+  Bestätigungsfenster dafür nicht ausreicht.
+- Richtungs-Sensoren zählen standardmäßig nur fürs Ankommen. Fürs Weggehen können sie
+  ausdrücklich eingeschaltet werden.
+
+### Korrigiert
+
+- **Hinweis bei Widerspruch** berücksichtigt auch Personen, die beim scharfen Profil unter
+  „Bei Rückkehr“ eingetragen sind. „Bei Rückkehr: aus“ und „nur nach Automatik“ ohne
+  automatisches Scharfschalten lösen keinen solchen Hinweis aus.
+- Check-up und Szenario-Vorschau unterscheiden die drei Anwesenheitswege richtig und melden
+  „Home Assistant entscheidet“ nicht fälschlich als ungeeignet, wenn keine Ortung vorhanden ist.
+- Die Szenario-Vorschau zeigt den Ablauf beim Weggehen und beim Heimkommen passend zum
+  tatsächlichen Scharfschalten.
+
+### Beim Update
+
+- Die bisherige Wartezeit wird mit demselben Wert zum Bestätigungsfenster. Kleine Werte sollten
+  geprüft werden; der Check-up weist auf ein zu kurzes Fenster hin.
+- Bestehende Installationen behalten „Hauswacht bestätigt“.
+- Ein bisheriger eigener Auslöser je Person wird zu „Home Assistant entscheidet“ mit
+  60 Sekunden Mindestdauer.
+- Die bisherigen gespeicherten Koordinaten für „Ortung eingefroren“ werden beim ersten Start
+  entfernt; künftig wird dafür nur noch ein kurzer Prüfwert gespeichert.
+
+## [0.67.0b4] - 2026-11-29
+
+### Geändert
+
+- **Bestätigungsfenster nur noch für Personen, die einen Beleg brauchen** („Hauswacht
+  bestätigt“, „eines reicht“). Bei „Home Assistant entscheidet“ und beim eigenen Auslöser ist
+  die Mindestdauer die Bestätigung – solche Personen öffnen das Fenster nicht und begrenzen es
+  nicht. Entscheidet Home Assistant für alle Personen eines Profils, ist das Feld ausgeblendet;
+  bei gemischten Personen steht darunter, für wen es gilt
+  ([Anleitung](docs/profile.md#bestätigungsfenster), [ADR 0022](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)).
+- Die Warnung „Mindestdauer passt nicht ins Bestätigungsfenster“ entfällt (es gibt dort kein
+  Fenster mehr).
+- „Was wäre wenn“ rechnet für Personen mit „Home Assistant entscheidet“ ohne Fenster.
+- System → Anwesenheit: „Beleg für ‚weg‘“ und „Zählt als Ortung (Geofence)“ erscheinen nur noch
+  bei „Hauswacht bestätigt“ – bei den anderen Wegen spielen sie keine Rolle. Gespeicherte Werte
+  bleiben erhalten.
+
+### Neu
+
+- Check-up: **Bestätigungsfenster zu kurz** – Warnung, wenn das Fenster kürzer ist als das
+  gemessene Weggehen einer Person mit Beleg, mit Knopf „Bestätigungsfenster auf … min setzen“.
+- Szenario „Alle gehen weg“ rechnet mit der gemessenen Weggeh-Zeit je Person und zeigt ❌, wenn
+  das Fenster dafür zu kurz ist.
+
+### Korrigiert
+
+- Check-up: Personen mit „Home Assistant entscheidet“ werden nicht mehr als „kann nie als weg
+  erkannt werden“ gemeldet, wenn sie keine Ortung haben.
+
+### Beim Update
+
+- **Kleine Bestätigungsfenster prüfen:** Eine alte Wartezeit von z. B. 2 Minuten wurde zu einem
+  Fenster von 2 Minuten. Bei „Hauswacht bestätigt“ reicht das oft nicht – der Check-up zeigt es
+  jetzt an.
+
+## [0.67.0b3] - 2026-11-29
+
+### Korrigiert
+
+- Szenario „… kommt heim“: Wer bei „Scharf, wenn alle weg“ nicht steht, geht jetzt zuerst aus
+  dem Haus. Vorher war das Profil schon scharf, wenn diese Person durch die Tür ging – die
+  Vorschau zeigte dann einen Alarm beim Weggehen und „Fehlalarm nach -8800 s“. Ein Alarm schon
+  beim Weggehen wird jetzt auch so benannt.
+- Szenario-Ablauf: „Bestätigungsfenster abgebrochen“ erscheint nur noch, wenn es wirklich
+  abgebrochen wurde – nicht mehr beim Scharfschalten.
+- Szenario-Ablauf: „gilt jetzt als weg (Home Assistant entscheidet)“ statt „(eigener Auslöser)“.
+
+## [0.67.0b2] - 2026-11-29
+
+### Geändert
+
+- Profil, „Scharf, wenn alle weg“: Neben jeder Person steht ihr Weg (z. B. „Home Assistant
+  entscheidet: die Person, ab 60 s ‚weg‘“), darunter ein Knopf direkt zu System → Anwesenheit.
+  Warnung, wenn die Mindestdauer nicht ins Bestätigungsfenster passt. Der Satz „So verhält sich
+  das:“ beschreibt das Bestätigungsfenster richtig.
+- Ausgangserkennung: „Längere Wartezeit erlauben“ steht jetzt direkt unter „Stille Wartezeit
+  (Minuten)“, neben dem Feld steht das Höchstmaß. Mit Melder im Haus (keine Wartezeit) ist der
+  Haken ausgeblendet.
+
+### Korrigiert
+
+- System → Anwesenheit: Wer bei Standard „Home Assistant entscheidet“ ausdrücklich „Hauswacht
+  bestätigt“ wählt, sieht nach dem Speichern auch wieder „Hauswacht bestätigt“ (wurde falsch als
+  „Home Assistant entscheidet“ angezeigt; geschaltet wurde richtig).
+
+## [0.67.0b1] - 2026-11-29
+
+**Anwesenheit überarbeitet, Profil und Automatik an/aus, Profilseite neu gegliedert**
+([ADR 0022](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md),
+[ADR 0023](docs/entwicklung/adr/0023-profil-und-automatik-schalter.md)).
+
+### Neu
+
+- **Drei Wege je Person** unter System → Anwesenheit: **„Home Assistant entscheidet“** (eine frei
+  wählbare Entität – Person, Tracker, Sensor, Helfer –, ein oder mehrere „weg“-Werte, Mindestdauer;
+  Expertenoptionen: Attribut, eigene „zuhause“-Werte, „unbekannt zählt als weg“),
+  **„Hauswacht bestätigt“** (wie bisher, mit Beleg) und **„Eines reicht (nach Tür)“**. Neue
+  Installationen starten mit „Home Assistant entscheidet“
+  ([Anleitung](docs/profile.md#drei-wege-je-person)).
+- **Bestätigungsfenster statt Wartezeit** bei „Scharf, wenn alle weg“: Das erste „weg“ der
+  letzten Person öffnet das Fenster (Standard 15 Minuten). Ist sie darin bestätigt weg, wird
+  **sofort** scharf geschaltet; sonst verfällt das Fenster mit einer Meldung
+  ([Anleitung](docs/profile.md#bestätigungsfenster)).
+- **Hinweis bei Widerspruch:** Sagen Home Assistant und Hauswacht länger als die Schwelle
+  (Standard 10 Minuten) etwas anderes, steht der Grund bei der Person und in der Testkarte, im
+  Check-up als Rückblick über 14 Tage. „Hauswacht weg, Home Assistant zuhause“ kommt auch als
+  Nachricht, die andere Richtung nur auf Wunsch
+  ([Anleitung](docs/profile.md#hinweis-bei-widerspruch)).
+- **Profil an/aus** und **Automatik an/aus** je Profil, auch als Schalter-Entitäten
+  ([Anleitung](docs/profile.md#profil-anaus-und-automatik-anaus)).
+- **Profilseite in Blöcken:** „Was wird überwacht?“, „Was passiert bei Alarm?“, „Rein und raus“,
+  „Was schaltet von selbst?“, „Name, Symbol, Knopf, Bereich“ – mit Kurzzeile und ⚠; mehrere Blöcke
+  offen, die Seite merkt sich das. „Alle Einstellungen zeigen“ ersetzt die einzelnen „Mehr
+  Einstellungen“ ([Anleitung](docs/einstellungsseite.md#so-ist-ein-profil-gegliedert)).
+- **Einzelne Messwerte nicht mitzählen:** „Einzelwerte prüfen“ unter Messungen – Haken weg beim
+  Ausreißer, die Empfehlung rechnet sofort neu, gelöscht wird nichts
+  ([Anleitung](docs/beobachtung.md#einzelne-werte-nicht-mitzählen)).
+- **Mindestdauer für den eigenen Auslöser** von „alle weg“ im Profil (Standard 60 s).
+- Check-up: **„Home Assistant entscheidet“ passt besser** für Personen mit Geofence- oder
+  Vorlagen-Tracker (mit Knopf zum Übernehmen); Rückblick **Widersprüche**.
+- Ereignisse `AutoArmConfirmed`, `AutoArmExpired` und `PresenceConflict`
+  ([Referenz](docs/referenz.md#profil-automatik-und-anwesenheit)).
+
+### Geändert
+
+- Das **Geofence-Zeichen** („nicht zuhause“ aus der Zone) zählt jetzt bei allen Wegen – auch bei
+  Trackern mit festen Koordinaten (z. B. Vorlagen-Tracker aus Apple Home).
+- **Richtungs-Sensoren** zählen standardmäßig nur noch fürs Ankommen; fürs Weggehen per Haken.
+- „Was wäre wenn“: **jeder Irrtum zählt** (es wird sofort scharf geschaltet), das
+  Bestätigungsfenster des Profils wird berücksichtigt.
+- Szenario-Vorschau: „Alle gehen weg“ zeigt ❌, wenn das Bestätigungsfenster zu kurz ist.
+- Der Check-up-Hinweis „eigener Auslöser je Person“ ist nur noch ein Tipp und entfällt, wenn der
+  Auslöser die Person selbst ist.
+- Testmodus: „Wartezeit überspringen“ heißt jetzt **„Bestätigungsfenster beenden“** und lässt das
+  Fenster verfallen. Die Zahl-Entität heißt „Bestätigungsfenster bei Abwesenheit“ (die
+  Entitäts-ID bleibt).
+- **Datenschutz:** „Ortung eingefroren“ speichert keine Koordinaten mehr, nur einen kurzen
+  Prüfwert.
+
+### Beim Update
+
+- Die bisherige **Wartezeit** wird mit demselben Wert zum **Bestätigungsfenster**. Wichtig: Es
+  wird jetzt **sofort** scharf geschaltet, sobald alle bestätigt weg sind – nicht mehr erst nach
+  der Wartezeit.
+- Bestehende Installationen behalten „Hauswacht bestätigt“. Wer schon einen **eigenen Auslöser je
+  Person** hatte, bekommt dafür „Home Assistant entscheidet“ mit 60 s Mindestdauer.
+- Die Datei `.storage/hauswacht.frozen_locations` wird beim ersten Start umgewandelt – die alten
+  Koordinaten sind danach weg.
+- Alle Profile sind an, ihre Automatik auch – es ändert sich nichts, bis du etwas ausschaltest.
+
+### Doku
+
+- Alle Seiten (Deutsch und Englisch) zu den Punkten oben, mit Beispielen; Beispiele nutzen
+  erfundene Namen.
+- Ein automatischer Test prüft alle Links und Sprungmarken der Doku, auch Links ins Repository.
+
 ## [0.66.0] - 2026-11-28
 
 Zusammenfassung von 0.66.0b1 bis 0.66.0b13 – **Anwesenheit je Person und Ausgangserkennung**
@@ -757,9 +941,9 @@ Zusammenfassung von 0.63.0b1 bis 0.63.0b3 – **Anwesenheit testen** ([ADR 0016]
 
 ### Geändert
 
-- Testkarte und Einstellungsseite: klarere **Zeile je Profil**. Statt „wartet auf: Christian“
+- Testkarte und Einstellungsseite: klarere **Zeile je Profil**. Statt „wartet auf: Ben“
   steht dort jetzt zum Beispiel „Abwesend – wird scharf, wenn alle weg sind. Noch nicht weg:
-  Christian“, „ist scharf (automatisch)“ oder „nicht nötig, ‚Nacht‘ ist scharf“.
+  Ben“, „ist scharf (automatisch)“ oder „nicht nötig, ‚Nacht‘ ist scharf“.
 - Die Zeile zeigt auch, worauf **„Bei Rückkehr“** gerade wartet: „Heimkehr erkannt, wartet
   auf die Tür (noch 4:30)“ oder „Tür gesehen, wartet auf eine Heimkehr (noch 4:50)“.
 
@@ -1227,7 +1411,7 @@ Vorabversionen 0.59.0b1 bis b3).
   (vorher mindestens 5 Minuten sicher weg) und geht eine Eingangstür auf, lässt Hauswacht sie
   ohne PIN herein – wenn das Handy bis zu x Minuten vor dem Öffnen (Standard 5) oder noch
   während der Eingangsverzögerung „zuhause“ meldet. Kommt es später, bleibt der Alarm ein Alarm.
-  Eine Heimkehr lässt einmal rein. Nachricht „Finja (Handy) hereingelassen …“.
+  Eine Heimkehr lässt einmal rein. Nachricht „Mia (Handy) hereingelassen …“.
 - „Unscharf mit Türbeleg“ und Handy-Reinlassen schließen sich im selben Profil aus (Prüfung auf
   der Einstellungsseite und im Dialog).
 - Ereignis `PhoneArrivalNoted`.
@@ -1319,8 +1503,8 @@ Vorabversionen 0.59.0b1 bis b3).
 
 ### Behoben
 - **Handys standen doppelt in der Empfängerliste** – einmal als Dienst der Home-Assistant-App
-  (technischer Name, z. B. „2211133g xiaomi13“), einmal als Benachrichtigungs-Entität („Xiaomi 13
-  Christian“). Jetzt steht jedes Handy einmal da, als Dienst mit dem Namen aus Home Assistant –
+  (technischer Name, z. B. „pixel 7 ben“), einmal als Benachrichtigungs-Entität („Xiaomi 13
+  Ben“). Jetzt steht jedes Handy einmal da, als Dienst mit dem Namen aus Home Assistant –
   nur der Dienst kann Knöpfe, Aufräumen und wichtige Hinweise. Früher gewählte App-Entitäten
   stellt Hauswacht einmalig auf den Dienst desselben Handys um und schickt bis dahin schon
   darüber.
@@ -1891,7 +2075,7 @@ Getestet über die Vorabversionen 0.53.0b1 bis 0.53.0b3.
   bis zu 2 Minuten, erkennt die Karte und fragt Name und Benutzer ab. Schon vorher gelesene Karten
   stehen direkt zur Auswahl, Nummern lassen sich weiter eintippen.
 - **Karten deaktivieren:** Eine deaktivierte Karte schaltet nichts. Wird sie benutzt, kommt eine
-  Nachricht („Die deaktivierte Karte ‚Geldbörse‘ (Christian) wurde an Keypad Flur benutzt“), und
+  Nachricht („Die deaktivierte Karte ‚Geldbörse‘ (Ben) wurde an Keypad Flur benutzt“), und
   es zählt als Fehlversuch für die Sperre. Bei Schloss-Kennungen: Nachricht, kein Fehlversuch.
 - **PIN-Liste** (Benutzer und PINs → PINs): wer hat PIN bzw. Bedrohungs-PIN, wann zuletzt benutzt;
   Benutzer antippen: PIN bzw. Bedrohungs-PIN setzen, ändern, entfernen. PINs selbst sind nie
@@ -1920,7 +2104,7 @@ Getestet über die Vorabversionen 0.53.0b1 bis 0.53.0b3.
   - steht im Benutzer-Dialog „Schlüsselbund (04A1B2C3)“ statt nur der Nummer – bei Verlust ist
     klar, welche Karte zu löschen ist,
   - zeigen Logbuch, „Geändert von“ und Nachrichten, welche Karte benutzt wurde:
-    „Christian · Schlüsselbund (Keypad Flur)“,
+    „Ben · Schlüsselbund (Keypad Flur)“,
   - zeigt die Systemübersicht „Schlüsselbund …B2C3“.
   - Wird eine Karte entfernt, verschwindet ihr Name mit. Die Namen werden in der
     Diagnose-Datei entfernt (sie enthalten die Kartennummern).

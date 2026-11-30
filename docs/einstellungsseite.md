@@ -127,23 +127,42 @@ Seitenblatt, **„+ Alarmprofil anlegen“** ein leeres mit den üblichen Vorgab
 - Unter den wichtigsten Feldern eines Abschnitts steht der Satz **„So verhält sich das:“**. Er
   ändert sich sofort, wenn du etwas einstellst – z. B. „Nach dem Scharfschalten hast du 30 s zum
   Verlassen. Öffnest du danach eine Eingangstür, hast du 30 s zum Unscharfschalten …“.
-- Selten geänderte Felder stehen unter **„Mehr Einstellungen“** zum Aufklappen: Symbol; Dauer
-  der Alarmreaktion und Alarmzyklen; ausgefallene Melder und Manipulation; Ton, Lautstärke und
-  Lautsprecher; Zeitplan; Beruhigungszeit; beim Durchgang „welche Tür“ und „Ende“.
+- Selten geänderte Felder sind zunächst ausgeblendet. Der Schalter **„Alle Einstellungen
+  zeigen“** oben im Profil (*ab 0.67*; ersetzt die einzelnen „Mehr Einstellungen“) blendet sie
+  ein: Symbol; Dauer der Alarmreaktion und Alarmzyklen; ausgefallene Melder und Manipulation;
+  Ton, Lautstärke und Lautsprecher; Zeitplan; eigener Auslöser; Beruhigungszeit; beim Durchgang
+  „welche Tür“ und „Ende“. Die Seite merkt sich die Wahl.
 - Felder, die nur mit einem Schalter Sinn ergeben (Ausgangstüren, Durchgangszeiten), erscheinen
   erst, wenn der Schalter an ist.
 
-| Abschnitt | Inhalt |
+### So ist ein Profil gegliedert
+
+*Ab 0.67* ([ADR 0023](entwicklung/adr/0023-profil-und-automatik-schalter.md)). Ganz oben stehen
+drei Schalter: **Profil an**, **Automatik an** (siehe [Profil an/aus und Automatik
+an/aus](profile.md#profil-anaus-und-automatik-anaus)) und **Alle Einstellungen zeigen**.
+Darunter folgen fünf **aufklappbare Blöcke**. Jeder Block zeigt auch zugeklappt in einer Zeile,
+was eingestellt ist, und ein **⚠**, wenn darin eine Warnung steht – so siehst du auf einen Blick,
+wo du hinschauen musst:
+
+```text
+▾ Was wird überwacht?            3 Meldergruppen, 14 Melder
+▸ Was passiert bei Alarm?        2 Sirenen, 3 min, 3 Zyklen
+▸ Rein und raus                  Ausgang 30 s, Eingang 30 s, Durchgang an
+▸ Was schaltet von selbst?       scharf 23:00, unscharf 06:30, alle weg (2)  ⚠
+▸ Name, Symbol, Knopf, Bereich   Nacht, Nacht
+```
+
+Es dürfen **mehrere Blöcke gleichzeitig** offen sein. Die Seite merkt sich, welche du offen
+hattest; ein neues Profil beginnt mit allen Blöcken offen. Unter den Feldern steht wie bisher
+das **ⓘ** und der Satz **„So verhält sich das:“**.
+
+| Block | Inhalt |
 |---|---|
-| **Allgemein** | Name, Knopf am Bedienfeld, Bereich (nur bei mehreren Bereichen); unter „Mehr Einstellungen“ das Symbol (z. B. `mdi:weather-night`) |
-| **Was wird überwacht** | Meldergruppen (jeder Melder löst allein aus), **Ausgenommene** – die Liste zeigt genau die Melder der angehakten Gruppen –, Auslöseregeln, „Gekippte Fenster erlaubt“ (nur mit [Meldern mit Kippstellung](melder.md#melder-mit-kippstellung-gekippt)) |
-| **Zeiten** | Ausgangs- und Eingangsverzögerung, Dauer der Alarmreaktion, Höchstzahl Alarmzyklen |
-| **Beim Scharfschalten** | Offene Melder, ausgefallene Melder, Manipulation löst Alarm aus |
-| **Reaktion bei Alarm** | Sirenen (die unter Alarmgeber eingetragenen), Ton, Lautstärke, stiller Alarm, Empfänger, zusätzliche Lautsprecher |
-| **Automatik** | Scharf um / unscharf um, Wochentage, Zeitplan, Personen („alle weg“), Wartezeit – siehe [Automatik](profile.md#automatik). **„Zeitplan anlegen ↗“** öffnet die Helfer in einem neuen Fenster („Helfer erstellen“ → „Zeitplan“); danach **„Liste aktualisieren“** – deine Eingaben im Profil bleiben dabei erhalten |
-| **Bei Rückkehr** *(neu in 0.61, nur hier)* | Was passiert, wenn jemand heimkommt: Stufe (Nichts, Unscharf nur wenn automatisch scharf, Unscharf mit Türbeleg, Unscharf auch nach Scharfschalten von Hand, Reinlassen), eigene Personenliste, unter **„Mehr Einstellungen“** das Zeitfenster Handy und Tür sowie die [Eingangsverzögerung nach Annäherung](profile.md#annäherung-verlängert-die-eingangsverzögerung) mit Gültigkeit und Empfehlungen zum Übernehmen. Mit **ⓘ** je Feld, dem Satz **„So verhält sich das:“** und einer Warnung bei „auch nach Scharfschalten von Hand“ – siehe [Bei Rückkehr](profile.md#bei-rückkehr) |
-| **Scharf durch Schließen der Tür** | An/aus, Ausgangstüren (die Melder vom Typ Tür in den gewählten Gruppen), Beruhigungszeit |
-| **Durchgang** | Durchgang erlauben, Zeiten, welche Tür, Melder auf dem Weg – siehe [Durchgang](durchgang.md). Das Handy-Reinlassen ist zu „Bei Rückkehr“ umgezogen |
+| **Was wird überwacht?** | Meldergruppen (jeder Melder löst allein aus), **Ausgenommene** – die Liste zeigt genau die Melder der angehakten Gruppen –, Auslöseregeln, „Gekippte Fenster erlaubt“ (nur mit [Meldern mit Kippstellung](melder.md#melder-mit-kippstellung-gekippt)). Darunter **Beim Scharfschalten:** offene Melder, ausgefallene Melder, Manipulation löst Alarm aus |
+| **Was passiert bei Alarm?** | Sirenen (die unter Alarmgeber eingetragenen), stiller Alarm, Empfänger; mit „Alle Einstellungen“ Ton, Lautstärke, zusätzliche Lautsprecher, Dauer der Alarmreaktion und Höchstzahl Alarmzyklen |
+| **Rein und raus** | Ausgangs- und Eingangsverzögerung, [Durchgang](durchgang.md) (erlauben, Zeiten, welche Tür, Melder auf dem Weg) und die [Ausgangserkennung](durchgang.md#rausgehen-ohne-pin-erkennen-ausgangserkennung) |
+| **Was schaltet von selbst?** | Scharf um / unscharf um, Wochentage, Personen („alle weg“), [Bestätigungsfenster](profile.md#bestätigungsfenster); mit „Alle Einstellungen“ Zeitplan und [eigener Auslöser](profile.md#eigener-auslöser-für-alle-weg) mit Mindestdauer – siehe [Automatik](profile.md#automatik). **„Zeitplan anlegen ↗“** öffnet die Helfer in einem neuen Fenster („Helfer erstellen“ → „Zeitplan“); danach **„Liste aktualisieren“** – deine Eingaben im Profil bleiben dabei erhalten. Außerdem **Bei Rückkehr** (Stufe, eigene Personenliste, Zeitfenster Handy und Tür, [Eingangsverzögerung nach Annäherung](profile.md#annäherung-verlängert-die-eingangsverzögerung) – siehe [Bei Rückkehr](profile.md#bei-rückkehr)) und **Scharf durch Schließen der Tür** (an/aus, Ausgangstüren, Beruhigungszeit) |
+| **Name, Symbol, Knopf, Bereich** | Name, Knopf am Bedienfeld, Bereich (nur bei mehreren Bereichen); mit „Alle Einstellungen“ das Symbol (z. B. `mdi:weather-night`) |
 
 Es gelten diese Regeln: Name nötig und eindeutig, jeder Knopf nur einmal je
 Bereich, „Bei Rückkehr“ (außer „Nichts“) nur mit mindestens einer Person. **Löschen** fragt einmal nach.
@@ -239,7 +258,7 @@ Messwert („Unter 5 meldet der Melder „Problem“, wieder normal über 6.“)
 | **Verhalten nach Neustart** | Vorherigen Zustand wiederherstellen · immer scharf (mit Profil je Bereich) · immer unscharf; „Laufenden Alarm fortsetzen“ – siehe [Verhalten nach einem Neustart](installation.md#verhalten-nach-einem-neustart) |
 | **Funkstille von Sensoren** | Allgemeiner Wert (Stunden bis „ausgefallen“, 0 = aus) und eine Tabelle **je Melder**: längste Pause, Empfehlung, eigener Wert – Melder anklicken, um ihm einen eigenen Wert zu geben. Seit wann gemessen wird, steht unten; **Messung zurücksetzen** löscht die Messung aller Melder und beginnt neu. Siehe [Funkstille](melder.md#funkstille-von-sensoren) |
 | **Funknetz und Gateways** | Statussensoren, z. B. die Zigbee2MQTT-Bridge – siehe [Funknetz](melder.md#funknetz-und-gateways-überwachen) |
-| **Anwesenheit und Heimkehr-Beobachtung** | Beobachtung an/aus, Personen, Heim-WLAN(s), zusätzliche Signale je Person – siehe [Heimkehr-Beobachtung](beobachtung.md#heimkehr-beobachtung). Ab 0.66.0b1 je Person die Tabelle **„Welche Signale zählen?“** mit Haken für **Ankommen** und **Weggehen**, was jedes Signal **jetzt** sagt, die Wahl **„Weggehen erkennen“** (alle müssen weg sein · eines reicht nach Tür) und ein Satz, was passiert – siehe [Ankommen und Weggehen je Signal](profile.md#ankommen-und-weggehen-je-signal). Darunter **„Wann gilt jemand als weg?“** (ab 0.61, nur hier): Ortung außerhalb **genau prüfen** oder **einfach**, unter „Mehr Einstellungen“ das **Zeitfenster für den Beleg** (Standard 15 Minuten) mit Empfehlung aus der Messung „Weggehen“ und Knopf **übernehmen**; je Person **„Beleg für ‚weg‘“**: nur Ortung (sicher) oder auch Tür + Signal (unsicher, mit Warnung und eigenem Zeitfenster); ab 0.65.0b4 je Person **„Zählt als Ortung (Geofence)“** für Quellen ohne Koordinaten, die den Standort auswerten ([mehr](profile.md#weg-nur-mit-beleg)); Warnung für Personen ohne Ortung – siehe [„weg“ nur mit Beleg](profile.md#weg-nur-mit-beleg). Ab 0.63 zeigt die Karte außerdem **„Wer gilt gerade als zuhause?“**: je Person zuhause/weg/unbekannt mit Grund und je Profil eine Zeile, was Automatik und „Bei Rückkehr“ gerade machen; ab 0.65.0b4 bei „kein Beleg“ auch, was fehlt, und ein Knopf **Aktualisieren** – siehe [Anwesenheit testen](testmodus.md#anwesenheit-testen). Darunter der Block **Messungen**: ansehen, speichern, zurücksetzen – siehe [Messungen auf der Einstellungsseite](beobachtung.md#messungen-auf-der-einstellungsseite) |
+| **Anwesenheit und Heimkehr-Beobachtung** | Beobachtung an/aus, Personen, Heim-WLAN(s), zusätzliche Signale je Person – siehe [Heimkehr-Beobachtung](beobachtung.md#heimkehr-beobachtung). Ab 0.66.0b1 je Person die Tabelle **„Welche Signale zählen?“** mit Haken für **Ankommen** und **Weggehen**, was jedes Signal **jetzt** sagt, die Wahl **„Weggehen erkennen“** (alle müssen weg sein · eines reicht nach Tür) und ein Satz, was passiert – siehe [Ankommen und Weggehen je Signal](profile.md#ankommen-und-weggehen-je-signal). *Ab 0.67* steht je Person zuerst die Wahl **„Wie wird entschieden, ob … weg ist?“** mit den [drei Wegen](profile.md#drei-wege-je-person); bei „Home Assistant entscheidet“ die Felder Entität, „weg“-Werte, Mindestdauer, „Jetzt: …“ mit dem aktuellen Wert und unter **Expertenoptionen** Attribut, eigene „zuhause“-Werte und „unbekannt zählt als weg“. Richtungs-Sensoren haben fürs Weggehen standardmäßig keinen Haken. Außerdem der Kasten **[„Hinweis bei Widerspruch“](profile.md#hinweis-bei-widerspruch)**: „Hinweis nach (Minuten)“ (Standard 10) und „auch als Nachricht, wenn Home Assistant ‚weg‘ sagt und Hauswacht nicht“. Darunter **„Wann gilt jemand als weg?“** (ab 0.61, nur hier): Ortung außerhalb **genau prüfen** oder **einfach**, unter „Mehr Einstellungen“ das **Zeitfenster für den Beleg** (Standard 15 Minuten) mit Empfehlung aus der Messung „Weggehen“ und Knopf **übernehmen**; je Person **„Beleg für ‚weg‘“**: nur Ortung (sicher) oder auch Tür + Signal (unsicher, mit Warnung und eigenem Zeitfenster); ab 0.65.0b4 je Person **„Zählt als Ortung (Geofence)“** für Quellen ohne Koordinaten, die den Standort auswerten ([mehr](profile.md#weg-nur-mit-beleg)); Warnung für Personen ohne Ortung – siehe [„weg“ nur mit Beleg](profile.md#weg-nur-mit-beleg). Ab 0.63 zeigt die Karte außerdem **„Wer gilt gerade als zuhause?“**: je Person zuhause/weg/unbekannt mit Grund und je Profil eine Zeile, was Automatik und „Bei Rückkehr“ gerade machen; ab 0.65.0b4 bei „kein Beleg“ auch, was fehlt, und ein Knopf **Aktualisieren** – siehe [Anwesenheit testen](testmodus.md#anwesenheit-testen). Darunter der Block **Messungen**: ansehen, speichern, zurücksetzen – siehe [Messungen auf der Einstellungsseite](beobachtung.md#messungen-auf-der-einstellungsseite) |
 | **Bereiche** | anlegen, umbenennen, Symbol, löschen (nur ohne Profile) – siehe [Bereiche](profile.md#bereiche) |
 | **Einstellungsseite** | **In der Seitenleiste zeigen** an/aus. Ausgeblendet verschwindet nur der Eintrag in der Seitenleiste – die Seite bleibt über die Geräteseite, „Konfigurieren“ bei der Integration und `/hauswacht-settings` erreichbar |
 | **Konfiguration herunterladen** | Eine Datei (JSON) für die Fehlersuche, mit Platzhaltern statt Namen und Geheimnissen – siehe [Konfiguration herunterladen](#konfiguration-herunterladen) (ab 0.65.0b8) |

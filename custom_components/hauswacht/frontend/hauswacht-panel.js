@@ -129,6 +129,24 @@ const TEXTS = {
     measSaveMd: "Bericht speichern",
     measSaveCsv: "Tabelle speichern (CSV)",
     measResetArrival: "Heimkommen zurücksetzen",
+    profileOff: "Profil aus",
+    autoOff: "Automatik aus",
+    smpShow: "Einzelwerte prüfen",
+    smpHide: "Einzelwerte ausblenden",
+    smpTitle: "Einzelwerte",
+    smpIntro: "Haken weg = dieser Wert zählt nicht mit (z. B. ein Ausreißer, bei dem das Handy ungewöhnlich lange gebraucht hat). Gelöscht wird nichts – den Haken kannst du jederzeit wieder setzen. Empfehlungen und Hinweise rechnen sofort neu.",
+    smpNone: "Noch keine Heimkehr mit Tür gemessen.",
+    smpWhen: "Wann",
+    smpValue: "Messwert",
+    smpCount: "zählt mit",
+    smpRec: "Empfehlung „Unscharf mit Türbeleg“: Eingangsverzögerung {s} s",
+    smpChanged: "(geändert: vorher {a} s, jetzt {b} s)",
+    smpAfter: "Handy {s} s nach der Tür erkannt",
+    smpBefore: "Handy vor der Tür erkannt",
+    smpNoDoor: "Heimkehr ohne Tür",
+    smpEntries: "Eingänge (Tür auf → unscharf)",
+    smpEntry: "{door}: unscharf nach {s} s",
+    smpEntryLate: "{door}: zu spät ({s} s, Alarm)",
     measAskArrival: "Messung „Heimkommen“ löschen und neu beginnen? Weggehen und Eingänge bleiben erhalten.",
     measResetLeaving: "Weggehen zurücksetzen",
     presenceNow: {
@@ -141,11 +159,13 @@ const TEXTS = {
       missNoFix: "es fehlt eine Ortung: Ortung mit Standort einrichten, ein Geofence-Signal als Ortung markieren oder „Tür + Signal“ erlauben (System → Anwesenheit)",
       missFix: "Ortung nicht frisch genug oder nicht außerhalb (Zeitfenster {w} min)",
       missWeak: "Tür + Signal: letzte Tür {door}, Signal weg {left} – beides muss innerhalb von {w} min zusammenkommen",
-      entity: "eigener Auslöser, Zustand „{s}“",
+      entity: "Home Assistant entscheidet, Zustand „{s}“",
+      waiting: "Home Assistant sagt „weg“ („{s}“) – Mindestdauer läuft bis {t}",
+      conflict: "⚠ {text}",
       never: "nie",
       refresh: "Aktualisieren",
       unclear: "unklar: {by}",
-      proofs: { fresh: "frische Ortung außerhalb", door: "Tür + Ortung außerhalb", weak: "Tür + Signal (unsicher)", one_door: "Tür + eines der Signale", one: "eines der Signale (ohne Tür, unsicher)", trigger: "eigener Auslöser", simulated: "simuliert", other: "Beleg vorhanden" },
+      proofs: { fresh: "frische Ortung außerhalb", door: "Tür + Ortung außerhalb", weak: "Tür + Signal (unsicher)", one_door: "Tür + eines der Signale", one: "eines der Signale (ohne Tür, unsicher)", trigger: "Home Assistant entscheidet", simulated: "simuliert", other: "Beleg vorhanden" },
       line: {
         otherArmed: "nicht nötig, „{other}“ ist scharf",
         armedStates: { armed: "ist scharf", arming: "wird scharf (Ausgangsverzögerung)", pending: "Eingangsverzögerung läuft", triggered: "Alarm", alarm_hold: "Alarm" },
@@ -386,6 +406,24 @@ const TEXTS = {
     measSaveMd: "Save report",
     measSaveCsv: "Save table (CSV)",
     measResetArrival: "Reset homecoming",
+    profileOff: "profile off",
+    autoOff: "automation off",
+    smpShow: "Check single values",
+    smpHide: "Hide single values",
+    smpTitle: "Single values",
+    smpIntro: "Untick = this value does not count (e.g. an outlier where the phone took unusually long). Nothing is deleted – you can tick it again at any time. Recommendations and hints are recalculated at once.",
+    smpNone: "No homecoming with a door measured yet.",
+    smpWhen: "When",
+    smpValue: "Value",
+    smpCount: "counts",
+    smpRec: "Recommendation “disarm with door proof”: entry delay {s} s",
+    smpChanged: "(changed: before {a} s, now {b} s)",
+    smpAfter: "phone detected {s} s after the door",
+    smpBefore: "phone detected before the door",
+    smpNoDoor: "homecoming without a door",
+    smpEntries: "Entries (door open → disarmed)",
+    smpEntry: "{door}: disarmed after {s} s",
+    smpEntryLate: "{door}: too late ({s} s, alarm)",
     measAskArrival: "Delete the “homecoming” measurement and start again? Leaving and entries are kept.",
     measResetLeaving: "Reset leaving",
     presenceNow: {
@@ -398,11 +436,13 @@ const TEXTS = {
       missNoFix: "a location is missing: set up a location with position, mark a geofence signal as location or allow “door + signal” (System → Presence)",
       missFix: "location not fresh enough or not outside (time window {w} min)",
       missWeak: "door + signal: last door {door}, signal away {left} – both must come together within {w} min",
-      entity: "own trigger, state “{s}”",
+      entity: "Home Assistant decides, state “{s}”",
+      waiting: "Home Assistant says “away” (“{s}”) – minimum duration until {t}",
+      conflict: "⚠ {text}",
       never: "never",
       refresh: "Refresh",
       unclear: "unclear: {by}",
-      proofs: { fresh: "fresh location outside", door: "door + location outside", weak: "door + signal (uncertain)", one_door: "door + one of the signals", one: "one of the signals (no door, uncertain)", trigger: "own trigger", simulated: "simulated", other: "proof available" },
+      proofs: { fresh: "fresh location outside", door: "door + location outside", weak: "door + signal (uncertain)", one_door: "door + one of the signals", one: "one of the signals (no door, uncertain)", trigger: "Home Assistant decides", simulated: "simulated", other: "proof available" },
       line: {
         otherArmed: "not needed, \"{other}\" is armed",
         armedStates: { armed: "is armed", arming: "arming (exit delay)", pending: "entry delay running", triggered: "alarm", alarm_hold: "alarm" },
@@ -594,6 +634,7 @@ const PANEL_STYLE = `
   .tool { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
   .sirentest { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
   .sirentest .warn { color: var(--error-color); margin-bottom: 6px; }
+  .report .warn { color: var(--warning-color); }
   .sirentest .st-ok { display: block; margin: 6px 0; cursor: pointer; }
   .meas { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
   .meas > .n { font-weight: 500; margin-bottom: 4px; }
@@ -884,6 +925,11 @@ class HauswachtPanel extends HTMLElement {
       this._reloadAfterSave(ev.detail?.revision);
     });
     editor.addEventListener("hw-stale", () => this._reloadAfterSave());
+    // Aus dem Profil zu einer anderen Einstellung springen (z. B. System → Anwesenheit, ADR 0022)
+    editor.addEventListener("hw-goto", (ev) => {
+      this._closeEditor();
+      this._editAction(ev.detail);
+    });
     this._editor = editor;
     this.shadowRoot.appendChild(editor);
     editor.open({ hass: this._hass, settings: this._settings, profile: profileId || null });
@@ -1111,6 +1157,10 @@ class HauswachtPanel extends HTMLElement {
       if (r.kind === "home") return t.home.replace("{by}", (r.by || []).join(", ") || "–");
       if (r.kind === "away") return t.proofs[r.proof] || t.proofs.other;
       if (r.kind === "entity") return t.entity.replace("{s}", r.state ?? "–");
+      if (r.kind === "waiting") {
+        const until = r.until ? new Date(r.until * 1000).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "–";
+        return t.waiting.replace("{s}", r.state ?? "–").replace("{t}", until);
+      }
       if (r.kind === "no_proof") {
         // Was fehlt? (ADR 0018)
         const time = (ts) => (ts ? new Date(ts * 1000).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit" }) : t.never);
@@ -1124,7 +1174,7 @@ class HauswachtPanel extends HTMLElement {
       return "";
     };
     const persons = Object.values(st.persons)
-      .map((row) => `<div>${escHtml(row.name)}: <b>${escHtml(t.states[row.state] || row.state)}</b> <span class="muted">(${escHtml(why(row))})</span></div>`)
+      .map((row) => `<div>${escHtml(row.name)}: <b>${escHtml(t.states[row.state] || row.state)}</b> <span class="muted">(${escHtml(why(row))})</span>${row.conflict ? `<div class="warn">${escHtml(t.conflict.replace("{text}", row.conflict.text))}</div>` : ""}</div>`)
       .join("");
     const now = Date.now() / 1000;
     const profiles = (st.profiles || [])
@@ -1196,6 +1246,7 @@ class HauswachtPanel extends HTMLElement {
       <button class="e" data-a="hc-show">${escHtml(this._t(this._report ? "measHide" : "measShow"))}</button>
       <button class="e" data-a="hc-md">⬇ ${escHtml(this._t("measSaveMd"))}</button>
       <button class="e" data-a="hc-csv">⬇ ${escHtml(this._t("measSaveCsv"))}</button>
+      ${this._canEdit ? `<button class="e" data-a="samples">${escHtml(this._t(this._samples ? "smpHide" : "smpShow"))}</button>` : ""}
       ${this._canEdit ? `<button class="e" data-a="reset-arrival">${escHtml(this._t("measResetArrival"))}</button><button class="e" data-a="reset-departure">${escHtml(this._t("measResetLeaving"))}</button><button class="e" data-a="reset-homecoming">${escHtml(this._t("measResetAll"))}</button>` : ""}
     </div>`;
     const report = this._report
@@ -1203,7 +1254,69 @@ class HauswachtPanel extends HTMLElement {
         ? `<div class="report"><ha-markdown breaks data-report></ha-markdown></div>`
         : `<pre class="report">${escHtml(this._report)}</pre>`
       : "";
-    return `<div class="meas"><div class="n">${escHtml(this._t("measTitle"))}</div>${since}${persons}${advice}${exits}${entries}${tools}${report}</div>`;
+    return `<div class="meas"><div class="n">${escHtml(this._t("measTitle"))}</div>${since}${persons}${advice}${exits}${entries}${tools}${this._samplesHtml()}${report}</div>`;
+  }
+
+  _samplesHtml() {
+    // Einzelne Messwerte nicht mitzählen (0.67): Ausreißer gezielt herausnehmen, mit Vorschau
+    const d = this._samples;
+    if (!d) return "";
+    const when = (ts) => new Date(ts * 1000).toLocaleString(this._lang, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const names = this._settings?.system?.homecoming?.person_choices || [];
+    const pname = (id) => (names.find((c) => c.id === id) || { name: id.replace(/^person\./, "") }).name;
+    const rec = (person) => d.proof?.[person]?.recommended_entry_delay;
+    const change = (person) => {
+      const before = this._samplesBefore?.proof?.[person]?.recommended_entry_delay;
+      const now = rec(person);
+      return before !== undefined && before !== now ? ` <b>${escHtml(this._fmt("smpChanged", { a: before ?? "–", b: now ?? "–" }))}</b>` : "";
+    };
+    const row = (item, text) => `<tr class="${item.ignored ? "muted" : ""}"><td class="nw">${escHtml(when(item.at))}</td><td>${escHtml(text)}</td>
+      <td class="c"><input type="checkbox" data-smp="${escHtml(item.id)}" ${item.ignored ? "" : "checked"} aria-label="${escHtml(this._t("smpCount"))}"></td></tr>`;
+    const persons = Object.entries(d.samples?.arrivals || {})
+      .map(([person, items]) => {
+        const rows = items
+          .map((i) => row(i, i.delay === null ? this._t("smpNoDoor") : i.delay <= 0 ? this._t("smpBefore") : this._fmt("smpAfter", { s: i.delay })))
+          .reverse()
+          .join("");
+        return `<div style="margin-top:8px"><b>${escHtml(pname(person))}</b> – ${escHtml(this._fmt("smpRec", { s: rec(person) ?? "–" }))}${change(person)}
+          <div class="scroll"><table><tr><th>${escHtml(this._t("smpWhen"))}</th><th>${escHtml(this._t("smpValue"))}</th><th>${escHtml(this._t("smpCount"))}</th></tr>${rows}</table></div></div>`;
+      })
+      .join("");
+    const entryRows = (d.samples?.entries || [])
+      .map((e) => row(e, this._fmt(e.in_time ? "smpEntry" : "smpEntryLate", { door: e.door, s: Math.round(e.seconds) })))
+      .reverse()
+      .join("");
+    const entries = entryRows
+      ? `<div style="margin-top:8px"><b>${escHtml(this._t("smpEntries"))}</b><div class="scroll"><table><tr><th>${escHtml(this._t("smpWhen"))}</th><th>${escHtml(this._t("smpValue"))}</th><th>${escHtml(this._t("smpCount"))}</th></tr>${entryRows}</table></div></div>`
+      : "";
+    return `<div class="report"><b>${escHtml(this._t("smpTitle"))}</b><div class="muted">${escHtml(this._t("smpIntro"))}</div>${persons || `<div class="muted">${escHtml(this._t("smpNone"))}</div>`}${entries}</div>`;
+  }
+
+  async _toggleSamples() {
+    if (this._samples) {
+      this._samples = null;
+      this._samplesBefore = null;
+      this._render();
+      return;
+    }
+    try {
+      this._samples = await this._hass.callWS({ type: "hauswacht/measurements/samples" });
+      this._samplesBefore = this._samples;
+      this._render();
+    } catch (err) {
+      this._error = `${this._t("error")}: ${err?.message || err}`;
+      this._render();
+    }
+  }
+
+  async _ignoreSample(id, ignored) {
+    try {
+      this._samples = await this._hass.callWS({ type: "hauswacht/measurements/ignore", id, ignored });
+      await this._load();
+    } catch (err) {
+      this._error = `${this._t("error")}: ${err?.message || err}`;
+      this._render();
+    }
   }
 
   async _toggleReport() {
@@ -1579,7 +1692,8 @@ class HauswachtPanel extends HTMLElement {
       : `<div class="tool">${this._btn("profile:", "+ " + this._t("addProfile"))}</div>`;
     const cards = d.profiles
       .map((p) => {
-        const head = `${escHtml(p.name)}${p.button ? ` <span class="muted">· ${escHtml(view._l("button", p.button))}</span>` : ""}`;
+        const off = p.enabled === false ? this._t("profileOff") : p.auto_enabled === false ? this._t("autoOff") : "";
+        const head = `${escHtml(p.name)}${p.button ? ` <span class="muted">· ${escHtml(view._l("button", p.button))}</span>` : ""}${off ? ` <span class="muted">· <b>${escHtml(off)}</b></span>` : ""}`;
         return `<ha-card><div class="wrap"><div class="head"><div class="t">${head}</div>${this._btn(`profile:${p.id}`, this._t("edit"))}</div>${view._kv(view._profileRows(p))}</div></ha-card>`;
       })
       .join("");
@@ -1808,9 +1922,13 @@ class HauswachtPanel extends HTMLElement {
         else if (action === "print" || action === "sheet") this._print(action);
         else if (action === "hc-md" || action === "hc-csv") this._downloadHomecoming(action === "hc-csv" ? "csv" : "markdown");
         else if (action === "hc-show") this._toggleReport();
+        else if (action === "samples") this._toggleSamples();
         else if (action === "export") this._downloadExport();
         else if (action.startsWith("reset-")) this._resetMeasurement(action.slice(6));
       })
+    );
+    this.shadowRoot.querySelectorAll("[data-smp]").forEach((box) =>
+      box.addEventListener("change", () => this._ignoreSample(box.dataset.smp, !box.checked))
     );
     this.shadowRoot.querySelectorAll("[data-edit]").forEach((button) =>
       button.addEventListener("click", () => {

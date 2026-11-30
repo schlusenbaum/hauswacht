@@ -159,19 +159,19 @@ def test_siren_tests() -> None:
 
 
 def test_duress_pin_without_recipients_never_names_the_user() -> None:
-    users = [{"name": "Petra", "pin": True, "active": True}]
+    users = [{"name": "Carla", "pin": True, "active": True}]
     findings = run_checks(_overview(users=users), duress_configured=True, now=NOW)
     assert findings[0]["code"] == "duress_no_targets"
     assert findings[0]["important"]
-    assert "Petra" not in findings[0]["text"]
+    assert "Carla" not in findings[0]["text"]
     with_targets = _overview(users=users, notifications={"duress_targets": 1})
     assert run_checks(with_targets, duress_configured=True, now=NOW) == []
 
 
 def test_users_without_pin_and_expired_guests() -> None:
     users = [
-        {"name": "Christian", "pin": True, "active": True},
-        {"name": "Petra", "pin": False, "active": True},
+        {"name": "David", "pin": True, "active": True},
+        {"name": "Carla", "pin": False, "active": True},
         {"name": "Gast", "pin": False, "active": True, "expired": True},
     ]
     findings = run_checks(_overview(users=users, pin_rules={"any_pin": True}), now=NOW)
@@ -180,14 +180,14 @@ def test_users_without_pin_and_expired_guests() -> None:
 
 def test_users_without_own_pin_use_master_pin() -> None:
     users = [
-        {"name": "Christian", "pin": True, "active": True},
-        {"name": "Petra", "pin": False, "active": True},
+        {"name": "David", "pin": True, "active": True},
+        {"name": "Carla", "pin": False, "active": True},
     ]
     rules = {"any_pin": True, "master_pin": True}
     findings = run_checks(_overview(users=users, pin_rules=rules), now=NOW)
     assert _codes(findings) == ["user_master_pin_only"]
     assert "Master-PIN" in findings[0]["text"]
-    assert "Petra" in findings[0]["text"]
+    assert "Carla" in findings[0]["text"]
 
 
 def test_monitoring_hints() -> None:

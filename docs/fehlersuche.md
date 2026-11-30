@@ -57,8 +57,13 @@ Beleg verlängern.
 das beim Weggehen „meist nicht ‚weg‘“ sagt (z. B. Bluetooth durch die Tür), hält „alle müssen weg
 sein“ auf – dann den Haken bei **Weggehen** rausnehmen oder die Empfehlung übernehmen. Steht im
 Profil ein **eigener Auslöser**, zählen die Personen dort gar nicht
-([mehr](profile.md#eigener-auslöser-für-alle-weg)). Und: Erst nach der **Wartezeit** im Profil
-wird scharf geschaltet (Standard 15 Minuten).
+([mehr](profile.md#eigener-auslöser-für-alle-weg)). Und *ab 0.67*: Ist die letzte Person erst
+**nach dem Bestätigungsfenster** sicher weg (Standard 15 Minuten), wird gar nicht scharf
+geschaltet – dann kommt die Meldung „nicht automatisch scharf“
+([Bestätigungsfenster](profile.md#bestätigungsfenster)). Hängt es an einer Person, steht unter
+„Wer gilt gerade als zuhause?“ nach der Schwelle ein [Hinweis bei
+Widerspruch](profile.md#hinweis-bei-widerspruch) mit dem Grund. Wer eine zuverlässige eigene
+Erkennung hat, wählt für die Person [„Home Assistant entscheidet“](profile.md#drei-wege-je-person).
 
 **„Bei Rückkehr – Unscharf mit Türbeleg“ schaltet nicht unscharf.**
 Ist die Person unter „Bei Rückkehr“ → „Für diese Personen“ angekreuzt? Die Liste ist seit 0.61

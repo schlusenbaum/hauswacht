@@ -35,7 +35,7 @@ def check(at: float, **persons: tuple[float | None, float | None, float | None])
 
 
 def verdicts_for(door_times: list[float], person: str = NIKLAS) -> list[Any]:
-    """Niklas geht durch diese Türöffnungen raus (alle Signale „weg“ 120 s danach)."""
+    """Leo geht durch diese Türöffnungen raus (alle Signale „weg“ 120 s danach)."""
     doors = [DoorOpening(at=t, sensor=DOOR) for t in door_times]
     departures = [
         Departure(at=t + 120, person=person, source=person + EARLIEST) for t in door_times
@@ -107,21 +107,21 @@ def test_texts_need_enough_data() -> None:
         "left_echo": 0,
         "left_echo_max": None,
     }
-    assert exit_check_text(few, "Niklas", DE) == []
+    assert exit_check_text(few, "Leo", DE) == []
     enough = {**few, "left": 4, "left_with_sign": 1, "stayed": 5, "unconfirmed": 2}
-    lines = exit_check_text(enough, "Niklas", DE)
+    lines = exit_check_text(enough, "Leo", DE)
     assert "1 von 4" in lines[0]
     assert "2 von 5" in lines[1]
-    assert exit_check_text(enough, "Niklas", EN)[0].startswith("Niklas: when leaving, 1 of 4")
+    assert exit_check_text(enough, "Leo", EN)[0].startswith("Leo: when leaving, 1 of 4")
 
 
 def test_report_section() -> None:
     raw = [check(1000, niklas=(20, 5, 90), petra=(30, 20, 600))]
     stats = exit_check_stats(parse_checks(raw), verdicts_for([1000.0]), NOW)
-    lines = exit_check_lines(stats, {NIKLAS: "Niklas", PETRA: "Petra"}, DE)
+    lines = exit_check_lines(stats, {NIKLAS: "Leo", PETRA: "Anna"}, DE)
     assert lines[0].startswith("**Vorbereitung Ausgangserkennung**")
-    assert any(line.startswith("| Niklas | 1 / 1 |") for line in lines)
-    assert any(line.startswith("| Petra | 0 / 0 | 20 s / 20 s | 0 / 1 |") for line in lines)
+    assert any(line.startswith("| Leo | 1 / 1 |") for line in lines)
+    assert any(line.startswith("| Anna | 0 / 0 | 20 s / 20 s | 0 / 1 |") for line in lines)
     assert exit_check_lines({}, {}, DE) == []
 
 

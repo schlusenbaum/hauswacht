@@ -360,7 +360,7 @@ FAR = {"latitude": 0.0, "longitude": 0.0, "gps_accuracy": 10}
 
 
 async def _phone_setup(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> list[ServiceCall]:
-    hass.states.async_set(FINJA, "not_home", {"friendly_name": "Finja", **FAR})
+    hass.states.async_set(FINJA, "not_home", {"friendly_name": "Mia", **FAR})
     push = await _setup(hass, persons=[FINJA], window=5)
     await _arm_night(hass)
     freezer.tick(timedelta(minutes=6))  # lange genug weg
@@ -373,17 +373,17 @@ async def test_phone_after_door_lets_in(
     push = await _phone_setup(hass, freezer)
     await _set(hass, DOOR, "on")
     assert _panel(hass) == AlarmControlPanelState.PENDING
-    hass.states.async_set(FINJA, "home", {"friendly_name": "Finja"})
+    hass.states.async_set(FINJA, "home", {"friendly_name": "Mia"})
     await hass.async_block_till_done()
     assert _panel(hass) == AlarmControlPanelState.ARMED_NIGHT
-    assert "Finja (phone)" in _messages(push)[-1].data["message"]
+    assert "Mia (phone)" in _messages(push)[-1].data["message"]
 
 
 async def test_phone_before_door_lets_in_once(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     await _phone_setup(hass, freezer)
-    hass.states.async_set(FINJA, "home", {"friendly_name": "Finja"})
+    hass.states.async_set(FINJA, "home", {"friendly_name": "Mia"})
     await hass.async_block_till_done()
     freezer.tick(timedelta(minutes=2))
     await _set(hass, DOOR, "on")
@@ -399,7 +399,7 @@ async def test_phone_too_early_or_short_away_does_not_let_in(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     await _phone_setup(hass, freezer)
-    hass.states.async_set(FINJA, "home", {"friendly_name": "Finja"})
+    hass.states.async_set(FINJA, "home", {"friendly_name": "Mia"})
     await hass.async_block_till_done()
     freezer.tick(timedelta(minutes=6))  # Zeitfenster 5 Minuten vorbei
     await _set(hass, DOOR, "on")
@@ -409,10 +409,10 @@ async def test_phone_too_early_or_short_away_does_not_let_in(
     assert _panel(hass) == AlarmControlPanelState.ARMED_NIGHT
     await _set(hass, DOOR, "off")
     # Kurz weg (1 Minute) und zurück: zählt nicht als Heimkehr
-    hass.states.async_set(FINJA, "not_home", {"friendly_name": "Finja", **FAR})
+    hass.states.async_set(FINJA, "not_home", {"friendly_name": "Mia", **FAR})
     await hass.async_block_till_done()
     freezer.tick(timedelta(minutes=1))
-    hass.states.async_set(FINJA, "home", {"friendly_name": "Finja"})
+    hass.states.async_set(FINJA, "home", {"friendly_name": "Mia"})
     await hass.async_block_till_done()
     await _set(hass, DOOR, "on")
     await hass.async_block_till_done()
@@ -423,7 +423,7 @@ async def test_return_passage_lets_in_without_passage_switch(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """„Bei Rückkehr: reinlassen“ (0.61) braucht den Durchgang selbst nicht eingeschaltet."""
-    hass.states.async_set(FINJA, "not_home", {"friendly_name": "Finja", **FAR})
+    hass.states.async_set(FINJA, "not_home", {"friendly_name": "Mia", **FAR})
     options = _options(enabled=False)
     options["profiles"]["night"]["return"] = {"mode": "passage", "persons": [FINJA], "window": 5}
     async_mock_service(hass, "notify", PHONE)
@@ -432,7 +432,7 @@ async def test_return_passage_lets_in_without_passage_switch(
     freezer.tick(timedelta(minutes=6))
     await _set(hass, DOOR, "on")
     assert _panel(hass) == AlarmControlPanelState.PENDING
-    hass.states.async_set(FINJA, "home", {"friendly_name": "Finja"})
+    hass.states.async_set(FINJA, "home", {"friendly_name": "Mia"})
     await hass.async_block_till_done()
     assert _panel(hass) == AlarmControlPanelState.ARMED_NIGHT
 

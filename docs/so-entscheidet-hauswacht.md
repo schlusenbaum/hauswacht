@@ -65,7 +65,7 @@ So liest du das:
   Zeit „weg“, bleibt das Profil scharf, sonst gibt es danach Alarm – siehe
   [Rausgehen ohne PIN erkennen](durchgang.md#rausgehen-ohne-pin-erkennen-ausgangserkennung).
 
-**Beispiel:** „Nacht“ ist scharf. Petra kommt um 23 Uhr heim, die Haustür geht auf → 30 s
+**Beispiel:** „Nacht“ ist scharf. Anna kommt um 23 Uhr heim, die Haustür geht auf → 30 s
 Eingangsverzögerung. Ihr Handy meldet nach 12 s „zuhause“, das Profil steht auf „Unscharf mit
 Türbeleg“ → unscharf, kein Alarm. Ein Einbrecher durch dieselbe Tür → niemand kommt heim, niemand
 tippt einen PIN → nach 30 s Alarm. Ein Einbrecher durchs Kellerfenster → Typ Fenster → sofort
@@ -85,10 +85,10 @@ Ein Profil kann sich selbst scharf schalten – nach Uhrzeit, nach
 ```mermaid
 flowchart TD
     T["Uhrzeit oder Zeitplan<br/>sagt „scharf“"] --> A{"Ist die Anlage<br/>unscharf?"}
-    G["Alle aus der Liste<br/>sind weg (mit Beleg)"] --> WT["Wartezeit läuft<br/>z. B. 15 min"]
-    WT --> Q{"Immer noch<br/>alle weg?"}
-    Q -- "nein, jemand ist zurück" --> N1["nichts"]
-    Q -- ja --> A
+    F["Erstes „weg“ der<br/>letzten Person"] --> WT["Bestätigungsfenster läuft<br/>z. B. 15 min"]
+    WT --> Q{"Im Fenster alle<br/>sicher weg?"}
+    Q -- "nein, Fenster verfallen<br/>oder jemand zurück" --> N1["nicht scharf<br/>(Meldung bei verfallen)"]
+    Q -- "ja – sofort" --> A
     A -- "nein, ein Profil<br/>ist schon scharf" --> N2["nichts – nie über<br/>ein anderes Profil"]
     A -- ja --> GM{"Gastmodus an?"}
     GM -- ja --> N3["nicht scharf<br/>Nachricht"]
@@ -100,20 +100,21 @@ flowchart TD
   Scharfschalten (mit dem Grund, z. B. „alle weg“). Nur eine Bestätigung „Trotzdem scharf“ gibt
   es bei der Automatik nie: Ist dafür ein Melder offen, bleibt die Anlage unscharf, und du
   bekommst eine Meldung.
-- **„Alle weg“** zählt nur, wer **mit Beleg** weg ist – siehe [Zuhause oder weg?](#zuhause-oder-weg).
-  Ein schlafendes Handy macht niemanden abwesend.
+- **„Alle weg“** zählt nur, wer sicher weg ist – je nach [Weg der Person](profile.md#drei-wege-je-person)
+  mit Beleg, nach der Tür oder nach der Mindestdauer („Home Assistant entscheidet“). Siehe
+  [Zuhause oder weg?](#zuhause-oder-weg). Ein schlafendes Handy macht niemanden abwesend.
 - **Automatisch unscharf nach Uhrzeit oder Zeitplan** gibt es auch – nur für das Profil, das
   gerade scharf ist (auch wenn es von Hand scharf geschaltet wurde), und nie während einer
   Eingangsverzögerung oder eines Alarms.
 - **Gastmodus:** Solange er an ist, schaltet die Automatik nicht scharf
   ([Gastmodus](profile.md#gastmodus)).
 
-**Beispiel:** „Abwesend“ wird scharf, wenn Christian und Petra weg sind, Wartezeit 15 Minuten.
-Beide fahren um 8:00 los, Petras Handy meldet um 8:04 eine Ortung in der Stadt → ab jetzt sind
-beide sicher weg, die Wartezeit läuft → um 8:19 scharf. Kommt Christian um 8:10 zurück, weil er
-etwas vergessen hat, bricht die Wartezeit ab.
+**Beispiel (ab 0.67):** „Abwesend“ wird scharf, wenn Anna und Ben weg sind, Bestätigungsfenster
+15 Minuten. Beide fahren um 8:00 los, Bens WLAN ist um 8:00 weg (Fenster bis 8:15), seine App
+ortet ihn um 8:04 in der Stadt → beide sicher weg → **um 8:04 scharf**. Hätte sein Handy zuhause
+nur das WLAN verloren, käme keine Ortung; um 8:15 verfällt das Fenster, und es bleibt unscharf.
 
-Was die Automatik gerade macht („wird scharf, wenn alle weg sind. Noch nicht weg: Niklas“), zeigt
+Was die Automatik gerade macht („wird scharf, wenn alle weg sind. Noch nicht weg: Leo“), zeigt
 die [Testkarte](testmodus.md#anwesenheit-testen) und die Einstellungsseite unter System →
 Anwesenheit.
 
@@ -151,7 +152,7 @@ flowchart TD
 | **Unscharf, auch nach Scharfschalten von Hand** | Auch nach Scharfschalten von Hand, ohne Tür | Mit Warnhinweis: Ein Handy, das nach Pause „zuhause“ meldet, schaltet ab – auch wenn niemand an der Tür ist |
 | **Reinlassen (Durchgang)** | Nachts heimkommen, „Nacht“ soll scharf bleiben | Schaltet nicht unscharf, gibt nur die Tür frei ([Durchgang](durchgang.md#reinlassen-per-handy)) |
 
-**Beispiel:** „Nacht“ steht auf „Unscharf mit Türbeleg“. Niklas kommt um 1 Uhr heim. Sein iPhone meldet
+**Beispiel:** „Nacht“ steht auf „Unscharf mit Türbeleg“. Leo kommt um 1 Uhr heim. Sein iPhone meldet
 sich um 1:02 im WLAN, um 1:03 geht die Haustür auf → beides im Zeitfenster → unscharf. Meldet
 sein iPhone sich erst, als er schon drin ist (Tür um 1:03, WLAN um 1:03:40), klappt es genauso –
 solange es innerhalb der Eingangsverzögerung passiert. Wie lange das bei euch dauert, misst die
@@ -169,6 +170,18 @@ schaltet nie unscharf – sie gibt dem Handy nur mehr Zeit
 Alle drei Entscheidungen oben fragen, ob jemand zuhause oder weg ist. Hauswacht schaut dafür auf
 **alle Signale** der Person: die Person in Home Assistant und die zusätzlichen Signale, die du
 unter System → Anwesenheit eingetragen hast (WLAN, Ping, Bluetooth, Router, Richtung …).
+
+*Ab 0.67* wählst du **je Person einen von drei Wegen**
+([Drei Wege je Person](profile.md#drei-wege-je-person)):
+
+| Weg | Wer entscheidet „weg“? | Passt, wenn … |
+|---|---|---|
+| **Home Assistant entscheidet** (Standard bei neuen Installationen) | **eine** Entität, die du wählst (meist die Person selbst) – zeigt sie einen „weg“-Wert die Mindestdauer lang, gilt die Person als weg | du schon eine zuverlässige Anwesenheit in Home Assistant hast (Geofence, Apple Home, eigene Automation) |
+| **Hauswacht bestätigt** (bisheriges Verhalten) | alle Signale plus Beleg, wie im Bild unten | du maximale Sicherheit gegen schlafende Handys willst und eine Ortung mit Koordinaten hast |
+| **Eines reicht (nach Tür)** | eine Eingangstür und danach ein Weggehen-Signal | jemand keine Ortung hat |
+
+Das Bild unten zeigt den Weg **„Hauswacht bestätigt“**. Ein Geofence-Zeichen („nicht zuhause“ aus
+der Zone) zählt bei allen Wegen.
 
 ```mermaid
 flowchart TD
@@ -191,9 +204,11 @@ flowchart TD
   Eingangstür ging auf, danach meldeten alle Signale „weg“. Das ist unsicherer – deshalb steht
   eine Warnung daran.
 - **Richtung** zählt nur als „angekommen“ (zuhause) oder „entfernt sich“ (weg). „Nähert sich“
-  macht niemanden zuhause.
+  macht niemanden zuhause. *Ab 0.67* zählt ein Richtungs-Sensor standardmäßig **nur fürs
+  Ankommen** – beim Weggehen meldet er oft lange „unbekannt“ und hielt so das Scharfschalten auf.
+  Wer ihn fürs Weggehen will, setzt dort den Haken.
 
-**Beispiel:** Niklas hat nur Ping. Ohne Ortung gibt es für ihn nie den sicheren Beleg. Ist für
+**Beispiel:** Leo hat nur Ping. Ohne Ortung gibt es für ihn nie den sicheren Beleg. Ist für
 ihn „Tür + Signal“ erlaubt, gilt er als weg, wenn eine Tür aufging und danach sein Ping „weg“
 meldet. Sonst bleibt er für Hauswacht „nicht weg“, und „alle weg“ wartet auf ihn.
 

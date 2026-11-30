@@ -35,6 +35,7 @@ from .core.controls import learn_minutes, parse_controls
 from .core.notify_events import NotifyEvent, enabled, route
 from .core.passage import PASSAGE_TARGET
 from .core.profiles import (
+    auto_enabled,
     profile_behaviour,
     profile_info,
     profile_settings,
@@ -140,6 +141,9 @@ def _profiles(main: HauswachtRuntime) -> list[dict[str, Any]]:
                     "name": info.name,
                     "icon": info.icon,
                     "button": info.panel_mode,
+                    # Profil an/aus und Automatik an/aus (ADR 0023)
+                    "enabled": info.enabled,
+                    "auto_enabled": auto_enabled(options, profile_id),
                     "area": areas[profile_area(options, profile_id)].name,
                     "zones": [area.zones[z].name for z in behaviour.zones if z in area.zones],
                     "excluded": sorted(

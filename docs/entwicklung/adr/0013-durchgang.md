@@ -119,8 +119,8 @@ Zusätzlich fest:
 - Das Bedienfeld bleibt im Zustand des Profils (z. B. „scharf – Nacht“). Attribute:
   `passage` (Richtung, Türen, Melder, bis wann). Karte, Einstellungsseite und Keypad-Anzeige
   zeigen „Nacht – Durchgang bis 08:35“.
-- Neues Benachrichtigungs-Ereignis **„Durchgang“** (Standard an), z. B. „Finja (Handy)
-  hereingelassen – Nacht bleibt scharf“, „Christian: Durchgang 5 Minuten – Nacht bleibt
+- Neues Benachrichtigungs-Ereignis **„Durchgang“** (Standard an), z. B. „Mia (Handy)
+  hereingelassen – Nacht bleibt scharf“, „Ben: Durchgang 5 Minuten – Nacht bleibt
   scharf“. Die Nachricht ersetzt eine laufende Eingangs-Nachricht. Die Warnung „noch offen“
   kommt über dasselbe Ereignis.
 - Ereignisse für Automationen: `PassageGranted`, `PassageStarted`, `PassageEnded`,

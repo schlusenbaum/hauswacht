@@ -66,19 +66,19 @@ def test_critical_data() -> None:
 def test_replace_targets_swaps_app_entities() -> None:
     from custom_components.hauswacht.core.notify_events import replace_targets  # noqa: PLC0415
 
-    aliases = {"notify.xiaomi_13": "mobile_app_xiaomi13"}
+    aliases = {"notify.pixel_7": "mobile_app_pixel_7"}
     options = {
-        "notify_system": ["notify.xiaomi_13", "mobile_app_xiaomi13", "notify.telegram"],
-        "duress_notify": ["notify.xiaomi_13"],
-        "events": {"alarm": {"enabled": True, "targets": ["notify.xiaomi_13"]}, "armed": {}},
-        "profiles": {"night": {"name": "Nacht", "notify": ["notify.xiaomi_13"]}},
+        "notify_system": ["notify.pixel_7", "mobile_app_pixel_7", "notify.telegram"],
+        "duress_notify": ["notify.pixel_7"],
+        "events": {"alarm": {"enabled": True, "targets": ["notify.pixel_7"]}, "armed": {}},
+        "profiles": {"night": {"name": "Nacht", "notify": ["notify.pixel_7"]}},
     }
     new = replace_targets(options, aliases)
     assert new is not None
-    assert new["notify_system"] == ["mobile_app_xiaomi13", "notify.telegram"]
-    assert new["duress_notify"] == ["mobile_app_xiaomi13"]
-    assert new["events"]["alarm"]["targets"] == ["mobile_app_xiaomi13"]
+    assert new["notify_system"] == ["mobile_app_pixel_7", "notify.telegram"]
+    assert new["duress_notify"] == ["mobile_app_pixel_7"]
+    assert new["events"]["alarm"]["targets"] == ["mobile_app_pixel_7"]
     assert new["events"]["armed"] == {}
-    assert new["profiles"]["night"]["notify"] == ["mobile_app_xiaomi13"]
+    assert new["profiles"]["night"]["notify"] == ["mobile_app_pixel_7"]
     assert replace_targets(new, aliases) is None  # nichts mehr zu tun
     assert replace_targets(options, {}) is None

@@ -55,7 +55,7 @@ The list shows the status of every person, e.g. "all rights · PIN · 2 cards". 
 person's side sheet and cards in the card "Cards, tags and lock IDs". If a user is deleted, their
 cards are deleted too.
 
-- **Shared PIN:** several users may have the same PIN ("shared PIN (Christian, Petra)"). An
+- **Shared PIN:** several users may have the same PIN ("shared PIN (Ben, Anna)"). An
   action is allowed if **at least one** of these users may do it.
 - **Blocked or expired credential:** rejected like a wrong one; in addition a system message
   "blocked credential" is sent.
@@ -73,8 +73,8 @@ that are set can be removed there. Empty fields change nothing.
 PINs are stored as a hash only – Hauswacht can never show them, not here either. Whoever has
 forgotten their PIN gets a new one.
 
-**Example:** Petra is to get a PIN. People and control devices → **Edit** at Petra → New PIN
-`2580` → save. The list now shows "PIN" at Petra.
+**Example:** Anna is to get a PIN. People and control devices → **Edit** at Anna → New PIN
+`2580` → save. The list now shows "PIN" at Anna.
 
 ## Rights
 
@@ -155,7 +155,7 @@ Important to know:
 Whoever is forced to switch off the system enters their **duress PIN**:
 
 - The system switches **completely normally**; the alarm panel, logbook and dashboard look
-  inconspicuous ("changed by Petra").
+  inconspicuous ("changed by Anna").
 - Secretly, an emergency call with the highest priority goes to the **duress alarm recipients**
   (Notifications). No siren, no visible message, never via speakers.
 - The duress PIN also works if the user would otherwise not have the right, and also at the
