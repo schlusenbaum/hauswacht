@@ -947,3 +947,42 @@ async def test_no_conflict_with_home_assistant_decides(hass: HomeAssistant) -> N
     await _later(hass, 2)
     assert not [e for e in events if e.data["type"] == "PresenceConflict"]
     assert _state(hass) == AlarmControlPanelState.ARMED_AWAY  # nach der Mindestdauer
+
+
+async def test_conflict_hint_for_return_only_profile(hass: HomeAssistant) -> None:
+    """Ein Rückkehr-Profil allein ist eine Folge – auch ohne „Scharf, wenn alle weg“."""
+    back = {"mode": "always", "persons": [A]}
+    await _setup(
+        hass,
+        {"presence_conflict_minutes": 1},
+        **{"return": back},
+    )
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    hass.states.async_set(A, "not_home")  # HA sagt weg, Hauswacht hat keinen Beleg
+    await hass.async_block_till_done()
+    assert not [e for e in events if e.data["type"] == "PresenceConflict"]
+    await _later(hass, 2)
+    found = [e for e in events if e.data["type"] == "PresenceConflict"]
+    assert found
+    assert found[0].data["person"] == A
+    assert found[0].data["direction"] == "ha_away"
+
+
+async def test_no_conflict_for_return_only_with_home_assistant_decides(
+    hass: HomeAssistant,
+) -> None:
+    """Auch bei Rückkehr allein gibt es im HA-Modus keinen Widerspruch."""
+    back = {"mode": "always", "persons": [A]}
+    await _setup(
+        hass,
+        {"presence_conflict_minutes": 1, "presence_leave_mode": {A: "ha"}},
+        **{"return": back},
+    )
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    hass.states.async_set(A, "not_home")
+    await hass.async_block_till_done()
+    await _later(hass, 2)
+    assert not [e for e in events if e.data["type"] == "PresenceConflict"]
+\n
