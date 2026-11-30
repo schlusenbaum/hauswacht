@@ -93,7 +93,7 @@ from .core.presence_rules import (
     parse_presence_rules,
 )
 from .core.profiles import auto_enabled, profile_ids
-from .core.returning import ReturnConfig, parse_return
+from .core.returning import RETURN_AUTO_ONLY, ReturnConfig, parse_return
 from .core.state_machine import AlarmState
 from .core.texts import tr
 from .names import display_name
@@ -598,10 +598,31 @@ class AutomationRunner:
         options = self.runtime.options
         threshold = conflict_minutes(options) * 60
         disarmed = self.runtime.ctx.state is AlarmState.DISARMED
-        # Nur, wo die Person zählt: Profile mit „Scharf, wenn alle weg“ ohne eigenen Auslöser
-        relevant = {
-            p for cfg in self.configs.values() if not cfg.away_entity for p in cfg.away_persons
-        }
+        # Die Folge hängt vom Profilzustand ab: „alle weg“ kann nur unscharf scharf schalten;
+        # „Bei Rückkehr“ wirkt nur im aktiven Profil während Scharf-/Eingangsverzögerung.
+        away_relevant = (
+            {
+                p
+                for cfg in self.configs.values()
+                if not cfg.away_entity
+                for p in cfg.away_persons
+            }
+            if disarmed
+            else set()
+        )
+        ctx = self.runtime.ctx
+        active_profile = ctx.profile.profile_id if ctx.profile is not None else None
+        return_relevant = (
+            {
+                person
+                for pid, back in self.returns.items()
+                if pid == active_profile
+                and ctx.state in (AlarmState.ARMED, AlarmState.PENDING)
+                and (back.mode != RETURN_AUTO_ONLY or self.auto_armed_by == pid)
+                for person in back.persons
+            }
+        )
+        relevant = away_relevant | return_relevant
         before = len(self.conflicts.history)
         for person, (judged, why) in assessed.items():
             rule = self.proof.rules.get(person, DEFAULT_RULES)
@@ -618,7 +639,7 @@ class AutomationRunner:
                 direction,
                 self._reason_kind(person, why),
                 now,
-                relevant=disarmed and person in relevant,
+                relevant=person in relevant,
             )
         for conflict in self.conflicts.due(threshold, now):
             self._report_conflict(conflict, assessed.get(conflict.person, (None, {}))[1])
