@@ -592,12 +592,15 @@ class AutomationRunner:
 
     @callback
     def _check_conflicts(
-        self, assessed: dict[str, tuple[bool | None, dict[str, Any]]], now: float
+        self,
+        assessed: dict[str, tuple[bool | None, dict[str, Any]]],
+        now: float,
+        alarm: AlarmView,
     ) -> None:
         """Sagt Home Assistant etwas anderes als Hauswacht – und das zu lange? Dann melden."""
         options = self.runtime.options
         threshold = conflict_minutes(options) * 60
-        disarmed = self.runtime.ctx.state is AlarmState.DISARMED
+        disarmed = alarm.state is AlarmState.DISARMED
         # Die Folge hängt vom Profilzustand ab: „alle weg“ kann nur unscharf scharf schalten;
         # „Bei Rückkehr“ wirkt nur im aktiven Profil während Scharf-/Eingangsverzögerung.
         away_relevant = (
@@ -610,14 +613,13 @@ class AutomationRunner:
             if disarmed
             else set()
         )
-        ctx = self.runtime.ctx
-        active_profile = ctx.profile.profile_id if ctx.profile is not None else None
+        active_profile = alarm.profile_id
         return_relevant = (
             {
                 person
                 for pid, back in self.returns.items()
                 if pid == active_profile
-                and ctx.state in (AlarmState.ARMED, AlarmState.PENDING)
+                and alarm.state in (AlarmState.ARMED, AlarmState.PENDING)
                 and (back.mode != RETURN_AUTO_ONLY or self.auto_armed_by == pid)
                 for person in back.persons
             }
@@ -733,8 +735,9 @@ class AutomationRunner:
         assessed = {person: self._assess(person, now) for person in list(self._home)}
         current = {person: result for person, (result, _why) in assessed.items()}
         first = {person: self._first_left(person) for person in current}
-        self._run(self.engine.presence(current, now, self._alarm(), first))
-        self._check_conflicts(assessed, now)
+        alarm = self._alarm()
+        self._check_conflicts(assessed, now, alarm)
+        self._run(self.engine.presence(current, now, alarm, first))
         shown = tuple(sorted(p for p in self.conflicts.active if self.conflicts.shown(p)))
         # Anzeige (Testkarte, Einstellungsseite) nur bei einer Änderung auffrischen
         signature = (tuple(sorted(current.items())), tuple(sorted(self.engine.away_due)), shown)
