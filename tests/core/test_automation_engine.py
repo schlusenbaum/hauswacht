@@ -338,3 +338,44 @@ def test_manual_disarm_of_auto_armed_profile_stays_disarmed() -> None:
     assert e.presence({A: False, B: False}, 20, DISARMED) == [Arm("away", REASON_AWAY)]
     e.on_disarmed()
     assert e.presence({A: False, B: False}, 40, DISARMED) == []
+
+
+def test_restore_keeps_away_since_over_restart() -> None:
+    """Neustart (Nachtrag 0.68): Wer weg war und weg ist, zählt seit der gespeicherten Zeit."""
+    e = AutomationEngine()
+    e.configure(
+        {"away": AutoConfig(away_persons=(A, B), away_delay=15)},
+        {"away": ReturnConfig(mode="always", persons=(A,))},
+        (A, B),
+    )
+    e.restore({A: 100.0}, [], [], 1000.0)
+    e.begin({A: False, B: True}, 1000.0)
+    assert e.away_since[A] == 100.0
+    # Rückkehr nach 6 Minuten insgesamt (davon nur 1 nach dem Neustart): zählt
+    actions = e.presence({A: True, B: True}, 100.0 + 6 * 60, ARMED)
+    assert [a for a in actions if isinstance(a, Disarm)]
+
+
+def test_restore_done_survives_but_not_if_someone_home() -> None:
+    e = AutomationEngine()
+    e.configure({"away": AutoConfig(away_persons=(A, B), away_delay=15)}, {}, (A, B))
+    e.restore({}, ["away", "gone"], ["away"], 0.0)
+    e.begin({A: False, B: False}, 0.0)
+    assert e.away_done == {"away"}  # unbekanntes Profil fällt weg
+    assert e.presence({A: False, B: False}, 10, DISARMED) == []  # bleibt unscharf
+    e2 = AutomationEngine()
+    e2.configure({"away": AutoConfig(away_persons=(A, B), away_delay=15)}, {}, (A, B))
+    e2.restore({}, ["away"], [], 0.0)
+    e2.begin({A: True, B: False}, 0.0)
+    assert e2.away_done == set()
+    assert e2.presence({A: False, B: False}, 10, DISARMED) == [Arm("away", REASON_AWAY)]
+
+
+def test_restored_since_used_when_proof_comes_later() -> None:
+    """Mit Beleg: nach dem Neustart erst „unklar“, dann wieder weg – die alte Zeit gilt."""
+    e = AutomationEngine()
+    e.configure({}, {"away": ReturnConfig(mode="always", persons=(A,))})
+    e.restore({A: 50.0}, [], [], 1000.0)
+    e.begin({A: None}, 1000.0)
+    e.presence({A: False}, 1010, ARMED)
+    assert e.away_since[A] == 50.0

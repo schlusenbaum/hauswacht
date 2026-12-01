@@ -109,8 +109,13 @@ Safety rules:
   [On return](#on-return) ("Disarm with door proof", "Disarm, also after arming by hand" or "Let in").
 - A person whose location is unknown or unavailable does **not** count as away.
 - After a restart, the [behaviour after restart](installation.md#behaviour-after-a-restart)
-  applies (default: previous state); the presence automation only acts on the next change of a
-  person.
+  applies (default: previous state). *From 0.68* Hauswacht remembers over restart and reload
+  **since when** a person has been away and whether “everyone away” has already been handled
+  this time (e.g. after disarming by hand). Minimum duration and minimum time away therefore
+  continue instead of starting over; if everyone is already away after the start, the system is
+  armed right away – unless “handled” was saved. Only entities, profiles and times are stored,
+  no locations. *Example:* Anna has been away for 10 minutes, Home Assistant restarts. When she
+  comes home afterwards, she counts as “away for 10 minutes and more” – not as “just left”.
 
 Phones that are only detected via Wi-Fi (ping by the router) sometimes briefly report "away" in
 standby. The proof (with "Hauswacht confirms") or the minimum duration (with "Home Assistant

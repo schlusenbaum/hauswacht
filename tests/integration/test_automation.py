@@ -1086,3 +1086,32 @@ async def test_return_too_short_is_reported(hass: HomeAssistant) -> None:
     found = [e for e in events if e.data["type"] == "ReturnTooShort"]
     assert found
     assert found[0].data["need"] == 15
+
+
+async def test_manual_disarm_while_all_away_survives_reload(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Unscharf von Hand bleibt unscharf – auch nach Neuladen (Gedächtnis, Nachtrag 0.68)."""
+    hass.states.async_set(A, "home")
+    hass.states.async_set(B, "home")
+    entry = make_entry(
+        {
+            "presence_leave_mode": {A: "ha", B: "ha"},
+            "profiles": {"away": {"exit_delay": 0, "auto_away_persons": [A, B]}},
+        }
+    )
+    await setup_entry(hass, entry)
+    await _person(hass, A, "not_home")
+    await _later(hass, 2)
+    await _person(hass, B, "not_home")
+    await _later(hass, 2)
+    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
+    await _later(hass, 1)  # speichern
+    saved = hass_storage[f"hauswacht.{entry.entry_id}"]["data"]["presence_memory"]
+    assert saved["away_done"] == ["away"]
+    assert set(saved["away_since"]) == {A, B}
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await _later(hass, 5)
+    assert _state(hass) == AlarmControlPanelState.DISARMED

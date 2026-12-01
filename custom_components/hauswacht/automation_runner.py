@@ -130,6 +130,11 @@ class AutomationRunner:
         # „weg“ nur mit Beleg (ADR 0015): Türöffnungen und belegte Abwesenheit je Person
         self.proof = AwayTracker()
         self._owners: dict[str, tuple[str, ...]] = {}  # Signal -> Personen (Tür + Signal)
+        # Gedächtnis über Neustart und Neuladen (ADR 0022, Nachtrag 0.68): seit wann weg,
+        # „alle weg“ erledigt/wartet. Nur Entitäts-IDs, Profil-IDs und Zeitpunkte.
+        self._memory: dict[str, Any] = {}
+        self._started = False
+        self._memory_sig: tuple[Any, ...] = ()
 
     # --- Zugriff auf die Maschine ----------------------------------------------
 
@@ -231,14 +236,94 @@ class AutomationRunner:
                     owners.setdefault(source, []).append(person)
             self._owners = {k: tuple(v) for k, v in owners.items()}
             watched = set(self._owners)
-            # Wer beim Start schon weg ist, zählt ab jetzt als weg
-            self.engine.begin(
-                {p: self.person_home(p) for p in persons}, dt_util.utcnow().timestamp()
-            )
+            # Wer beim Start schon weg ist, zählt seit der gespeicherten Zeit als weg (sonst ab
+            # jetzt); die Mindestdauer läuft weiter statt neu (Nachtrag 0.68)
+            now = dt_util.utcnow().timestamp()
+            self._restore_memory(persons, now)
+            self.engine.begin({p: self.person_home(p) for p in persons}, now)
             self._unsubs.append(
                 async_track_state_change_event(self.hass, sorted(watched), self._on_person)
             )
         self.refresh_doors()
+        self._started = True
+        if persons:
+            # Gleich nach dem Start einmal bewerten: Sind alle schon (lange genug) weg, wird
+            # scharf geschaltet – außer „erledigt“ ist gespeichert (z. B. Unscharf von Hand)
+            self.hass.loop.call_soon(self._evaluate_now)
+
+    @callback
+    def _evaluate_now(self) -> None:
+        if self._started:
+            self._evaluate(dt_util.utcnow().timestamp())
+
+    # --- Gedächtnis über Neustart und Neuladen (Nachtrag 0.68) -----------------
+
+    def load_memory(self, raw: Any) -> None:
+        """Gespeicherten Stand lesen (vor ``start``)."""
+        self._memory = raw if isinstance(raw, dict) else {}
+
+    def memory(self) -> dict[str, Any]:
+        """Stand zum Speichern – ohne Orte, nur Entitäts-IDs, Profil-IDs und Zeitpunkte."""
+        if not self._started:
+            return self._memory
+        engine = self.engine
+        return {
+            "away_since": {
+                p: round(t, 1) for p, t in engine.away_since.items() if engine.home.get(p) is False
+            },
+            "ha_since": {k: round(v, 1) for k, v in self.proof.ha_since().items()},
+            "away_done": sorted(engine.away_done),
+            "away_blocked": sorted(engine.away_blocked),
+        }
+
+    def _restore_memory(self, persons: set[str], now: float) -> None:
+        mem = self._memory
+
+        def times(key: str) -> dict[str, float]:
+            raw = mem.get(key)
+            if not isinstance(raw, dict):
+                return {}
+            return {
+                str(k): float(v)
+                for k, v in raw.items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool)
+            }
+
+        def ids(key: str) -> list[str]:
+            raw = mem.get(key)
+            return [str(v) for v in raw if isinstance(v, str)] if isinstance(raw, list) else []
+
+        seeded = times("ha_since")
+        for key, since in seeded.items():
+            self.proof.seed_ha_since(key, min(since, now))
+        # Ohne gespeicherte Zeit: letzte Änderung der Entität in Home Assistant
+        sources: dict[str, str] = {e: e for e in self._away_entities()}
+        for person in persons:
+            rule = self.proof.rules.get(person)
+            if rule is not None and rule.trigger is not None:
+                sources[person] = rule.trigger
+        for key, entity_id in sources.items():
+            state = self.hass.states.get(entity_id)
+            if key in seeded or state is None:
+                continue
+            rule = self.proof.rules.get(key)
+            changed = state.last_updated if rule is not None and rule.trigger_attr else None
+            self.proof.seed_ha_since(key, min((changed or state.last_changed).timestamp(), now))
+        self.engine.restore(times("away_since"), ids("away_done"), ids("away_blocked"), now)
+
+    @callback
+    def _memory_changed(self) -> None:
+        """Speichern, wenn sich etwas geändert hat (nicht bei jeder Bewertung)."""
+        mem = self.memory()
+        sig = (
+            tuple(sorted(mem["away_since"].items())),
+            tuple(sorted(mem["ha_since"].items())),
+            tuple(mem["away_done"]),
+            tuple(mem["away_blocked"]),
+        )
+        if sig != self._memory_sig:
+            self._memory_sig = sig
+            self.runtime.save_soon()
 
     @callback
     def refresh_doors(self) -> None:
@@ -261,6 +346,9 @@ class AutomationRunner:
 
     @callback
     def stop(self) -> None:
+        if self._started:
+            self._memory = self.memory()  # für einen Neustart der Automatik (Einstellungen)
+        self._started = False
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
@@ -280,6 +368,8 @@ class AutomationRunner:
     @callback
     def on_disarmed(self) -> None:
         self.engine.on_disarmed()
+        if self._started:
+            self._memory_changed()
 
     # --- Uhrzeiten -----------------------------------------------------------
 
@@ -732,6 +822,7 @@ class AutomationRunner:
         alarm = self._alarm()
         self._check_conflicts(assessed, now, alarm)
         self._run(self.engine.presence(current, now, alarm, first))
+        self._memory_changed()
         shown = tuple(sorted(p for p in self.conflicts.active if self.conflicts.shown(p)))
         # Anzeige (Testkarte, Einstellungsseite) nur bei einer Änderung auffrischen
         signature = (tuple(sorted(current.items())), tuple(sorted(self.engine.away_due)), shown)

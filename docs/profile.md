@@ -112,8 +112,13 @@ Sicherheitsregeln:
   Scharfschalten von Hand“ oder „Reinlassen“).
 - Eine Person mit unbekanntem oder nicht verfügbarem Aufenthalt gilt **nicht** als weg.
 - Nach einem Neustart gilt das [Verhalten nach Neustart](installation.md#verhalten-nach-einem-neustart)
-  (Standard: vorheriger Zustand); die Anwesenheits-Automatik greift erst beim nächsten Wechsel
-  einer Person.
+  (Standard: vorheriger Zustand). *Ab 0.68* merkt sich Hauswacht über Neustart und Neuladen,
+  **seit wann** eine Person weg ist und ob „alle weg“ für diesmal schon erledigt ist (z. B. nach
+  Unscharf von Hand). Mindestdauer und Rückkehr-Mindestzeit laufen deshalb weiter, statt neu
+  zu beginnen; sind nach dem Start alle schon weg, wird gleich scharf geschaltet – außer „erledigt“
+  ist gespeichert. Gespeichert werden nur Entitäten, Profile und Uhrzeiten, keine Orte.
+  *Beispiel:* Anna ist seit 10 Minuten weg, Home Assistant startet neu. Kommt sie danach heim,
+  zählt sie als „10 Minuten und mehr weg“ – nicht als „gerade erst gegangen“.
 
 Handys, die nur über das WLAN erkannt werden (Ping am Router), melden im Standby manchmal kurz
 „weg“. Davor schützen der Beleg (bei „Hauswacht bestätigt“) bzw. die Mindestdauer (bei „Home

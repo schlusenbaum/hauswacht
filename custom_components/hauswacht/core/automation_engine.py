@@ -153,6 +153,8 @@ class AutomationEngine:
         # Profile: alle weg, aber ein anderes Profil war scharf – nach dessen automatischem Ende
         # neu prüfen (ADR 0022, Nachtrag 0.68). Unscharf von Hand löscht das: bewusst unscharf.
         self.away_blocked: set[str] = set()
+        # Gespeichert vor Neustart/Neuladen (ADR 0022, Nachtrag 0.68): seit wann sicher weg
+        self.restored_since: dict[str, float] = {}
         self.arrival_at: dict[str, float] = {}  # Profil -> letzte Rückkehr (Türbeleg)
         self.door_at: dict[str, float] = {}  # Profil -> letzte Türöffnung (Türbeleg)
         self.phone_arrival: dict[str, tuple[float, str]] = {}  # Profil -> (Zeit, Person)
@@ -183,10 +185,39 @@ class AutomationEngine:
             persons.update(back.persons)
         return persons
 
+    def restore(
+        self,
+        since: Mapping[str, float],
+        done: Iterable[str],
+        blocked: Iterable[str],
+        now: float,
+    ) -> None:
+        """Vor ``begin``: den gespeicherten Stand übernehmen (Neustart, Neuladen – Nachtrag 0.68).
+
+        ``since``: seit wann eine Person sicher weg war – gilt, solange sie seitdem nicht als
+        zuhause galt. ``done``/``blocked``: „alle weg“ für diesmal erledigt bzw. wartet auf das
+        Ende eines anderen Profils.
+        """
+        self.restored_since = {p: min(t, now) for p, t in since.items()}
+        self.away_done |= {pid for pid in done if pid in self.configs}
+        self.away_blocked |= {pid for pid in blocked if pid in self.configs}
+
     def begin(self, current: Mapping[str, bool | None], now: float) -> None:
-        """Start: aktuelle Anwesenheit übernehmen. Wer schon weg ist, zählt ab jetzt als weg."""
+        """Start: aktuelle Anwesenheit übernehmen. Wer schon weg ist, zählt seit der gespeicherten
+        Zeit als weg (sonst ab jetzt)."""
         self.home = dict(current)
-        self.away_since = {p: now for p, home in self.home.items() if home is False}
+        self.away_since = {
+            p: self.restored_since.pop(p, now) for p, home in self.home.items() if home is False
+        }
+        for person, home in self.home.items():
+            if home is True:
+                self.restored_since.pop(person, None)
+        # Ist inzwischen jemand zuhause, gilt „erledigt“ nicht mehr
+        for pid in list(self.away_done):
+            cfg = self.configs.get(pid)
+            if cfg is None or any(self.home.get(p) is True for p in cfg.away_sources):
+                self.away_done.discard(pid)
+                self.away_blocked.discard(pid)
 
     def stop(self) -> None:
         self.away_due.clear()
@@ -235,7 +266,10 @@ class AutomationEngine:
             if self.home[person] is False and new is True:
                 arrived[person] = max(0.0, now - self.away_since.get(person, now))
             if new is False and self.home[person] is not False:
-                self.away_since[person] = now
+                # Nach einem Neustart: die gespeicherte Zeit, wenn sie seitdem nicht zuhause war
+                self.away_since[person] = self.restored_since.pop(person, now)
+            elif new is True:
+                self.restored_since.pop(person, None)
             if new is not None:
                 self.home[person] = new
         actions += self._returned(now, arrived, alarm)

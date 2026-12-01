@@ -686,6 +686,7 @@ class HauswachtRuntime:
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
         self.automation.conflicts.load(data.get("presence_conflicts"))
+        self.automation.load_memory(data.get("presence_memory"))
         selected = data.get("selected_profile")
         self._selected_profile = selected if isinstance(selected, str) else None
         edit = data.get("edit_profile")
@@ -3352,6 +3353,8 @@ class HauswachtRuntime:
             "edit_profile": self._edit_profile,
             # Hinweis bei Widerspruch: Rückblick der letzten 14 Tage (ADR 0022, ohne Orte)
             "presence_conflicts": self.automation.conflicts.dump(),
+            # Seit wann weg, „alle weg“ erledigt (ADR 0022, Nachtrag 0.68 – ohne Orte)
+            "presence_memory": self.automation.memory(),
         }
 
     @callback
