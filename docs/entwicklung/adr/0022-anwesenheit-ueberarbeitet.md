@@ -251,10 +251,11 @@ Entität die Checkbox **„Werte umkehren (an = weg)“**. Sie setzt intern den 
 – dieselbe Speicherung wie bisher, nur auffindbar. Wer schon `on` als „weg“-Wert eingetragen
 hat, sieht den Haken gesetzt.
 
-Der **Check-up** warnt, wenn die Werte verdreht wirken: Die Entität sagt „weg“, die Person-Entität
-derselben Person aber seit über 10 Minuten „zuhause“ (oder umgekehrt) – mit Knopf „Werte
-umkehren“. Der Hinweis bei Widerspruch (Abschnitt 3) gilt dafür künftig auch bei „Home Assistant
-entscheidet“, sofern die gewählte Entität nicht die Person selbst ist.
+Der **Check-up** (und der Kasten der Person unter System → Anwesenheit) warnt, wenn die Werte
+verdreht wirken: Die an/aus-Entität sagt „weg“, die Person-Entität derselben Person aber
+„zuhause“ (oder umgekehrt), und beide stehen seit über 10 Minuten so – mit Knopf „Werte umkehren“
+bzw. „Werte umkehren abhaken“. Geprüft wird der aktuelle Stand; ein Rückblick wie beim Hinweis
+bei Widerspruch (Abschnitt 3) ist dafür nicht nötig.
 
 ### 7. Neue Namen für die drei Wege
 
