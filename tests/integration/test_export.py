@@ -73,6 +73,7 @@ async def test_export_has_everything_but_no_real_values(
         "options",
         "overview",
         "presence",
+        "decisions",
         "facts",
         "measurements",
         "findings",

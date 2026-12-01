@@ -272,6 +272,7 @@ contains everything needed to understand it – without asking ten times. Attach
 | `options` | all settings, exactly as stored |
 | `overview` | the [system overview](overview.md) with check hints |
 | `presence` | **"Who counts as home right now?"** – per person with the reason, per profile what the automation does |
+| `decisions` | *from 0.68:* the **latest 50 decisions of the automation**, newest first – including non-actions such as "everyone away, but 'Night' is armed – waiting" or "back, but only away for 4 min (at least 5)". With time (UTC timestamp), profile and reason, no locations. The test card also shows the latest 10 |
 | `facts` | what Hauswacht knows from Home Assistant: who can be located, who has a direction signal, frozen locations, entry doors and windows per profile |
 | `measurements` | the [measurements](observations.md#measurements-on-the-settings-page) (homecoming, leaving, entries) |
 | `findings` | the result of the [check-up](setup-wizard.md) |

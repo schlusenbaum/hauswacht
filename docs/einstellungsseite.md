@@ -279,6 +279,7 @@ um es nachzuvollziehen – ohne zehnmal nachzufragen. Anhängen z. B. an ein
 | `options` | alle Einstellungen, genau wie gespeichert |
 | `overview` | die [Anlagenübersicht](uebersicht.md) mit Prüfhinweisen |
 | `presence` | **„Wer gilt gerade als zuhause?“** – je Person mit Grund, je Profil, was die Automatik macht |
+| `decisions` | *ab 0.68:* die **letzten 50 Entscheidungen der Automatik**, neueste zuerst – auch Nicht-Taten wie „alle weg, aber ‚Nacht‘ ist scharf – wartet“ oder „zurück, aber nur 4 min weg (mindestens 5)“. Mit Uhrzeit (UTC-Zeitstempel), Profil und Grund, ohne Orte. Die letzten 10 zeigt auch die [Testkarte](testmodus.md) |
 | `facts` | was Hauswacht aus Home Assistant weiß: wer geortet werden kann, wer ein Richtungs-Signal hat, eingefrorene Ortungen, Eingangstüren und Fenster je Profil |
 | `measurements` | die [Messungen](beobachtung.md#messungen-auf-der-einstellungsseite) (Heimkehr, Weggehen, Eingänge) |
 | `findings` | das Ergebnis des [Check-ups](assistent.md) |

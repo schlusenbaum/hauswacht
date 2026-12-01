@@ -1086,6 +1086,12 @@ async def test_return_too_short_is_reported(hass: HomeAssistant) -> None:
     found = [e for e in events if e.data["type"] == "ReturnTooShort"]
     assert found
     assert found[0].data["need"] == 15
+    # Steht auch in den letzten Entscheidungen (Testkarte, Nachtrag 0.68)
+    await _later(hass, 0)
+    latest = _presence(hass)["decisions"][0]
+    assert latest["type"] == "ReturnTooShort"
+    assert latest["profile_name"] == "Abwesend"
+    assert latest["need"] == 15
 
 
 async def test_manual_disarm_while_all_away_survives_reload(

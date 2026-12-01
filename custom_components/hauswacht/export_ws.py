@@ -166,6 +166,8 @@ async def build_export(hass: HomeAssistant, main: Any, language: str) -> dict[st
         "options": _plain(dict(options)),
         "overview": _safely(lambda: build_overview(main)),
         "presence": _safely(main.presence_overview),
+        # Letzte Entscheidungen der Automatik (Nachtrag 0.68) – warum (nicht) geschaltet
+        "decisions": _safely(main.automation_decisions),
         "facts": _safely(lambda: build_facts(hass, main, options)),
         "measurements": _safely(lambda: _measurements(main)),
         "findings": _safely(lambda: check(hass, main, options, language)),

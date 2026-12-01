@@ -126,7 +126,23 @@ Darüber steht **pro Profil mit Automatik oder „Bei Rückkehr“** eine Zeile,
 | **Abwesend** – ist scharf. Bei Rückkehr: unscharf mit Türbeleg – Heimkehr erkannt, wartet auf die Tür (noch 4:30) | Jemand ist heimgekommen. Geht innerhalb der Zeit eine Eingangstür auf, wird unscharf geschaltet. |
 | **Abwesend** – Eingangsverzögerung läuft. Bei Rückkehr: … – Tür gesehen, wartet auf eine Heimkehr (noch 4:50) | Die Tür ging auf. Kommt innerhalb der Zeit jemand aus der Liste heim, wird unscharf geschaltet. |
 | **Abwesend** – ist scharf. Bei Rückkehr: unscharf, nur wenn automatisch scharf – greift jetzt nicht, weil von Hand scharf geschaltet | Bei dieser Einstellung schaltet eine Heimkehr nur ab, wenn die Automatik scharf geschaltet hat. |
-| **Abwesend** – nicht nötig, „Nacht“ ist scharf | Ein anderes Profil ist scharf. Die Automatik schaltet nie über ein anderes Profil hinweg. |
+| **Abwesend** – nicht nötig, „Nacht“ ist scharf | Ein anderes Profil ist scharf. Die Automatik schaltet nie über ein anderes Profil hinweg. *Ab 0.68:* Endet „Nacht“ von selbst, wird neu geprüft. |
+
+### Letzte Entscheidungen
+
+*Ab 0.68.* Unter den Personen zeigt die Karte die **letzten 10 Entscheidungen der Automatik**,
+neueste zuerst – auch das, was sie **nicht** getan hat, mit Grund. Damit lässt sich hinterher
+klären, warum nicht scharf oder nicht unscharf geschaltet wurde. Beispiele:
+
+| Anzeige | Bedeutung |
+|---|---|
+| 07:30 · **Abwesend** – ein anderes Profil hat geendet – „alle weg“ neu geprüft | „Nacht“ endete um 07:30, alle waren schon weg. |
+| 06:46 · **Abwesend** – alle weg, aber „Nacht“ ist scharf – wartet, bis es endet | Anna und Ben sind um 06:45 losgefahren, „Nacht“ war noch scharf. |
+| 17:12 · **Abwesend** – Ben ist zurück, war aber nur 4 min weg (mindestens 5) – nicht geschaltet | Die [Rückkehr-Mindestzeit](profile.md#rückkehr-mindestzeit) war nicht erreicht. |
+| 08:05 · **Abwesend** – scharf geschaltet (alle weg) 🧪 | 🧪 = im Testmodus. |
+
+Alle 50 letzten Entscheidungen stehen in [Konfiguration herunterladen](einstellungsseite.md#konfiguration-herunterladen)
+(Abschnitt `decisions`).
 
 Denselben Stand findest du auf der Einstellungsseite unter **System → Anwesenheit**
 („Wer gilt gerade als zuhause?“). Dort ist es der Stand beim Öffnen der Seite.

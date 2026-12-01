@@ -2795,7 +2795,27 @@ class HauswachtRuntime:
                 else:
                     names = [display_name(self.hass, e) for e in by]
                 row["reason"] = {**row["reason"], "by": names}
-        return {"persons": persons, "profiles": profiles, "test_mode": self.main.ctx.test_mode}
+        return {
+            "persons": persons,
+            "profiles": profiles,
+            "test_mode": self.main.ctx.test_mode,
+            "decisions": self.automation_decisions(10),
+        }
+
+    def automation_decisions(self, limit: int = 50) -> list[dict[str, Any]]:
+        """Letzte Entscheidungen der Automatik aller Bereiche, neueste zuerst – mit Namen."""
+        rows: list[dict[str, Any]] = []
+        for area in self.main.areas.values():
+            for row in area.automation.decisions:
+                item = dict(row)
+                item["profile_name"] = area.profile_name(row["profile"])
+                if isinstance(row.get("other"), str):
+                    item["other_name"] = area.profile_name(row["other"])
+                if isinstance(row.get("persons"), list):
+                    item["person_names"] = [display_name(self.hass, p) for p in row["persons"]]
+                rows.append(item)
+        rows.sort(key=lambda r: r["at"], reverse=True)
+        return rows[:limit]
 
     def _raw_state(self, entity_id: str) -> str:
         state = self.hass.states.get(entity_id)

@@ -17,6 +17,7 @@ die Eingangsverzögerung läuft. Ein Alarm wird nie beendet.
 from __future__ import annotations
 
 import logging
+from collections import deque
 from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING, Any
@@ -111,6 +112,27 @@ __all__ = [  # die Gründe nutzen auch Runtime und Tests
 ]
 
 
+# Letzte Entscheidungen der Automatik (ADR 0022, Nachtrag 0.68): Taten und Nicht-Taten, ohne Orte
+DECISION_KINDS = frozenset(
+    {
+        "AutoArmed",
+        "AutoArmSkipped",
+        "AutoArmFailed",
+        "AutoDisarmed",
+        "AutoDisarmSkipped",
+        "AutoArmScheduled",
+        "AutoArmConfirmed",
+        "AutoArmExpired",
+        "AutoArmCancelled",
+        "AutoArmWaiting",
+        "AutoArmRecheck",
+        "ReturnTooShort",
+    }
+)
+DECISION_FIELDS = ("reason", "persons", "minutes", "need", "other", "seconds", "guest_mode")
+MAX_DECISIONS = 50
+
+
 class AutomationRunner:
     def __init__(self, runtime: HauswachtRuntime) -> None:
         self.runtime = runtime
@@ -135,6 +157,8 @@ class AutomationRunner:
         self._memory: dict[str, Any] = {}
         self._started = False
         self._memory_sig: tuple[Any, ...] = ()
+        # Letzte Entscheidungen, neueste zuerst (Testkarte, Diagnose-Download)
+        self.decisions: deque[dict[str, Any]] = deque(maxlen=MAX_DECISIONS)
 
     # --- Zugriff auf die Maschine ----------------------------------------------
 
@@ -1042,6 +1066,16 @@ class AutomationRunner:
 
     @callback
     def _event(self, kind: str, profile_id: str, **data: Any) -> None:
+        if kind in DECISION_KINDS:
+            self.decisions.appendleft(
+                {
+                    "at": round(dt_util.utcnow().timestamp(), 1),
+                    "type": kind,
+                    "profile": profile_id,
+                    "test": self.runtime.ctx.test_mode,
+                    **{k: v for k, v in data.items() if k in DECISION_FIELDS},
+                }
+            )
         _LOGGER.debug(
             "Bereich %s: %s (Profil %s) %s", self.runtime.area_id, kind, profile_id, describe(data)
         )
