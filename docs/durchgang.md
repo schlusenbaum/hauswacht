@@ -75,7 +75,7 @@ ihr Handy heimkommt. Die Erkennung ist dieselbe wie bei
 [„Unscharf mit Türbeleg“](profile.md#bei-rückkehr) – nur dass am Ende nicht unscharf
 geschaltet, sondern hereingelassen wird; das Profil bleibt scharf:
 
-- Die Person **kommt heim**: Sie war vorher **mindestens 5 Minuten sicher weg** und ist jetzt
+- Die Person **kommt heim**: Sie war vorher **mindestens die Rückkehr-Mindestzeit sicher weg** (Standard 5 Minuten, einstellbar im Profil) und ist jetzt
   zuhause (Personen-Entität plus die Signale unter „Anwesenheit und Heimkehr“). Ein Handy, das
   die ganze Nacht im Haus liegt, öffnet also nichts.
 - Eine **Eingangstür** geht auf.

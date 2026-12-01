@@ -663,8 +663,8 @@ right away with the level and the time window.
 | **Nothing** | Hauswacht does nothing. Disarm only by PIN, card, keypad or app | – | Vacation |
 | **Disarm, only if armed automatically** | One of the persons comes home → disarmed. Only if Hauswacht armed the profile **itself** (e.g. "everyone away") and no door has opened yet | coupling to the automation: armed by hand stays armed | like "As before" up to 0.60 |
 | **Disarm with door proof** | One of the persons comes home **and** an entry door opens – both within the time window, in any order. Also during the entry delay, no matter how it was armed | two proofs: location **and** door | "Away" – the **recommendation** for most homes |
-| **Disarm, also after arming by hand** | One of the persons comes home (away for at least 5 minutes before) → disarmed at once, no matter how it was armed. No door needed | only the location – hence the warning in the form | if you want convenience and know the risk |
-| **Let in (passage)** | An entry door opens and a person's phone reports "home" up to the time window before or while the entry delay is running (away for at least 5 minutes before) → Hauswacht lets them in **without PIN, the profile stays armed** | location **and** door; the rest of the house stays armed | "Night": the others sleep, the system stays on. Details at [let in by phone](passage.md#let-in-by-phone) |
+| **Disarm, also after arming by hand** | One of the persons comes home (away for at least the **minimum time away** before, default 5 minutes) → disarmed at once, no matter how it was armed. No door needed | only the location – hence the warning in the form | if you want convenience and know the risk |
+| **Let in (passage)** | An entry door opens and a person's phone reports "home" up to the time window before or while the entry delay is running (away for at least the minimum time away before) → Hauswacht lets them in **without PIN, the profile stays armed** | location **and** door; the rest of the house stays armed | "Night": the others sleep, the system stays on. Details at [let in by phone](passage.md#let-in-by-phone) |
 
 **Example "Night" with let in:** Ben and Anna are asleep, the system is on "Night". Leo
 comes home at 1 am. His phone reports "home" in the driveway, a minute later he unlocks the front
@@ -678,6 +678,21 @@ back from shopping, her phone reports "home", she opens the front door → disar
 > enough. Whoever has a person's phone – or a found phone – comes home and the system is off.
 > With "Disarm with door proof" a door has to open as well, and only then does the homecoming
 > count.
+
+#### Minimum time away
+
+*From 0.68, for "Disarm, also after arming by hand" and "Let in".*
+
+A person must have been **surely away** for this long before their return counts: 0 to 15
+minutes, **default and recommendation 5 minutes** (up to 0.67 fixed at 5 minutes). Shorter
+"away" phases are often just a location jump – the GPS briefly leaves the home area.
+
+- *Example:* Anna puts out the bin and is back after 3 minutes. With 5 minutes nothing
+  happens – the system stays as it is.
+- With **0** every return counts, even after a short jump. Below 2 minutes the form shows a
+  hint.
+- If a return does not disarm because of this, the test card says so, e.g. "Ben is back, but
+  was only away for 4 minutes (at least 5)" – and the event `ReturnTooShort` is fired.
 
 **After the update to 0.61** Hauswacht takes over your previous settings: "Disarm on arrival"
 (As before / With door proof) with the persons from "Arm when all away", and letting in by phone

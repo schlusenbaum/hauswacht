@@ -242,7 +242,8 @@ proof), `Neustart` (restart).
 | `AutoDisarmed` | Disarmed automatically | `profile_id`, `reason` |
 | `AutoDisarmSkipped` | Not disarmed (e.g. alarm running, another profile armed) | `profile_id`, `reason` |
 | `ArrivalNoted` | "Disarm with door proof": arrival detected, profile armed | `profile_id`, `persons` |
-| `PhoneArrivalNoted` | [On return: let in](passage.md#let-in-by-phone): arrival detected (away for at least 5 minutes before), profile armed | `profile_id`, `persons` |
+| `PhoneArrivalNoted` | [On return: let in](passage.md#let-in-by-phone): arrival detected (away for at least the minimum time away before), profile armed | `profile_id`, `persons` |
+| `ReturnTooShort` | [On return](profiles.md#on-return) “always” or “let in”: the person is back but was away for less than the minimum time away – nothing switched, profile stays armed | `profile_id`, `persons`, `minutes` (time away), `need` (minimum) |
 | `DoorNoted` | "Disarm with door proof": entry door detected | `profile_id`, `door` |
 | `EntryDelayExtended` | [Approach](profiles.md#approach-extends-the-entry-delay): entry delay extended because a person from "On return" approached | `profile_id`, `seconds`, `normal`, `persons` |
 | `ExitWaitStarted` | [Exit detection](passage.md#detect-going-out-without-a-pin-exit-detection): silent waiting time instead of the entry delay, because someone was verifiably home | `profile_id`, `door`, `seconds`, `persons` |

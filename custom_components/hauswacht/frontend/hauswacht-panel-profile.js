@@ -121,6 +121,9 @@ const PT = {
     returnPersons: "Für diese Personen",
     returnWindow: "Zeitfenster Handy und Tür (Minuten)",
     returnWindowRec: "Empfehlung: 5 Minuten. Länger macht es bequemer, aber auch etwas unsicherer.",
+    returnMinAway: "Vorher mindestens weg (Minuten)",
+    returnMinAwayRec: "Empfehlung: 5 Minuten. Schützt vor kurzen Ortungs-Sprüngen. Mit 0 zählt jede Rückkehr – auch wenn das Handy nur kurz „weg“ gemeldet hat.",
+    returnMinAwayLow: "Unter 2 Minuten kann schon ein kurzer Ortungs-Sprung die Anlage unscharf schalten oder die Tür freigeben.",
     returnAlwaysWarn: "Achtung: In diesem Modus reicht das Handy allein. Wer das Handy einer Person hat (oder es verliert und jemand findet es), kann nach Hause kommen und die Anlage schaltet unscharf – ohne Tür, ohne PIN. Sicherer ist „Unscharf mit Türbeleg“.",
     moreSettings: "Mehr Einstellungen",
     howLabel: "So verhält sich das:",
@@ -149,8 +152,8 @@ const PT = {
       off: "Hauswacht tut nichts, wenn jemand heimkommt. Unscharf geht nur per PIN, Karte, Keypad oder App.",
       auto_only: "Kommt eine der Personen heim, schaltet Hauswacht unscharf – aber nur, wenn das Profil vorher automatisch scharf geworden ist (zum Beispiel, weil alle weg waren). Hast du von Hand scharf geschaltet, bleibt es scharf.",
       door: "Meldet das Handy einer Person „zuhause“ und geht höchstens {w} Minuten davor oder danach eine Eingangstür auf, schaltet Hauswacht unscharf – auch wenn von Hand scharf geschaltet wurde. Ohne Türöffnung passiert nichts. Beispiel: Du fährst in die Einfahrt, das Handy meldet „zuhause“, du schließt die Haustür auf – unscharf, kein Alarm.",
-      always: "Meldet das Handy einer Person „zuhause“ und war sie vorher mindestens 5 Minuten weg, schaltet Hauswacht sofort unscharf – egal wie scharf geschaltet wurde. Eine Tür muss dafür nicht aufgehen.",
-      passage: "Geht eine Eingangstür auf und meldet das Handy einer Person bis zu {w} Minuten vorher oder noch während der Eingangsverzögerung „zuhause“ (vorher mindestens 5 Minuten weg), lässt Hauswacht sie ohne PIN herein. Das Profil bleibt scharf – wie beim Durchgang. Kommt das Handy nicht rechtzeitig, gibt es Alarm wie immer.",
+      always: "Meldet das Handy einer Person „zuhause“ und war sie vorher mindestens {a} Minuten weg, schaltet Hauswacht sofort unscharf – egal wie scharf geschaltet wurde. Eine Tür muss dafür nicht aufgehen.",
+      passage: "Geht eine Eingangstür auf und meldet das Handy einer Person bis zu {w} Minuten vorher oder noch während der Eingangsverzögerung „zuhause“ (vorher mindestens {a} Minuten weg), lässt Hauswacht sie ohne PIN herein. Das Profil bleibt scharf – wie beim Durchgang. Kommt das Handy nicht rechtzeitig, gibt es Alarm wie immer.",
     },
     how: {
       times: "Nach dem Scharfschalten hast du {exit} s zum Verlassen. Öffnest du danach eine Eingangstür, hast du {entry} s zum Unscharfschalten. Ein Alarm läuft {reaction} s, insgesamt höchstens {cycles}×, bis jemand unscharf schaltet.",
@@ -228,6 +231,7 @@ const PT = {
       persons: "Nur diese Personen lösen „Bei Rückkehr“ aus. Die Liste ist unabhängig von „Scharf, wenn alle diese Personen weg sind“. Ohne Person lässt sich der Modus nicht speichern.",
       approachDelay: "Braucht einen Richtungs-Sensor der Person (Integration „Nähe“ oder Places) unter System → Anwesenheit. Meldet er „nähert sich“ und geht danach eine Eingangstür auf, bekommt die Person so viel Zeit, bis ihr Handy „zuhause“ meldet. Die Richtung allein schaltet nie unscharf. Nur länger als die normale Eingangsverzögerung wirkt.",
       approachValid: "So lange nach „nähert sich“ gilt die Annäherung. Zu kurz: Wer langsam kommt (Parkplatz suchen), bekommt keine Verlängerung. Zu lang: Die längere Zeit gilt auch noch für eine spätere Türöffnung.",
+      minAway: "So lange muss die Person vorher sicher weg gewesen sein, damit ihre Rückkehr zählt. Kürzere „weg“-Phasen sind oft nur ein Ortungs-Sprung (GPS springt kurz aus dem Zuhause-Bereich). Beispiel: Anna war 3 Minuten weg (Mülltonne rausgestellt), die Mindestzeit ist 5 – nichts passiert.",
       window: "So weit dürfen Handy-Meldung „zuhause“ und Türöffnung auseinanderliegen. Manche Handys melden erst spät. Zu kurz: Hauswacht erkennt dich nicht. Zu lang: ein größeres Fenster für Fremde.",
     },
     closeOn: "Ausgangsverzögerung endet, sobald die Tür zu ist",
@@ -370,6 +374,9 @@ const PT = {
     returnPersons: "For these persons",
     returnWindow: "Time window phone and door (minutes)",
     returnWindowRec: "Recommendation: 5 minutes. Longer is more convenient, but also a bit less secure.",
+    returnMinAway: "Away for at least (minutes)",
+    returnMinAwayRec: "Recommendation: 5 minutes. Protects against short location jumps. With 0 every return counts – even if the phone reported “away” only briefly.",
+    returnMinAwayLow: "Below 2 minutes, even a short location jump can disarm the system or let someone in.",
     returnAlwaysWarn: "Caution: in this mode the phone alone is enough. Whoever has a person's phone (or finds a lost one) can come home and the system disarms – without door, without PIN. “Disarm with door proof” is safer.",
     moreSettings: "More settings",
     howLabel: "This is how it behaves:",
@@ -398,8 +405,8 @@ const PT = {
       off: "Hauswacht does nothing when someone comes home. Disarming only by PIN, card, keypad or app.",
       auto_only: "If one of the persons comes home, Hauswacht disarms – but only if the profile was armed automatically before (for example because everyone was away). If you armed by hand, it stays armed.",
       door: "If a person's phone reports “home” and an entry door opens at most {w} minutes before or after, Hauswacht disarms – even if armed by hand. Without a door opening nothing happens. Example: you drive into the driveway, the phone reports “home”, you unlock the front door – disarmed, no alarm.",
-      always: "If a person's phone reports “home” and the person was away for at least 5 minutes before, Hauswacht disarms right away – no matter how it was armed. No door needs to open.",
-      passage: "If an entry door opens and a person's phone reports “home” up to {w} minutes before or while the entry delay is still running (away for at least 5 minutes before), Hauswacht lets them in without PIN. The profile stays armed – like a passage. If the phone is too late, the alarm comes as always.",
+      always: "If a person's phone reports “home” and the person was away for at least {a} minutes before, Hauswacht disarms right away – no matter how it was armed. No door needs to open.",
+      passage: "If an entry door opens and a person's phone reports “home” up to {w} minutes before or while the entry delay is still running (away for at least {a} minutes before), Hauswacht lets them in without PIN. The profile stays armed – like a passage. If the phone is too late, the alarm comes as always.",
     },
     how: {
       times: "After arming you have {exit} s to leave. If you then open an entry door, you have {entry} s to disarm. An alarm runs {reaction} s, at most {cycles}× in total until someone disarms.",
@@ -477,6 +484,7 @@ const PT = {
       persons: "Only these persons trigger “On return”. The list is independent of “Arm when all these persons are away”. Without a person the mode cannot be saved.",
       approachDelay: "Needs a direction sensor of the person (Proximity integration or Places) under System → Presence. If it reports “towards” and an entry door opens afterwards, the person gets this much time until their phone reports “home”. The direction alone never disarms. Only longer than the normal entry delay has an effect.",
       approachValid: "How long an approach stays valid after “towards”. Too short: whoever comes slowly (looking for parking) gets no extension. Too long: the longer time also applies to a later door opening.",
+      minAway: "The person must have been surely away this long before their return counts. Shorter “away” phases are often just a location jump (GPS briefly leaves the home area). Example: Anna was away for 3 minutes (put out the bin), the minimum is 5 – nothing happens.",
       window: "How far apart the phone reporting “home” and the door opening may be. Some phones report late. Too short: Hauswacht does not recognise you. Too long: a bigger window for strangers.",
     },
     closeOn: "Exit delay ends as soon as the door is closed",
@@ -970,7 +978,7 @@ ${this._returnSection(c, lim, t)}
   }
 
   _returnHow(back) {
-    let text = ((this._t("returnHow") || {})[back.mode] || "").replace("{w}", String(back.window));
+    let text = ((this._t("returnHow") || {})[back.mode] || "").replace("{w}", String(back.window)).replace("{a}", String(back.min_away));
     const normal = Number(this._draft.entry_delay) || 0;
     if (["door", "passage"].includes(back.mode) && back.approach_delay > normal) {
       text += " " + this._t("approachHow").replace("{v}", String(back.approach_valid)).replace("{s}", String(back.approach_delay)).replaceAll("{n}", String(normal));
@@ -1023,6 +1031,11 @@ ${this._returnSection(c, lim, t)}
       ${back.mode === "always" ? `<div class="warn">${pe(this._t("returnAlwaysWarn"))}</div>` : ""}
       ${back.mode === "off" ? "" : `<label>${pe(this._t("returnPersons"))} ${this._info("persons")}</label>${persons}`}
       ${this._err("return")}
+      ${["always", "passage"].includes(back.mode) ? `
+        <label>${pe(this._t("returnMinAway"))} ${this._info("minAway")}</label>
+        <input class="small" type="number" min="0" max="${lim.min_away}" data-r="min_away" data-num="1" value="${pe(back.min_away)}">
+        <div class="muted">${pe(this._t("returnMinAwayRec"))}</div>
+        ${back.min_away < 2 ? `<div class="warn">${pe(this._t("returnMinAwayLow"))}</div>` : ""}` : ""}
       ${usesWindow ? this._more("return", `
         <label>${pe(this._t("returnWindow"))} ${this._info("window")}</label>
         <input class="small" type="number" min="1" max="${lim.return_window}" data-r="window" data-num="1" value="${pe(back.window)}">
@@ -1163,6 +1176,7 @@ ${this._returnSection(c, lim, t)}
       this.shadowRoot.querySelector(".sheet").scrollTop = top;
     };
     this.shadowRoot.querySelector('[data-r="approach_delay"]')?.addEventListener("change", redraw);
+    this.shadowRoot.querySelector('[data-r="min_away"]')?.addEventListener("change", redraw);
     // Blöcke auf/zu merken; „Alle Einstellungen zeigen“; Profil/Automatik an/aus (ADR 0023)
     this.shadowRoot.querySelectorAll("details[data-blk]").forEach((el) =>
       el.addEventListener("toggle", () => {

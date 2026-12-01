@@ -142,10 +142,35 @@ def test_return_auto_only() -> None:
 def test_return_always_needs_five_minutes_away() -> None:
     e = engine(back=ReturnConfig(mode="always", persons=(A,)))
     e.presence({A: False, B: True}, 0, ARMED)
-    assert not [a for a in e.presence({A: True, B: True}, 60, ARMED) if isinstance(a, Disarm)]
-    e.presence({A: False, B: True}, 100, ARMED)
-    actions = e.presence({A: True, B: True}, 100 + MIN_AWAY_FOR_PASSAGE, ARMED)
+    actions = e.presence({A: True, B: True}, 4 * 60 + 30, ARMED)
+    assert not [a for a in actions if isinstance(a, Disarm)]
+    # Hinweis für die Testkarte: zurück, aber nur 4 Minuten weg (mindestens 5)
+    assert Note("ReturnTooShort", "away", {"persons": [A], "minutes": 4, "need": 5}) in actions
+    e.presence({A: False, B: True}, 1000, ARMED)
+    actions = e.presence({A: True, B: True}, 1000 + 5 * 60, ARMED)
     assert next(a for a in actions if isinstance(a, Disarm)).allow_entry
+
+
+def test_return_min_away_adjustable() -> None:
+    """Rückkehr-Mindestzeit je Profil (ADR 0022, Nachtrag 0.68): 0 schaltet jede Rückkehr."""
+    e = engine(back=ReturnConfig(mode="always", persons=(A,), min_away=0))
+    e.presence({A: False, B: True}, 0, ARMED)
+    assert [a for a in e.presence({A: True, B: True}, 1, ARMED) if isinstance(a, Disarm)]
+    e = engine(back=ReturnConfig(mode="always", persons=(A,), min_away=15))
+    e.presence({A: False, B: True}, 0, ARMED)
+    actions = e.presence({A: True, B: True}, 14 * 60, ARMED)
+    assert not [a for a in actions if isinstance(a, Disarm)]
+    e.presence({A: False, B: True}, 1000, ARMED)
+    actions = e.presence({A: True, B: True}, 1000 + 15 * 60, ARMED)
+    assert [a for a in actions if isinstance(a, Disarm)]
+
+
+def test_return_too_short_only_when_profile_armed() -> None:
+    """Kein Hinweis, wenn das Profil gar nicht scharf ist – dann gab es nichts zu schalten."""
+    e = engine(back=ReturnConfig(mode="always", persons=(A,)))
+    e.presence({A: False, B: True}, 0, DISARMED)
+    actions = e.presence({A: True, B: True}, 60, DISARMED)
+    assert not [a for a in actions if isinstance(a, Note) and a.kind == "ReturnTooShort"]
 
 
 def test_door_proof_arrival_then_door() -> None:

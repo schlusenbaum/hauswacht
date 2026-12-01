@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .automation import AutoConfig, all_away_values, door_proof_ok
-from .returning import RETURN_ALWAYS, RETURN_AUTO_ONLY, ReturnConfig
+from .returning import MAX_MIN_AWAY, RETURN_ALWAYS, RETURN_AUTO_ONLY, ReturnConfig
 from .state_machine import AlarmState
 
 REASON_TIME = "Uhrzeit"
@@ -43,9 +43,8 @@ REASON_SCHEDULE = "Zeitplan"
 
 # Türbeleg und Reinlassen wirken, solange das Profil scharf ist oder die Eingangsverzögerung läuft
 PROOF_STATES = (AlarmState.ARMED, AlarmState.PENDING)
-# Handy-Reinlassen und „Unscharf, auch nach Scharfschalten von Hand“: so lange muss die Person
-# vorher sicher weg gewesen sein
-MIN_AWAY_FOR_PASSAGE = 5 * 60
+# Testmodus: eine simulierte Abwesenheit gilt sofort als lang genug (höchste Rückkehr-Mindestzeit)
+MIN_AWAY_FOR_PASSAGE = MAX_MIN_AWAY * 60
 
 
 @dataclass(frozen=True)
@@ -218,19 +217,16 @@ class AutomationEngine:
         ``current``: Bewertung jeder Person (zuhause, sicher weg, unbekannt) in diesem Moment.
         """
         actions: list[Action] = []
-        arrived: list[str] = []
-        long_away: list[str] = []  # Heimkehr nach mindestens 5 Minuten sicher weg
+        arrived: dict[str, float] = {}  # Heimgekehrt -> wie lange sicher weg (Sekunden)
         for person in list(self.home):
             new = current.get(person)
             if self.home[person] is False and new is True:
-                arrived.append(person)
-                if now - self.away_since.get(person, now) >= MIN_AWAY_FOR_PASSAGE:
-                    long_away.append(person)
+                arrived[person] = now - self.away_since.get(person, now)
             if new is False and self.home[person] is not False:
                 self.away_since[person] = now
             if new is not None:
                 self.home[person] = new
-        actions += self._returned(now, arrived, long_away, alarm)
+        actions += self._returned(now, arrived, alarm)
         first = first_left or {}
         for pid in self.configs:
             actions += self._away_profile(pid, current, first, now=now, alarm=alarm)
@@ -417,34 +413,53 @@ class AutomationEngine:
 
     # --- intern ----------------------------------------------------------------
 
-    def _returned(
-        self, now: float, arrived: list[str], long_away: list[str], alarm: AlarmView
-    ) -> list[Action]:
-        """„Bei Rückkehr“: jemand aus der Liste eines Profils ist heimgekommen."""
+    def _returned(self, now: float, arrived: Mapping[str, float], alarm: AlarmView) -> list[Action]:
+        """„Bei Rückkehr“: jemand aus der Liste eines Profils ist heimgekommen.
+
+        ``arrived``: wer heimgekommen ist und wie lange (Sekunden) er vorher sicher weg war.
+        """
         actions: list[Action] = []
         for pid, back in self.returns.items():
             coming = [p for p in arrived if p in back.persons]
             if not coming:
                 continue
+            # Rückkehr-Mindestzeit (ADR 0022, Nachtrag 0.68): nur nach echter Abwesenheit
+            long_away = [p for p in coming if arrived[p] >= back.min_away * 60]
             if back.mode == RETURN_AUTO_ONLY:
                 actions.append(Disarm(pid, REASON_ARRIVAL, only_if_auto=True))
             elif back.mode == RETURN_ALWAYS:
-                # Ohne Tür – nur nach echter Abwesenheit (mindestens 5 Minuten sicher weg)
-                if any(p in long_away for p in coming):
+                # Ohne Tür – nur nach echter Abwesenheit (Rückkehr-Mindestzeit)
+                if long_away:
                     actions.append(Disarm(pid, REASON_ARRIVAL_ALWAYS, allow_entry=True))
+                elif alarm.profile_id == pid and alarm.state is not AlarmState.DISARMED:
+                    actions.append(self._too_short(pid, coming, arrived, back))
             elif back.door_proof and self.proof_active(pid, alarm):
                 self.arrival_at[pid] = now
                 actions.append(Note("ArrivalNoted", pid, {"persons": coming}))
                 actions += self._check_door_proof(pid, back)
                 actions.append(REFRESH)
             elif back.lets_in and self.proof_active(pid, alarm):
-                far = [p for p in coming if p in long_away]
+                far = long_away
+                if not far:
+                    actions.append(self._too_short(pid, coming, arrived, back))
                 if far:
                     self.phone_arrival[pid] = (now, far[0])
                     actions.append(Note("PhoneArrivalNoted", pid, {"persons": far}))
                     actions += self._check_phone(pid, back, alarm)
                     actions.append(REFRESH)
         return actions
+
+    @staticmethod
+    def _too_short(
+        pid: str, coming: list[str], arrived: Mapping[str, float], back: ReturnConfig
+    ) -> Note:
+        """Zurück, aber nicht lange genug weg – nichts geschaltet (Hinweis für Testkarte)."""
+        longest = max(arrived[p] for p in coming)
+        return Note(
+            "ReturnTooShort",
+            pid,
+            {"persons": coming, "minutes": int(longest // 60), "need": back.min_away},
+        )
 
     def _check_phone(self, profile_id: str, back: ReturnConfig, alarm: AlarmView) -> list[Action]:
         """Handy-Reinlassen: Heimkehr und Türöffnung passen zusammen -> reinlassen.

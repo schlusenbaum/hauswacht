@@ -72,7 +72,7 @@ With "Let in (passage)" Hauswacht lets the chosen persons in **without PIN** whe
 comes home. The detection is the same as for ["Disarm with door proof"](profiles.md#on-return) –
 only that at the end the person is let in instead of disarming; the profile stays armed:
 
-- The person **comes home**: they were **safely away for at least 5 minutes** before and are home
+- The person **comes home**: they were **safely away for at least the minimum time away** before (default 5 minutes, set in the profile) and are home
   now (person entity plus the signals under "Presence and homecoming"). A phone lying in the house
   all night opens nothing.
 - An **entry door** opens.

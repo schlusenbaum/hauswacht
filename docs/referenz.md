@@ -243,7 +243,8 @@ Türbeleg`, `Neustart`.
 | `AutoDisarmed` | Automatisch unscharf | `profile_id`, `reason` |
 | `AutoDisarmSkipped` | Nicht unscharf (z. B. Alarm läuft, anderes Profil scharf) | `profile_id`, `reason` |
 | `ArrivalNoted` | „Unscharf mit Türbeleg“: Rückkehr erkannt, Profil scharf | `profile_id`, `persons` |
-| `PhoneArrivalNoted` | [Bei Rückkehr: Reinlassen](durchgang.md#reinlassen-per-handy): Heimkehr erkannt (vorher mindestens 5 Minuten weg), Profil scharf | `profile_id`, `persons` |
+| `PhoneArrivalNoted` | [Bei Rückkehr: Reinlassen](durchgang.md#reinlassen-per-handy): Heimkehr erkannt (vorher mindestens die Rückkehr-Mindestzeit weg), Profil scharf | `profile_id`, `persons` |
+| `ReturnTooShort` | [Bei Rückkehr](profile.md#bei-rückkehr) „immer“ oder „Reinlassen“: Person ist zurück, war aber kürzer weg als die Rückkehr-Mindestzeit – nichts geschaltet, Profil bleibt scharf | `profile_id`, `persons`, `minutes` (so lange weg), `need` (Mindestzeit) |
 | `DoorNoted` | „Unscharf mit Türbeleg“: Eingangstür erkannt | `profile_id`, `door` |
 | `EntryDelayExtended` | [Annäherung](profile.md#annäherung-verlängert-die-eingangsverzögerung): Eingangsverzögerung verlängert, weil sich eine Person aus „Bei Rückkehr“ genähert hat | `profile_id`, `seconds`, `normal`, `persons` |
 | `ExitWaitStarted` | [Ausgangserkennung](durchgang.md#rausgehen-ohne-pin-erkennen-ausgangserkennung): stille Wartezeit statt Eingangsverzögerung, weil jemand nachweislich zuhause war | `profile_id`, `door`, `seconds`, `persons` |

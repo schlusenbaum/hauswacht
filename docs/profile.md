@@ -694,8 +694,8 @@ Tablet) klappt sie auf. Unter der Auswahl steht in einem Satz **„So verhält s
 | **Nichts** | Hauswacht tut nichts. Unscharf nur per PIN, Karte, Keypad oder App | – | Urlaub |
 | **Unscharf, nur wenn automatisch scharf** | Eine der Personen kommt heim → unscharf. Nur wenn Hauswacht das Profil **selbst** scharf geschaltet hat (z. B. „alle weg“) und noch keine Tür aufging | Kopplung an die Automatik: von Hand scharf bleibt scharf | wie bis 0.60 „Wie bisher“ |
 | **Unscharf mit Türbeleg** | Eine der Personen kommt heim **und** eine Eingangstür geht auf – beides innerhalb des Zeitfensters, egal in welcher Reihenfolge. Auch in der Eingangsverzögerung, egal wie scharf geschaltet wurde | zwei Belege: Ortung **und** Tür | „Abwesend“ – die **Empfehlung** für die meisten Häuser |
-| **Unscharf, auch nach Scharfschalten von Hand** | Eine der Personen kommt heim (vorher mindestens 5 Minuten weg) → sofort unscharf, egal wie scharf geschaltet wurde. Keine Tür nötig | nur die Ortung – deshalb die Warnung im Formular | wenn du bequem willst und das Risiko kennst |
-| **Reinlassen (Durchgang)** | Eine Eingangstür geht auf und das Handy einer Person meldet bis zum Zeitfenster davor oder noch in der Eingangsverzögerung „zuhause“ (vorher mindestens 5 Minuten weg) → Hauswacht lässt sie **ohne PIN herein, das Profil bleibt scharf** | Ortung **und** Tür; der Rest im Haus bleibt scharf | „Nacht“: die anderen schlafen, die Anlage bleibt an. Einzelheiten unter [Reinlassen per Handy](durchgang.md#reinlassen-per-handy) |
+| **Unscharf, auch nach Scharfschalten von Hand** | Eine der Personen kommt heim (vorher mindestens die **Rückkehr-Mindestzeit** weg, Standard 5 Minuten) → sofort unscharf, egal wie scharf geschaltet wurde. Keine Tür nötig | nur die Ortung – deshalb die Warnung im Formular | wenn du bequem willst und das Risiko kennst |
+| **Reinlassen (Durchgang)** | Eine Eingangstür geht auf und das Handy einer Person meldet bis zum Zeitfenster davor oder noch in der Eingangsverzögerung „zuhause“ (vorher mindestens die Rückkehr-Mindestzeit weg) → Hauswacht lässt sie **ohne PIN herein, das Profil bleibt scharf** | Ortung **und** Tür; der Rest im Haus bleibt scharf | „Nacht“: die anderen schlafen, die Anlage bleibt an. Einzelheiten unter [Reinlassen per Handy](durchgang.md#reinlassen-per-handy) |
 
 **Beispiel „Nacht“ mit Reinlassen:** Ben und Anna schlafen, die Anlage steht auf „Nacht“.
 Leo kommt um 1 Uhr heim. Sein Handy meldet in der Einfahrt „zuhause“, eine Minute später
@@ -710,6 +710,21 @@ sofort unscharf.
 > das Handy allein. Wer das Handy einer Person hat – oder ein gefundenes Handy –, kommt heim und
 > die Anlage ist aus. Bei „Unscharf mit Türbeleg“ muss zusätzlich eine Tür aufgehen, und erst
 > dann zählt die Heimkehr.
+
+#### Rückkehr-Mindestzeit
+
+*Ab 0.68, bei „Unscharf, auch nach Scharfschalten von Hand“ und „Reinlassen“.*
+
+So lange muss eine Person **vorher sicher weg** gewesen sein, damit ihre Rückkehr zählt:
+0 bis 15 Minuten, **Standard und Empfehlung 5 Minuten** (bis 0.67 fest 5 Minuten). Kürzere
+„weg“-Phasen sind oft nur ein Ortungs-Sprung – das GPS springt kurz aus dem Zuhause-Bereich.
+
+- *Beispiel:* Anna stellt die Mülltonne raus und ist nach 3 Minuten zurück. Mit 5 Minuten
+  passiert nichts – die Anlage bleibt, wie sie ist.
+- Mit **0** zählt jede Rückkehr, auch nach einem kurzen Sprung. Unter 2 Minuten zeigt das
+  Formular einen Hinweis.
+- Schaltet eine Rückkehr deswegen nicht unscharf, steht das in der Testkarte, z. B. „Ben ist
+  zurück, war aber nur 4 Minuten weg (mindestens 5)“ – und als Ereignis `ReturnTooShort`.
 
 **Nach dem Update auf 0.61** übernimmt Hauswacht deine bisherigen Einstellungen:
 „Unscharf bei Rückkehr“ (Wie bisher / Mit Türbeleg) mit den Personen aus „Scharf, wenn alle weg“

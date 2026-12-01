@@ -151,6 +151,7 @@ def test_return_saved_from_form_and_dialog_keeps_it() -> None:
         "window": 7,
         "approach_delay": 0,
         "approach_valid": 15,
+        "min_away": 5,
     }
     # Der Dialog kennt „Bei Rückkehr“ nicht – die Einstellung bleibt
     again = save_profile(change.options, "night", _form(name="Nacht"))

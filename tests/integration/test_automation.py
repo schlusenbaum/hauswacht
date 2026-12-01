@@ -525,6 +525,7 @@ async def test_old_settings_are_migrated_to_return(hass: HomeAssistant) -> None:
         "window": 4,
         "approach_delay": 0,
         "approach_valid": 15,
+        "min_away": 5,
     }
     assert away["auto_arrival_mode"] == "door"  # bleibt für ältere Versionen stehen
     from homeassistant.components.persistent_notification import (  # noqa: PLC0415
