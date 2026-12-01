@@ -261,19 +261,22 @@ Es gelten dieselben Regeln wie für die Uhrzeiten:
 
 *Ab 0.67* ([ADR 0022](entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)). Unter
 **Einstellungsseite → System → Anwesenheit** wählst du im Kasten jeder Person, **wie** Hauswacht
-entscheidet. Alle drei Wege sind gleichwertig:
+entscheidet. *Ab 0.68* heißen die Wege **Einfach**, **Erweitert** und **Spezial** – die Logik ist
+dieselbe wie in 0.67. Fang mit **Einfach** an; die anderen beiden brauchst du nur, wenn Hauswacht
+selbst nachprüfen soll:
 
 | Weg | Weg, wenn … | Zuhause, wenn … | Gut für |
 |---|---|---|---|
-| **Home Assistant entscheidet** | die gewählte Entität einen „weg“-Wert zeigt – mindestens die **Mindestdauer** lang | die Entität einen „zuhause“-Wert zeigt | eine Anwesenheitserkennung, die schon zuverlässig läuft (Person, Geofence, eigene Automation) |
-| **Hauswacht bestätigt** | **alle** Weggehen-Signale „weg“ sagen **und** es einen [Beleg](#weg-nur-mit-beleg) gibt | ein Ankommen-Signal „zuhause“ sagt | mehrere Signale, die sich einzeln manchmal irren (WLAN, Ping, Ortung) |
-| **Eines reicht (nach Tür)** | eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ | ein Ankommen-Signal „zuhause“ sagt | schnelle, zuverlässige Signale (z. B. WLAN-Sensor der App) |
+| **Einfach – Home Assistant entscheidet** | die gewählte Entität einen „weg“-Wert zeigt – mindestens die **Mindestdauer** lang | die Entität einen „zuhause“-Wert zeigt | eine Anwesenheitserkennung, die schon zuverlässig läuft (Person, Geofence, eigene Automation) |
+| **Erweitert – Hauswacht bestätigt** | **alle** Weggehen-Signale „weg“ sagen **und** es einen [Beleg](#weg-nur-mit-beleg) gibt | ein Ankommen-Signal „zuhause“ sagt | mehrere Signale, die sich einzeln manchmal irren (WLAN, Ping, Ortung) |
+| **Spezial – eines reicht nach Tür** | eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ | ein Ankommen-Signal „zuhause“ sagt | schnelle, zuverlässige Signale (z. B. WLAN-Sensor der App) |
 
 **Standard:** Bei **neuen Installationen** ist es „Home Assistant entscheidet“ mit der Person
 selbst. **Bestehende Installationen** behalten beim Update ihr Verhalten (meist „Hauswacht
 bestätigt“). Der [Check-up](assistent.md) schlägt „Home Assistant entscheidet“ vor, wenn eine
 Person einen Geofence- oder Vorlagen-Tracker hat – dort liefert „Hauswacht bestätigt“ oft keinen
-Beleg.
+Beleg. *Ab 0.68* weist der Check-up außerdem auf Personen hin, für die gar nichts gewählt ist –
+sie laufen bei älteren Installationen still über „Erweitert“.
 
 ##### „Home Assistant entscheidet“
 
@@ -283,6 +286,7 @@ Genauigkeit, keine eingefrorene Ortung. Du weißt, was du tust.
 | Einstellung | Bedeutung | Standard |
 |---|---|---|
 | Entität | Person, Tracker, Sensor, Binärsensor, Helfer (`input_boolean`, `input_select` …) oder eine Vorlage | die Person selbst |
+| Werte umkehren (an = weg) | *ab 0.68*, nur bei Binärsensor, `input_boolean` und Schalter: Haken setzen, wenn die Entität bei Abwesenheit **an** ist (z. B. ein Helfer „Ben weg“). Das trägt `on` als „weg“-Wert ein | aus (an = zuhause) |
 | Diese Werte heißen „weg“ | einer oder mehrere, mit Komma getrennt. Alle anderen Werte heißen **zuhause** | leer = Standard je Art (siehe unten) |
 | Mindestdauer „weg“ | so lange muss „weg“ stabil sein, bevor die Person als weg gilt (0 bis 1800 Sekunden). Fängt einen einzelnen Ausreißer ab. Zuhause gilt sofort | 60 Sekunden |
 | *Experte:* Attribut statt Zustand | z. B. `in_zones` oder ein eigenes Attribut. Eine Liste passt, wenn eines der Elemente passt | leer = Zustand |

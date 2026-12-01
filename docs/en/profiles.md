@@ -254,18 +254,22 @@ The same rules apply as for the times:
 
 *From 0.67* ([ADR 0022](../entwicklung/adr/0022-anwesenheit-ueberarbeitet.md), German). Under
 **settings page → System → Presence** you choose in each person's box **how** Hauswacht decides.
-All three ways are equal:
+*From 0.68* the ways are called **Simple**, **Advanced** and **Special** – the logic is the
+same as in 0.67. Start with **Simple**; you only need the other two if Hauswacht should check
+for itself:
 
 | Way | Away when … | Home when … | Good for |
 |---|---|---|---|
-| **Home Assistant decides** | the chosen entity shows an "away" value – for at least the **minimum duration** | the entity shows a "home" value | presence detection that already works reliably (person, geofence, own automation) |
-| **Hauswacht confirms** | **all** leaving signals say "away" **and** there is [proof](#away-only-with-proof) | an arriving signal says "home" | several signals that are sometimes wrong on their own (Wi-Fi, ping, location) |
-| **One is enough (after a door)** | an entry door was open, afterwards one of the leaving signals says "away" | an arriving signal says "home" | fast, reliable signals (e.g. the app's Wi-Fi sensor) |
+| **Simple – Home Assistant decides** | the chosen entity shows an "away" value – for at least the **minimum duration** | the entity shows a "home" value | presence detection that already works reliably (person, geofence, own automation) |
+| **Advanced – Hauswacht confirms** | **all** leaving signals say "away" **and** there is [proof](#away-only-with-proof) | an arriving signal says "home" | several signals that are sometimes wrong on their own (Wi-Fi, ping, location) |
+| **Special – one is enough after a door** | an entry door was open, afterwards one of the leaving signals says "away" | an arriving signal says "home" | fast, reliable signals (e.g. the app's Wi-Fi sensor) |
 
 **Default:** for **new installations** it is "Home Assistant decides" with the person itself.
 **Existing installations** keep their behaviour on update (mostly "Hauswacht confirms"). The
 [check-up](setup-wizard.md) suggests "Home Assistant decides" if a person has a geofence or
-template tracker – there "Hauswacht confirms" often gets no proof.
+template tracker – there "Hauswacht confirms" often gets no proof. *From 0.68* the check-up also
+points out persons for whom nothing is chosen – in older installations they silently use
+"Advanced".
 
 ##### "Home Assistant decides"
 
@@ -275,6 +279,7 @@ accuracy, no frozen location. You know what you are doing.
 | Setting | Meaning | Default |
 |---|---|---|
 | Entity | person, tracker, sensor, binary sensor, helper (`input_boolean`, `input_select` …) or a template | the person itself |
+| Invert values (on = away) | *from 0.68*, only for binary sensor, `input_boolean` and switch: tick it if the entity is **on** when the person is away (e.g. a helper "Ben away"). This enters `on` as the "away" value | off (on = home) |
 | These values mean "away" | one or more, separated by commas. All other values mean **home** | empty = default per kind (see below) |
 | Minimum duration "away" | "away" must stay stable this long before the person counts as away (0 to 1800 seconds). Catches a single outlier. Home applies at once | 60 seconds |
 | *Expert:* attribute instead of state | e.g. `in_zones` or an attribute of your own. A list matches if one of its elements matches | empty = state |

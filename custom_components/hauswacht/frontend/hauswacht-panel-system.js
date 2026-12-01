@@ -92,15 +92,18 @@ const ST = {
     conflictHowB: "Sagt Hauswacht „weg“ und Home Assistant „zuhause“, kommt zusätzlich eine Nachricht an die System-Empfänger.",
     conflictHowBoth: "In beiden Richtungen kommt zusätzlich eine Nachricht an die System-Empfänger.",
     wayLabel: "Wie wird entschieden, ob {name} weg ist?",
-    ways: { ha: "Home Assistant entscheidet", all: "Hauswacht bestätigt (alle Signale + Beleg)", one: "Eines reicht (nach Tür)" },
+    ways: { ha: "Einfach – Home Assistant entscheidet (empfohlen)", all: "Erweitert – Hauswacht bestätigt (alle Signale + Beleg)", one: "Spezial – eines reicht nach Tür" },
     wayHint: {
       ha: "Eine Entität deiner Wahl ist die Wahrheit – z. B. die Person selbst, ein Tracker oder ein Helfer, den deine eigene Automation setzt. Hauswacht prüft nichts dazu. Gut, wenn du schon eine Anwesenheitserkennung hast, die zuverlässig läuft.",
-      all: "Hauswacht schaut auf alle Signale der Person: Alle müssen „weg“ sagen, dazu braucht es einen Beleg (Ortung draußen oder Tür + Ortung). Sicher, aber so langsam wie das langsamste Signal.",
-      one: "Eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ – das reicht. Schnell, aber nur so gut wie das schnellste Signal.",
+      all: "Statt einer einzelnen Entität prüft Hauswacht selbst: Es schaut auf alle Signale der Person: Alle müssen „weg“ sagen, dazu braucht es einen Beleg (Ortung draußen oder Tür + Ortung). Sicher, aber so langsam wie das langsamste Signal.",
+      one: "Statt einer einzelnen Entität prüft Hauswacht selbst – schneller als „Erweitert“. Eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ – das reicht. Schnell, aber nur so gut wie das schnellste Signal.",
     },
     haEntity: "Entität",
     haPick: "Entität wählen (Person, Tracker, Sensor, Helfer …)",
     haAway: "Diese Werte heißen „weg“ (mit Komma trennen)",
+    haInvert: "Werte umkehren (an = weg)",
+    haInvertOff: "Jetzt: an = {name} ist zuhause, aus = weg. Hake an, wenn deine Entität bei Abwesenheit „an“ ist (z. B. ein Helfer „{name} weg“).",
+    haInvertOn: "Jetzt: an = {name} ist weg, aus = zuhause.",
     haAwayDefault: "leer = Standard: {d}",
     haDefaults: { tracker: "„home“ zuhause, alles andere weg", onoff: "„on“ zuhause, „off“ weg", none: "keiner – bitte Werte angeben" },
     haMin: "Mindestdauer „weg“ (Sekunden)",
@@ -385,15 +388,18 @@ const ST = {
     conflictHowB: "If Hauswacht says “away” and Home Assistant “home”, a message also goes to the system recipients.",
     conflictHowBoth: "In both directions a message also goes to the system recipients.",
     wayLabel: "How is it decided whether {name} is away?",
-    ways: { ha: "Home Assistant decides", all: "Hauswacht confirms (all signals + proof)", one: "One is enough (after a door)" },
+    ways: { ha: "Simple – Home Assistant decides (recommended)", all: "Advanced – Hauswacht confirms (all signals + proof)", one: "Special – one is enough after a door" },
     wayHint: {
       ha: "An entity of your choice is the truth – e.g. the person itself, a tracker or a helper set by your own automation. Hauswacht checks nothing on top. Good if you already have presence detection that works reliably.",
-      all: "Hauswacht looks at all signals of the person: all must say “away”, plus proof (location outside or door + location). Safe, but as slow as the slowest signal.",
-      one: "An entry door was open, afterwards one of the leaving signals says “away” – that is enough. Fast, but only as good as the fastest signal.",
+      all: "Instead of a single entity, Hauswacht checks for itself: it looks at all signals of the person: all must say “away”, plus proof (location outside or door + location). Safe, but as slow as the slowest signal.",
+      one: "Instead of a single entity, Hauswacht checks for itself – faster than “Advanced”. An entry door was open, afterwards one of the leaving signals says “away” – that is enough. Fast, but only as good as the fastest signal.",
     },
     haEntity: "Entity",
     haPick: "Choose an entity (person, tracker, sensor, helper …)",
     haAway: "These values mean “away” (separate with commas)",
+    haInvert: "Invert values (on = away)",
+    haInvertOff: "Now: on = {name} is home, off = away. Tick it if your entity is “on” when away (e.g. a helper “{name} away”).",
+    haInvertOn: "Now: on = {name} is away, off = home.",
     haAwayDefault: "empty = default: {d}",
     haDefaults: { tracker: "“home” home, everything else away", onoff: "“on” home, “off” away", none: "none – please enter values" },
     haMin: "Minimum duration “away” (seconds)",
@@ -610,7 +616,7 @@ const se = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // Befunde der gemeinsamen Prüfung, die zum Seitenblatt „Anwesenheit“ gehören
-const PRESENCE_CODES = ["presence_unused", "away_never", "return_never", "weak_not_needed", "approach_without_direction", "location_frozen"];
+const PRESENCE_CODES = ["presence_unused", "away_never", "return_never", "weak_not_needed", "approach_without_direction", "location_frozen", "values_inverted", "way_unset"];
 
 class HauswachtSystemEditor extends HTMLElement {
   // open({hass, settings, kind, item}) – item: ID (Bereich, Aktions-Code, Bedienteil) oder null
@@ -809,9 +815,13 @@ class HauswachtSystemEditor extends HTMLElement {
       .replace("{away}", away)
       .replace("{min}", minText)
       .replace("{home}", home) + (rule.trigger_unknown ? this._t("haHowUnknown") : "");
+    // „Werte umkehren (an = weg)“ (Nachtrag 0.68): dieselbe Speicherung wie „weg“ = on
+    const inverted = rule.trigger_away.length === 1 && rule.trigger_away[0] === "on" && !rule.trigger_home.length;
     const expertOpen = rule.trigger_attr || rule.trigger_home.length || rule.trigger_unknown;
     return `<label>${se(this._t("haEntity"))}</label>
       <input list="hw-sys-trig" data-ptrig="${se(person)}" value="${se(shown)}" placeholder="${se(this._t("haPick"))}">
+      ${kind === "onoff" ? `<div class="chk"><input type="checkbox" data-ptinv="${se(person)}" ${inverted ? "checked" : ""}><span>${se(this._t("haInvert"))}</span></div>
+      <div class="muted">${se(this._t(inverted ? "haInvertOn" : "haInvertOff").replaceAll("{name}", pname))}</div>` : ""}
       <label>${se(this._t("haAway"))}</label>
       <input data-ptaway="${se(person)}" value="${se(list(rule.trigger_away))}" placeholder="${se(this._t("haAwayDefault").replace("{d}", this._t("haDefaults")[kind]))}">
       ${kind === "none" && !rule.trigger_away.length && !rule.trigger_home.length ? `<div class="warn">${se(this._t("haNoValues").replaceAll("{name}", pname))}</div>` : ""}
@@ -1279,6 +1289,12 @@ class HauswachtSystemEditor extends HTMLElement {
         rule.trigger = match ? match.id : value.includes(".") ? value : el.dataset.ptrig;
       });
       root.querySelectorAll("[data-ptaway]").forEach((el) => (this._presRule(el.dataset.ptaway, d).trigger_away = values(el.value)));
+      root.querySelectorAll("[data-ptinv]").forEach((el) => {
+        const rule = this._presRule(el.dataset.ptinv, d);
+        const isOn = rule.trigger_away.length === 1 && rule.trigger_away[0] === "on";
+        if (el.checked) rule.trigger_away = ["on"];
+        else if (isOn) rule.trigger_away = [];
+      });
       root.querySelectorAll("[data-pthome]").forEach((el) => (this._presRule(el.dataset.pthome, d).trigger_home = values(el.value)));
       root.querySelectorAll("[data-ptattr]").forEach((el) => (this._presRule(el.dataset.ptattr, d).trigger_attr = el.value.trim() || null));
       root.querySelectorAll("[data-ptunk]").forEach((el) => (this._presRule(el.dataset.ptunk, d).trigger_unknown = el.checked));
@@ -1515,7 +1531,7 @@ class HauswachtSystemEditor extends HTMLElement {
     );
     root.querySelectorAll("[data-weak]").forEach((el) => el.addEventListener("change", redraw));
     root
-      .querySelectorAll("[data-pa], [data-pl], [data-plon], [data-pmode], [data-pdoor], [data-ptrig], [data-ptaway], [data-pthome], [data-ptattr], [data-ptunk], [data-ptmin]")
+      .querySelectorAll("[data-pa], [data-pl], [data-plon], [data-pmode], [data-pdoor], [data-ptrig], [data-ptaway], [data-ptinv], [data-pthome], [data-ptattr], [data-ptunk], [data-ptmin]")
       .forEach((el) => el.addEventListener("change", redraw));
     root.querySelectorAll("[data-geo]").forEach((el) => el.addEventListener("change", () => this._scheduleAdvice?.()));
     root.querySelector('[data-f="proof_window"]')?.addEventListener("input", (ev) => {

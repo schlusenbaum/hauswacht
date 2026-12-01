@@ -370,3 +370,33 @@ def test_ha_decides_person_is_never_unlocatable() -> None:
     """„Home Assistant entscheidet“ braucht keine Ortung – kein „gilt nie als weg“."""
     options = {**_options(auto_away_persons=[BEN]), "presence_leave_mode": {BEN: "ha"}}
     assert "away_never" not in _codes(advise(options, _facts()))
+
+
+HELPER = "input_boolean.ben_weg"
+
+
+def test_values_inverted_offers_invert() -> None:
+    """Nachtrag 0.68: an/aus-Entität widerspricht der Person seit 10 min – Werte verdreht?"""
+    options = {
+        **_options(auto_away_persons=[BEN]),
+        "presence_leave_mode": {BEN: "ha"},
+        "presence_trigger": {BEN: {"entity": HELPER}},
+    }
+    found = advise(
+        options, _facts(inverted={BEN: (False, "on")}, names={**NAMES, HELPER: "Ben weg"})
+    )
+    hit = next(f for f in found if f["code"] == "values_inverted")
+    assert hit["level"] == WARNING
+    assert "„an“" in hit["why"]
+    fix = hit["fixes"][0]
+    assert (fix["path"], fix["op"], fix["value"]) == ("presence_invert", OP_ADD, BEN)
+
+
+def test_way_unset_only_for_old_installations() -> None:
+    found = advise(_options(auto_away_persons=[ANNA, BEN]), _facts(persons=(ANNA, BEN)))
+    hit = next(f for f in found if f["code"] == "way_unset")
+    assert hit["level"] == TIP
+    assert "Anna, Ben" in hit["text"]
+    assert [f["value"] for f in hit["fixes"]] == [ANNA, BEN]
+    new = {**_options(auto_away_persons=[ANNA]), "presence_default_way": "ha"}
+    assert "way_unset" not in _codes(advise(new, _facts(persons=(ANNA,))))
