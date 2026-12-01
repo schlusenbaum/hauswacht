@@ -1,6 +1,6 @@
 # ADR 0022: Anwesenheit überarbeitet – drei Wege je Person, Bestätigungsfenster, Hinweis bei Widerspruch
 
-- Status: angenommen (0.67.0b1)
+- Status: angenommen (0.67.0b1), Nachtrag 0.68.0
 - Datum: 2026-11-29
 - Löst ab bzw. ändert: [ADR 0015](0015-rueckkehr.md) („weg“ nur mit Beleg),
   [ADR 0018](0018-geofence-und-eigener-ausloeser.md) (Geofence, eigener Auslöser),
@@ -163,3 +163,144 @@ Entscheidung:
   Beleg (mit Knopf). Die Szenario-Vorschau rechnet mit dieser gemessenen Zeit.
 - Fenster unter 15 Minuten werden beim Update **nicht** automatisch angehoben (Entscheidung des
   Betreibers); der Check-up weist darauf hin.
+
+## Nachtrag 0.68.0: Einfacher, vorhersagbar, übersteht Neustarts
+
+- Status: angenommen (geplant 0.68.0)
+- Datum: 2026-12-01
+- Anlass: Ein Tester kam mit einer einfachen, erprobten Logik („alle weg → scharf, einer zurück →
+  unscharf“, je Person ein Binärsensor). Mit Hauswacht 0.67 wurde nicht scharf geschaltet bzw.
+  nicht unscharf. Ursachen im Code: (1) Sind alle weg, während ein anderes Profil scharf ist
+  (z. B. „Nacht“ bis 07:30), ist „alle weg“ für diesmal erledigt – nach dem Ende von „Nacht“
+  prüft niemand neu. (2) „Bei Rückkehr: immer“ verlangt fest 5 Minuten „sicher weg“; das steht
+  nirgends in der Oberfläche. (3) Ein Neustart oder Neuladen setzt „seit wann weg“ und die
+  Mindestdauer auf „jetzt“. (4) Binärsensoren mit `on` = weg sind ohne eigene Werte verdreht –
+  die Einstellung dafür findet kaum jemand.
+
+Grundsatz bleibt: **Eine vorhandene, erprobte Anwesenheitserkennung darf Hauswacht nicht
+aushebeln** – und was Hauswacht tut, muss man vorhersagen können.
+
+### 1. Neu prüfen, wenn ein Zeitprofil endet
+
+Endet ein Profil **automatisch** (Uhrzeit, Zeitplan-Helfer) und sind alle Personen eines Profils
+mit „Scharf, wenn alle weg“ schon weg, prüft Hauswacht dieses Profil sofort neu und schaltet es
+scharf – mit seiner Ausgangsverzögerung, wie sonst auch.
+
+*Beispiel:* „Nacht“ ist von 22:00 bis 07:30 scharf. Anna und Ben fahren um 06:45 los. Um 07:30
+endet „Nacht“; Hauswacht sieht: beide weg → „Abwesend“ wird scharf.
+
+### 2. Wer von Hand unscharf schaltet, entscheidet bewusst
+
+Schaltet jemand **von Hand** unscharf – App, Dashboard, Keypad, Karte, Sprachassistent, egal
+wo –, bleibt die Anlage unscharf, **bis jemand zurückkommt**. Gehen danach wieder alle, wird wie
+gewohnt scharf geschaltet. Neu prüfen nach Punkt 1 gilt nur für automatisches Unscharf.
+
+*Beispiel:* Anna und Ben sind im Urlaub, „Abwesend“ ist scharf. Carla soll die Blumen gießen;
+Anna schaltet per App unscharf. Hauswacht schaltet nicht von selbst wieder scharf, auch nicht
+nach Stunden – erst wenn Anna oder Ben heimkommen und später wieder alle gehen.
+
+Dieser Zustand („alle weg ist für diesmal erledigt“) übersteht Neustarts (Punkt 5).
+
+### 3. Vorrang zwischen Profilen
+
+Jedes Profil bekommt die Einstellung **Vorrang** (niedrig, normal, hoch; Standard: normal).
+
+- Will ein Profil automatisch scharf schalten, während ein anderes scharf ist, gewinnt das mit
+  **höherem** Vorrang. Bei gleichem Vorrang bleibt das scharfe Profil (Verhalten wie bisher,
+  dazu Punkt 1).
+- Standard ist also **„Zeit hat Vorrang“** im Sinne von: „Nacht“ bleibt bis zu ihrem Ende,
+  danach wird neu geprüft.
+- Wer „Abwesend“ auf „hoch“ stellt, bekommt: Fahren alle um 06:00 los, wechselt die Anlage von
+  „Nacht“ zu „Abwesend“.
+- Von Hand geht immer: Wer ein Profil von Hand wählt, bekommt es – Vorrang gilt nur für die
+  Automatik.
+- Ein Wechsel zwischen zwei scharfen Profilen lässt **keine Lücke**: Melder, die in beiden
+  Profilen aktiv sind, bleiben die ganze Zeit scharf. Wie genau (direkter Wechsel, Ausgangs­
+  verzögerung nur für neu hinzukommende Melder) wird vor dem Bau im Code geklärt; bis dahin
+  bleibt es beim Standard „normal“, bei dem nie gewechselt wird.
+
+### 4. Rückkehr-Mindestzeit einstellbar
+
+Die feste Regel „mindestens 5 Minuten sicher weg“ bei „Bei Rückkehr: immer“ und „reinlassen“
+wird eine **Einstellung je Profil**: 0 bis 15 Minuten, **Standard und Empfehlung 5 Minuten**.
+Sie gilt für alle Wege der Anwesenheit.
+
+- Die Oberfläche sagt, wozu sie da ist: „Schützt vor kurzen Ortungs-Sprüngen. Mit 0 schaltet
+  jede Rückkehr unscharf – auch wenn das Handy nur kurz ‚weg‘ gemeldet hat.“
+- Unter 2 Minuten zeigt die Seite einen Hinweis (keine Sperre).
+- Schaltet die Rückkehr deswegen **nicht** unscharf, steht das in Testkarte und Logbuch, z. B.
+  „Ben ist zurück, war aber nur 4 Minuten weg (mindestens 5) – nicht unscharf geschaltet.“
+
+### 5. Neustart und Neuladen: Zustand übernehmen statt neu zählen
+
+- Hauswacht **speichert** je Person „seit wann sicher weg“ und je Profil „alle weg ist für
+  diesmal erledigt“ (Punkt 2).
+- Nach Start oder Neuladen gilt: Ist die Person immer noch weg, zählt die **gespeicherte** Zeit.
+  Ohne gespeicherte Zeit nimmt Hauswacht bei „Home Assistant entscheidet“ die Zeit der letzten
+  Änderung der Entität aus Home Assistant (bei einem Attribut: letzte Aktualisierung); sonst
+  „jetzt“ wie bisher.
+- Damit laufen Mindestdauer und Rückkehr-Mindestzeit nach einem Neustart **weiter** statt neu.
+- „Verhalten nach Neustart“ ([ADR 0008](0008-verhalten-nach-neustart.md)) bleibt unverändert.
+  Ist die Anlage nach dem Start unscharf und sind alle weg, schaltet „alle weg“ scharf – außer
+  „erledigt“ ist gespeichert (z. B. nach Unscharf von Hand).
+
+### 6. Werte umkehren
+
+Bei Binärsensoren, `input_boolean` und Schaltern zeigt „Home Assistant entscheidet“ neben der
+Entität die Checkbox **„Werte umkehren (an = weg)“**. Sie setzt intern den „weg“-Wert auf `on`
+– dieselbe Speicherung wie bisher, nur auffindbar. Wer schon `on` als „weg“-Wert eingetragen
+hat, sieht den Haken gesetzt.
+
+Der **Check-up** warnt, wenn die Werte verdreht wirken: Die Entität sagt „weg“, die Person-Entität
+derselben Person aber seit über 10 Minuten „zuhause“ (oder umgekehrt) – mit Knopf „Werte
+umkehren“. Der Hinweis bei Widerspruch (Abschnitt 3) gilt dafür künftig auch bei „Home Assistant
+entscheidet“, sofern die gewählte Entität nicht die Person selbst ist.
+
+### 7. Neue Namen für die drei Wege
+
+Die Logik bleibt. Name und Darstellung ändern sich, damit klar ist, womit man anfängt:
+
+| Neu | Bisher | Für wen |
+|---|---|---|
+| **Einfach** – Home Assistant entscheidet | Home Assistant entscheidet | Standard. Wer eine Person, einen Tracker oder einen Helfer hat, der „weg“ zuverlässig weiß. |
+| **Erweitert** – Hauswacht bestätigt | Hauswacht bestätigt | Mehrere unzuverlässige Signale; Hauswacht verlangt einen Beleg. |
+| **Spezial** – eines reicht nach Tür | Eines reicht (nach Tür) | Wenn ein schnelles Signal nach dem Türöffnen genügen soll. |
+
+- „Einfach“ steht oben und ist vorgewählt; „Erweitert“ und „Spezial“ zeigen beim Auswählen in
+  einem Satz, was zusätzlich geprüft wird.
+- Ob die Logik von „Erweitert“ und „Spezial“ später zusammengelegt wird, ist offen (eigene
+  Entscheidung).
+
+### 8. Alte Installationen
+
+Personen ohne eigene Einstellung laufen bei Installationen von vor 0.67 weiter über „Erweitert“.
+Das bleibt so (kein stilles Umstellen). Der **Check-up** weist darauf hin: „Für Anna und Ben ist
+nichts gewählt – sie laufen über ‚Erweitert‘. Für die meisten reicht ‚Einfach‘.“ mit Knopf zum
+Übernehmen.
+
+### 9. Nachvollziehbar: warum (nicht) geschaltet
+
+- Hauswacht merkt sich die **letzten 50 Entscheidungen** der Automatik (scharf, nicht scharf,
+  unscharf, nicht unscharf – mit Grund, Profil, Personen, Zeit). Sie stehen in Testkarte und
+  Diagnose-Download ([ADR 0019](0019-konfiguration-herunterladen.md)), **ohne Koordinaten**.
+- Nicht nur Taten, auch Nicht-Taten: „Alle weg, aber ‚Nacht‘ ist scharf (gleicher Vorrang) –
+  ‚Abwesend‘ wartet bis 07:30.“
+
+### 10. Tests
+
+Integrationstests mit Home Assistant für:
+
+- zwei Personen „Einfach“: einer geht, beide weg (scharf), einer kommt zurück (unscharf);
+- Binärsensor mit „Werte umkehren“;
+- Neustart, während beide weg sind (Mindestdauer und Rückkehr-Mindestzeit laufen weiter);
+- „Nacht“ endet, während alle weg sind (Punkt 1), und Vorrang „hoch“ (Punkt 3);
+- Unscharf von Hand, während alle weg sind – bleibt unscharf, auch über einen Neustart;
+- Rückkehr-Mindestzeit 0 und 15.
+
+### Folgen
+
+- Martins Fall – und jeder ähnliche – funktioniert mit „Einfach“, ohne versteckte Regeln.
+- Bestehende Installationen verhalten sich gleich, bis auf Punkt 1 (nach dem Ende eines
+  Zeitprofils kann jetzt „Abwesend“ scharf werden) und Punkt 5 (Neustart zählt nicht mehr neu).
+  Beides steht in den Hinweisen zum Update.
+- Oberfläche, Szenario-Vorschau, „Was wäre wenn“, Check-up und Doku (de/en) werden angepasst.
