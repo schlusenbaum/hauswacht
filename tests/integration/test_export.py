@@ -113,7 +113,9 @@ async def test_export_has_everything_but_no_real_values(
         "52.12",
         "9.65",
     ):
-        assert re.search(rf"(?<![^\W\d_]){re.escape(secret)}", text, re.I) is None, secret
+        # Zahlen: nicht mitten in einer anderen Zahl (z. B. einem Zeitstempel …19.65) suchen
+        before = r"(?<![\d.])" if secret[0].isdigit() else r"(?<![^\W\d_])"
+        assert re.search(rf"{before}{re.escape(secret)}", text, re.I) is None, secret
 
 
 async def test_export_only_for_admins(

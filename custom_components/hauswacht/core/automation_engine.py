@@ -233,7 +233,7 @@ class AutomationEngine:
         for person in list(self.home):
             new = current.get(person)
             if self.home[person] is False and new is True:
-                arrived[person] = now - self.away_since.get(person, now)
+                arrived[person] = max(0.0, now - self.away_since.get(person, now))
             if new is False and self.home[person] is not False:
                 self.away_since[person] = now
             if new is not None:
