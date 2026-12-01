@@ -233,6 +233,8 @@ Türbeleg`, `Neustart`.
 | `type` | Wann | Felder |
 |---|---|---|
 | `AutoArmScheduled` | Bestätigungsfenster geöffnet: Die letzte Person hat ein erstes „weg“, die Bestätigung fehlt noch (*ab 0.67*; bis 0.66: Scharfschalten nach Wartezeit geplant). Nur, solange die Anlage unscharf ist | `profile_id`, `minutes` (Länge des Fensters) |
+| `AutoArmWaiting` | Alle weg, aber ein anderes Profil ist scharf (z. B. „Nacht“) – das Profil wartet, bis es endet (*ab 0.68*) | `profile_id`, `other` (das scharfe Profil) |
+| `AutoArmRecheck` | Das andere Profil hat von selbst geendet (Uhrzeit, Zeitplan) – „alle weg“ wird neu geprüft (*ab 0.68*). Nach Unscharf von Hand gibt es das nicht | `profile_id` |
 | `AutoArmCancelled` | Bestätigungsfenster abgebrochen (jemand wieder zuhause) | `profile_id` |
 | `AutoArmConfirmed` | *Ab 0.67:* Alle im Fenster bestätigt weg – es wird sofort scharf geschaltet | `profile_id`, `seconds` (vom ersten „weg“ der letzten Person bis zur Bestätigung) |
 | `AutoArmExpired` | *Ab 0.67:* Bestätigungsfenster verfallen – nicht scharf geschaltet (mit Systemmeldung) | `profile_id`, `minutes` |

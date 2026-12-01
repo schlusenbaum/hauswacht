@@ -94,6 +94,14 @@ In the profile, expandable under **Automation**. All fields are optional – emp
 Safety rules:
 
 - Automatic arming only while the system is disarmed – never on top of another profile.
+  *From 0.68:* If everyone is away while another profile is armed (e.g. "Night" until 07:30),
+  "Arm when everyone is away" waits. If the other profile ends **by itself** (time, schedule),
+  Hauswacht checks again and arms. *Example:* Anna and Ben leave at 06:45; at 07:30 "Night"
+  ends, "Away" is armed.
+- Whoever **disarms by hand** (app, dashboard, keypad, anywhere) decides deliberately: if
+  everyone is away at that moment, the automation does not arm again by itself – only after
+  someone comes home and then everyone leaves again. *Example:* On holiday Anna disarms via the
+  app so that Carla can water the plants – it stays disarmed.
 - Open or failed sensors are **never** confirmed automatically (unless the profile bypasses them
   automatically anyway). If arming fails because of this,
   you get a system message.

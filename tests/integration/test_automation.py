@@ -998,3 +998,88 @@ async def test_no_conflict_for_return_switched_off(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     await _later(hass, 2)
     assert not [e for e in events if e.data["type"] == "PresenceConflict"]
+
+
+# --- Nachtrag 0.68 (ADR 0022): neu prüfen, wenn ein Zeitprofil endet ----------------
+
+
+async def _night_and_away(hass: HomeAssistant) -> None:
+    """„Nacht“ per Zeitplan, „Abwesend“ scharf, wenn Anna und Ben weg sind (HA entscheidet)."""
+    hass.states.async_set(SCHEDULE, "off")
+    hass.states.async_set(A, "home")
+    hass.states.async_set(B, "home")
+    await setup_entry(
+        hass,
+        make_entry(
+            {
+                "presence_leave_mode": {A: "ha", B: "ha"},
+                "profiles": {
+                    "away": {"exit_delay": 0, "auto_away_persons": [A, B]},
+                    "night": {"auto_schedule": SCHEDULE},
+                },
+            }
+        ),
+    )
+    await _schedule(hass, "on", next_in=3600)
+    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+
+
+async def test_all_away_waits_for_night_and_arms_after_it_ends(hass: HomeAssistant) -> None:
+    """Alle fahren los, während „Nacht“ scharf ist: endet „Nacht“ von selbst, wird „Abwesend“
+    scharf."""
+    await _night_and_away(hass)
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    await _person(hass, A, "not_home")
+    await _person(hass, B, "not_home")
+    await _later(hass, 2)  # Mindestdauer
+    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert [e for e in events if e.data["type"] == "AutoArmWaiting"]
+    await _schedule(hass, "off", next_in=3600)
+    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert [e for e in events if e.data["type"] == "AutoArmRecheck"]
+
+
+async def test_manual_disarm_of_night_while_all_away_stays_disarmed(hass: HomeAssistant) -> None:
+    """Unscharf von Hand ist eine bewusste Entscheidung: bleibt unscharf, bis jemand heimkommt."""
+    await _night_and_away(hass)
+    await _person(hass, A, "not_home")
+    await _person(hass, B, "not_home")
+    await _later(hass, 2)
+    await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
+    assert _state(hass) == AlarmControlPanelState.DISARMED
+    await _later(hass, 10)
+    assert _state(hass) == AlarmControlPanelState.DISARMED
+    # Anna kommt heim und fährt wieder: jetzt wie gewohnt
+    await _person(hass, A, "home")
+    await _person(hass, A, "not_home")
+    await _later(hass, 2)
+    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+
+
+async def test_return_min_away_zero_disarms_at_once(hass: HomeAssistant) -> None:
+    """Rückkehr-Mindestzeit 0: jede Rückkehr schaltet unscharf (Nachtrag 0.68)."""
+    back = {"mode": "always", "persons": [A], "min_away": 0}
+    await _setup(hass, {"presence_leave_mode": {A: "ha"}}, **{"return": back})
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
+    await _later(hass, 2)  # Ausgangsverzögerung
+    await _person(hass, A, "not_home")
+    await _later(hass, 2)  # Mindestdauer: sicher weg
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    await _person(hass, A, "home")
+    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert not [e for e in events if e.data["type"] == "ReturnTooShort"]
+
+
+async def test_return_too_short_is_reported(hass: HomeAssistant) -> None:
+    back = {"mode": "always", "persons": [A], "min_away": 15}
+    await _setup(hass, {"presence_leave_mode": {A: "ha"}}, **{"return": back})
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
+    await _later(hass, 2)
+    await _person(hass, A, "not_home")
+    await _later(hass, 2)
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    await _person(hass, A, "home")
+    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    found = [e for e in events if e.data["type"] == "ReturnTooShort"]
+    assert found
+    assert found[0].data["need"] == 15

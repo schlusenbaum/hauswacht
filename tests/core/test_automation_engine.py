@@ -303,3 +303,38 @@ def test_own_trigger_replaces_persons() -> None:
     assert set(e.persons) == {"input_boolean.alle_weg"}
     actions = e.presence({"input_boolean.alle_weg": False}, 0, DISARMED)
     assert Arm("away", REASON_AWAY) in actions
+
+
+NIGHT = AlarmView("night", AlarmState.ARMED)
+
+
+def test_all_away_while_other_profile_armed_waits_and_is_released() -> None:
+    """„Nacht“ ist scharf, alle fahren los: „Abwesend“ wartet; endet „Nacht“ von selbst, wird
+    neu geprüft (ADR 0022, Nachtrag 0.68)."""
+    e = engine(direct=(A, B))
+    e.presence({A: False, B: True}, 10, NIGHT)
+    actions = e.presence({A: False, B: False}, 20, NIGHT)
+    assert actions == [Note("AutoArmWaiting", "away", {"other": "night"})]
+    assert e.presence({A: False, B: False}, 30, NIGHT) == []
+    assert e.release_blocked() == {"away"}
+    assert e.presence({A: False, B: False}, 40, DISARMED) == [Arm("away", REASON_AWAY)]
+
+
+def test_manual_disarm_of_other_profile_stays_disarmed() -> None:
+    """„Nacht“ wird von Hand unscharf geschaltet, während alle weg sind: bleibt unscharf, bis
+    jemand zurückkommt."""
+    e = engine(direct=(A, B))
+    e.presence({A: False, B: False}, 20, NIGHT)
+    e.on_disarmed()  # von Hand
+    assert e.release_blocked() == set()
+    assert e.presence({A: False, B: False}, 40, DISARMED) == []
+    # Anna kommt zurück und geht wieder: jetzt wie gewohnt
+    e.presence({A: True, B: False}, 50, DISARMED)
+    assert e.presence({A: False, B: False}, 60, DISARMED) == [Arm("away", REASON_AWAY)]
+
+
+def test_manual_disarm_of_auto_armed_profile_stays_disarmed() -> None:
+    e = engine(direct=(A, B))
+    assert e.presence({A: False, B: False}, 20, DISARMED) == [Arm("away", REASON_AWAY)]
+    e.on_disarmed()
+    assert e.presence({A: False, B: False}, 40, DISARMED) == []

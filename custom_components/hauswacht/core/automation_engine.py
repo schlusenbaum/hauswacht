@@ -150,6 +150,9 @@ class AutomationEngine:
         self.away_done: set[str] = (
             set()
         )  # Profile: „alle weg“ schon entschieden (bis wer heimkommt)
+        # Profile: alle weg, aber ein anderes Profil war scharf – nach dessen automatischem Ende
+        # neu prüfen (ADR 0022, Nachtrag 0.68). Unscharf von Hand löscht das: bewusst unscharf.
+        self.away_blocked: set[str] = set()
         self.arrival_at: dict[str, float] = {}  # Profil -> letzte Rückkehr (Türbeleg)
         self.door_at: dict[str, float] = {}  # Profil -> letzte Türöffnung (Türbeleg)
         self.phone_arrival: dict[str, tuple[float, str]] = {}  # Profil -> (Zeit, Person)
@@ -189,7 +192,16 @@ class AutomationEngine:
         self.away_due.clear()
         self.away_done.clear()
 
+    def release_blocked(self) -> set[str]:
+        """Ein Profil endet automatisch (Uhrzeit, Zeitplan): wer wegen ihm warten musste, darf
+        neu entscheiden. Zurück kommen diese Profile (danach neu bewerten)."""
+        released = set(self.away_blocked)
+        self.away_done -= released
+        self.away_blocked.clear()
+        return released
+
     def on_disarmed(self) -> None:
+        self.away_blocked.clear()
         self.auto_armed_by = None
         self.arrival_at.clear()
         self.door_at.clear()
@@ -256,7 +268,14 @@ class AutomationEngine:
             # Nur solange unscharf, und nur einmal, bis wieder jemand zuhause ist.
             if self.away_due.pop(pid, None) is not None:
                 actions.append(CancelTimer(pid))
-            if alarm.state is not AlarmState.DISARMED or pid in self.away_done:
+            if pid in self.away_done:
+                return actions
+            if alarm.state is not AlarmState.DISARMED:
+                if alarm.profile_id != pid:
+                    # Ein anderes Profil ist scharf (z. B. „Nacht“): warten, bis es endet
+                    self.away_blocked.add(pid)
+                    actions.append(Note("AutoArmWaiting", pid, {"other": alarm.profile_id}))
+                self.away_done.add(pid)
                 return actions
             self.away_done.add(pid)
             if not proof:
@@ -276,6 +295,7 @@ class AutomationEngine:
             return actions
         if any(current.get(p) is True for p in cfg.away_sources):
             self.away_done.discard(pid)  # jemand zuhause: beim nächsten Weggehen neu
+            self.away_blocked.discard(pid)
         until = self._window_until(cfg, current, first, window)
         if until is not None and alarm.state is AlarmState.DISARMED and pid not in self.away_done:
             if until > now:

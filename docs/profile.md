@@ -96,6 +96,14 @@ Im Profil, aufklappbar unter **Automatik**. Alle Felder sind optional – leer h
 Sicherheitsregeln:
 
 - Automatisch scharf nur, wenn die Anlage unscharf ist – nie über ein anderes Profil hinweg.
+  *Ab 0.68:* Sind alle weg, während ein anderes Profil scharf ist (z. B. „Nacht“ bis 07:30),
+  wartet „Scharf, wenn alle weg“. Endet das andere Profil **von selbst** (Uhrzeit, Zeitplan),
+  prüft Hauswacht neu und schaltet scharf. *Beispiel:* Anna und Ben fahren um 06:45 los; um
+  07:30 endet „Nacht“, „Abwesend“ wird scharf.
+- Wer **von Hand unscharf** schaltet (App, Dashboard, Keypad, egal wo), entscheidet bewusst: Sind
+  dabei alle weg, schaltet die Automatik nicht von selbst wieder scharf – erst, wenn jemand
+  heimkommt und danach wieder alle gehen. *Beispiel:* Anna schaltet im Urlaub per App unscharf,
+  damit Carla die Blumen gießen kann – es bleibt unscharf.
 - Offene oder ausgefallene Melder werden automatisch **nie** bestätigt (außer das Profil
   überbrückt sie ohnehin automatisch). Klappt das
   Scharfschalten deshalb nicht, kommt eine Systemmeldung.

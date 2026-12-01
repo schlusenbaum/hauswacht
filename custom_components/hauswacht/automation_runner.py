@@ -920,8 +920,22 @@ class AutomationRunner:
             return
         if only_if_auto and self.auto_armed_by != profile_id:
             return
+        # Endet ein Profil von selbst (Uhrzeit, Zeitplan), darf „alle weg“ eines anderen Profils
+        # neu entscheiden (ADR 0022, Nachtrag 0.68). Unscharf von Hand bleibt unscharf.
+        released = (
+            self.engine.release_blocked() if reason in (REASON_TIME, REASON_SCHEDULE) else set()
+        )
         runtime.auto_disarm(profile_id, self._reason(reason))
         self._event("AutoDisarmed", profile_id, reason=reason)
+        if released:
+            self.hass.loop.call_soon(self._recheck_released, released)
+
+    @callback
+    def _recheck_released(self, released: set[str]) -> None:
+        """Nach dem automatischen Ende eines Profils: „alle weg“ der wartenden Profile prüfen."""
+        for pid in sorted(released):
+            self._event("AutoArmRecheck", pid)
+        self._evaluate(dt_util.utcnow().timestamp())
 
     def _reason(self, reason: str) -> str:
         """Grund für den Nachrichtentext in der Sprache von Home Assistant."""

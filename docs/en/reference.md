@@ -232,6 +232,8 @@ proof), `Neustart` (restart).
 | `type` | When | Fields |
 |---|---|---|
 | `AutoArmScheduled` | Confirmation window opened: the last person has a first “away”, the confirmation is still missing (*from 0.67*; until 0.66: arming after the waiting time planned). Only while the system is disarmed | `profile_id`, `minutes` (length of the window) |
+| `AutoArmWaiting` | Everyone away, but another profile is armed (e.g. “Night”) – the profile waits until it ends (*from 0.68*) | `profile_id`, `other` (the armed profile) |
+| `AutoArmRecheck` | The other profile ended by itself (time, schedule) – “everyone away” is checked again (*from 0.68*). Not after disarming by hand | `profile_id` |
 | `AutoArmCancelled` | Confirmation window cancelled (someone home again) | `profile_id` |
 | `AutoArmConfirmed` | *From 0.67:* everyone confirmed away within the window – arming at once | `profile_id`, `seconds` (from the last person's first “away” to the confirmation) |
 | `AutoArmExpired` | *From 0.67:* confirmation window expired – not armed (with a system message) | `profile_id`, `minutes` |
