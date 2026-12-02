@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.alarm_control_panel import AlarmControlPanelState
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
@@ -1148,7 +1149,9 @@ async def test_return_while_unloaded_disarms(
     await _person(hass, B, "not_home")
     await _later(hass, 2)
     assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
-    await _later(hass, 1)  # speichern
+    # Wie beim Herunterfahren: ausstehende Speicherungen schreiben
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
     saved = hass_storage[f"hauswacht.{entry.entry_id}"]["data"]["presence_memory"]
     assert set(saved["away_since"]) == {A, B}
     assert saved["decisions"]
