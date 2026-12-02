@@ -85,6 +85,7 @@ PAGES = {
     "durchgang.md": "passage.md",
     "uebersicht.md": "overview.md",
     "einstellungsseite.md": "settings-page.md",
+    "sichern-und-wiederherstellen.md": "backup-and-restore.md",
     "referenz.md": "reference.md",
     "fehlersuche.md": "troubleshooting.md",
     "roadmap.md": "roadmap.md",

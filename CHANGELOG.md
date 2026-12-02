@@ -6,6 +6,26 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.68.0b2] - 2026-12-02
+
+**Sichern und wiederherstellen**
+([ADR 0024](docs/entwicklung/adr/0024-sichern-und-wiederherstellen.md)).
+
+### Neu
+
+- **Sicherung erstellen:** Unter System → Sichern und wiederherstellen werden die Einstellungen
+  als Datei gespeichert – Abschnitte wählbar. PINs, Karten und Aktions-Codes nur auf Wunsch und
+  nur verschlüsselt mit Passwort (AES-256-GCM).
+- **Sicherung einspielen** in vier Schritten: Datei prüfen, Abschnitte und Profile wählen
+  (ersetzen oder hinzufügen), fehlende Entitäten, Geräte und Konten zuordnen oder überspringen,
+  Vorschau mit neuen Check-up-Warnungen. Nur für Administratoren und nur, wenn alles unscharf ist.
+- **Import rückgängig machen:** Vor dem Einspielen wird der jetzige Stand abgelegt.
+
+### Sicherheit
+
+- Die Freigabe der echten Sirenen kommt nie in die Datei und wird nie übernommen.
+- Beim Einspielen wird nichts geschaltet und in Home Assistant nichts angelegt.
+
 ## [0.68.0b1] - 2026-12-02
 
 **Anwesenheit einfacher und vorhersagbar** – nach Rückmeldungen von Testern, die von einer

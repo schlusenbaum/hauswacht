@@ -28,6 +28,7 @@ ones of the English interface.
 | [Test mode and test card](test-mode.md) | play everything through safely: simulate sensors, no siren |
 | [Observations](observations.md) | homecoming observation and "door open to disarmed" – measure before automating |
 | [Settings page](settings-page.md) | page "Hauswacht" in the sidebar: the whole setup at a glance, matrix "sensor × profile", download configuration |
+| [Back up and restore](backup-and-restore.md) | *From 0.68:* save the settings to a file and restore them – fully or partly, with mapping of missing entities, preview and undo |
 | [System overview](overview.md) | card with the whole configuration, printing, emergency sheet, check hints, diagnostics file |
 | [Automations: what to use for what?](automations.md) | cheat sheet: the right trigger for every occasion (`phase`, event, entity) and the most common pitfalls |
 | [Examples](examples.md) | connect Hauswacht to other devices: lights on alarm and back as before, camera image to the phone, shutters, status light, heating while away, guest mode from the calendar … |

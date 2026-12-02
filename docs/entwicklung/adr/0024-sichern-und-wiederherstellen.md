@@ -1,6 +1,6 @@
 # ADR 0024: Sichern und wiederherstellen (Export und Import der Einstellungen)
 
-- Status: angenommen (geplant für 0.68)
+- Status: umgesetzt (0.68.0b2)
 - Datum: 2026-11-30
 
 ## Ausgangslage
@@ -105,6 +105,21 @@ Regeln dabei:
   machen“**.
 - WebSocket: `hauswacht/backup/export`, `hauswacht/backup/inspect` (Schritte 1–3, schreibt
   nichts), `hauswacht/backup/apply` (Schritt 4), `hauswacht/backup/undo`.
+
+## Umsetzung (0.68.0b2)
+
+- Kern `core/backup.py` (rein), WebSocket `backup_ws.py`, Seitenblatt
+  `hauswacht-panel-backup.js`.
+- **Freigabe der echten Sirenen** (`sirens_hardware_enabled`, `sirens_allow_switch`,
+  `siren_fire_tone_ok`) kommt nie in die Datei und wird nie übernommen – die Freigabe gibt es nur
+  mit Bestätigung auf dem System selbst.
+- „Ersetzen“ bei **Profilen** ersetzt nur die gewählten Profile; übrige Profile bleiben.
+- Ohne Passwort behalten Benutzer und Aktions-Codes mit **gleicher ID** ihre PINs, Karten und
+  Codes von diesem System.
+- Verweise auf Gruppen, Regeln, Bereiche und Profile, die es danach nicht gibt, fallen weg und
+  stehen in der Vorschau.
+- Geprüft wird mit denselben Lesern wie im Betrieb; die Vorschau zeigt neue Warnungen des
+  Check-ups. Abgelegt wird der Stand vor dem letzten Import (`hauswacht.<entry>.backup_undo`).
 
 ## Verworfen
 

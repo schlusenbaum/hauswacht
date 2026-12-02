@@ -256,6 +256,12 @@ reports "problem", normal again above 6.") and the learning time.
 | **Settings page** | **Show in the sidebar** on/off. When hidden, only the sidebar entry disappears – the page stays reachable from the device page, "Configure" on the integration and `/hauswacht-settings` |
 | **Download configuration** | A file (JSON) for troubleshooting, with placeholders instead of names and secrets – see [Download configuration](#download-configuration) (from 0.65.0b8) |
 
+## Back up and restore
+
+*From 0.68.* Under **System → Back up and restore** you save the settings to a file and restore
+them – fully or partly, with mapping of missing entities, preview and "Undo import". All about
+it: [back up and restore](backup-and-restore.md).
+
 ## Download configuration
 
 *From 0.65.0b8.* At the very bottom of the **System** tab there is the card **"Download

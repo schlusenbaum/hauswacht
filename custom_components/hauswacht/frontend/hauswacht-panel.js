@@ -216,6 +216,16 @@ const TEXTS = {
     areas: "Bereiche",
     addArea: "Bereich anlegen",
     page: "Einstellungsseite",
+    backup: "Sichern und wiederherstellen",
+    backupText: "Einstellungen als Datei sichern und wieder einspielen – vor Experimenten, beim Umzug oder als Vorlage. Beim Einspielen wählst du Abschnitte und Profile, ordnest fehlende Entitäten zu und siehst vorher, was sich ändert.",
+    backupExport: "Sicherung erstellen",
+    backupImport: "Sicherung einspielen",
+    backupUndo: "Import rückgängig machen",
+    backupUndoText: "Der Stand vor dem letzten Import ({d}) ist abgelegt.",
+    backupUndoAsk: "Den Stand vor dem letzten Import zurückholen? Was du seitdem geändert hast, geht verloren.",
+    backupUndoFail: "Rückgängig ging nicht – bitte erst alle Bereiche unscharf schalten.",
+    backupUndone: "Import rückgängig gemacht.",
+    backupDone: "Sicherung eingespielt.",
     export: "Konfiguration herunterladen",
     exportText: "Eine Datei (JSON) mit allen Einstellungen, dem aktuellen Zustand, den Messungen und dem Check-up – für die Fehlersuche. Personen, Benutzer, Karten, Empfänger, WLAN-Namen und Geräte stehen darin nur als Platzhalter (Person 1, Karte 1 …), PINs und Codes als ***. Koordinaten sind nie dabei. Melder-, Zonen- und Profilnamen bleiben – bitte vor dem Weitergeben kurz drüberschauen.",
     exportBtn: "Herunterladen",
@@ -493,6 +503,16 @@ const TEXTS = {
     areas: "Areas",
     addArea: "Add area",
     page: "Settings page",
+    backup: "Back up and restore",
+    backupText: "Save the settings to a file and restore them – before experiments, when moving or as a template. When restoring you choose sections and profiles, map missing entities and see beforehand what changes.",
+    backupExport: "Create backup",
+    backupImport: "Restore backup",
+    backupUndo: "Undo import",
+    backupUndoText: "The state before the last import ({d}) is saved.",
+    backupUndoAsk: "Bring back the state before the last import? Whatever you changed since then is lost.",
+    backupUndoFail: "Undo failed – please disarm all areas first.",
+    backupUndone: "Import undone.",
+    backupDone: "Backup restored.",
     export: "Download configuration",
     exportText: "A file (JSON) with all settings, the current state, the measurements and the check-up – for troubleshooting. People, users, cards, recipients, Wi-Fi names and devices only appear as placeholders (Person 1, Card 1 …), PINs and codes as ***. Coordinates are never included. Sensor, zone and profile names stay – please have a quick look before passing it on.",
     exportBtn: "Download",
@@ -847,6 +867,7 @@ class HauswachtPanel extends HTMLElement {
       await import(`/hauswacht/hauswacht-panel-system.js?v=${this._panel?.config?.version || "0"}`);
       await import(`/hauswacht/hauswacht-panel-controls.js?v=${this._panel?.config?.version || "0"}`);
       await import(`/hauswacht/hauswacht-panel-goals.js?v=${this._panel?.config?.version || "0"}`);
+      await import(`/hauswacht/hauswacht-panel-backup.js?v=${this._panel?.config?.version || "0"}`);
     } catch (_err) {
       // ohne Bearbeiten weiter nutzbar
     }
@@ -858,10 +879,11 @@ class HauswachtPanel extends HTMLElement {
     this._error = null;
     this._scenarios = undefined;
     try {
-      [this._data, this._settings, this._advice] = await Promise.all([
+      [this._data, this._settings, this._advice, this._backupStatus] = await Promise.all([
         this._hass.callWS({ type: "hauswacht/overview" }),
         this._hass.callWS({ type: "hauswacht/settings/get" }).catch(() => null),
         this._fetchAdvice(),
+        this._hass.callWS({ type: "hauswacht/backup/status" }).catch(() => null),
       ]);
     } catch (err) {
       this._data = null;
@@ -881,6 +903,7 @@ class HauswachtPanel extends HTMLElement {
         this._settings = settings;
         this._data = await this._hass.callWS({ type: "hauswacht/overview" });
         this._advice = await this._fetchAdvice();
+        this._backupStatus = await this._hass.callWS({ type: "hauswacht/backup/status" }).catch(() => null);
         this._scenarios = undefined;
         this._error = null;
         break;
@@ -1381,6 +1404,12 @@ class HauswachtPanel extends HTMLElement {
       this._card(this._t("homecoming"), `<div>${escHtml(homeText)}</div>${this._presenceNowHtml(h.status)}${edit("homecoming")}${leaving}`, "homecoming") +
       this._card(this._t("areas"), areas + this._armedOr(`<div class="tool">${this._btn("sys:area:", "+ " + this._t("addArea"))}</div>`), "areas") +
       this._card(this._t("page"), `<div>${escHtml(this._t(sys.settings_page ? "pageOn" : "pageOff"))}</div>${edit("page")}`, "settingsPage") +
+      // Sichern und wiederherstellen (ADR 0024)
+      this._card(this._t("backup"), `<div class="muted">${escHtml(this._t("backupText"))}</div>
+        <div class="tool"><button class="e" data-a="backup-export">${escHtml(this._t("backupExport"))}</button>
+        ${this._armedOr(`<button class="e" data-a="backup-import">${escHtml(this._t("backupImport"))}</button>`)}
+        ${this._backupStatus?.undo ? this._armedOr(`<button class="e" data-a="backup-undo">${escHtml(this._t("backupUndo"))}</button>`) : ""}</div>
+        ${this._backupStatus?.undo ? `<div class="muted">${escHtml(this._t("backupUndoText").replace("{d}", new Date(this._backupStatus.undo_created).toLocaleString(this._lang)))}</div>` : ""}`, "backup") +
       // Konfiguration herunterladen (ADR 0019): nur lesen, mit Platzhaltern
       this._card(this._t("export"), `<div class="muted">${escHtml(this._t("exportText"))}</div><div class="tool"><button class="e" data-a="export">⬇ ${escHtml(this._t("exportBtn"))}</button></div>`, "export")
     );
@@ -1924,6 +1953,8 @@ class HauswachtPanel extends HTMLElement {
         else if (action === "hc-show") this._toggleReport();
         else if (action === "samples") this._toggleSamples();
         else if (action === "export") this._downloadExport();
+        else if (action === "backup-export" || action === "backup-import") this._openBackup(action.slice(7));
+        else if (action === "backup-undo") this._undoBackup();
         else if (action.startsWith("reset-")) this._resetMeasurement(action.slice(6));
       })
     );
@@ -1944,6 +1975,42 @@ class HauswachtPanel extends HTMLElement {
     const view = this._view();
     if (!view) return;
     view._print(kind === "sheet" ? view._sheetHtml() : view._printHtml());
+  }
+
+  // Sichern und wiederherstellen (ADR 0024): Seitenblatt, Hauswacht prüft alles beim Übernehmen
+  _openBackup(kind) {
+    if (!customElements.get("hauswacht-backup-editor")) return;
+    const editor = document.createElement("hauswacht-backup-editor");
+    editor.addEventListener("hw-close", () => this._closeEditor());
+    editor.addEventListener("hw-saved", (ev) => {
+      this._closeEditor();
+      this._flash = this._t("backupDone");
+      this._reloadAfterSave(ev.detail?.revision);
+    });
+    this._editor = editor;
+    this.shadowRoot.appendChild(editor);
+    editor.open({
+      hass: this._hass,
+      kind,
+      lang: this._lang,
+      save: (name, text) => this._saveFile(name, text, "application/json;charset=utf-8"),
+    });
+  }
+
+  async _undoBackup() {
+    if (!confirm(this._t("backupUndoAsk"))) return;
+    try {
+      const r = await this._hass.callWS({ type: "hauswacht/backup/undo" });
+      if (r.ok === false) {
+        this._flash = null;
+        this._error = this._t("backupUndoFail");
+      } else {
+        this._flash = this._t("backupUndone");
+      }
+    } catch (err) {
+      this._error = `${this._t("error")}: ${err?.message || err}`;
+    }
+    this._reloadAfterSave();
   }
 
   async _downloadExport() {

@@ -263,6 +263,13 @@ Messwert („Unter 5 meldet der Melder „Problem“, wieder normal über 6.“)
 | **Einstellungsseite** | **In der Seitenleiste zeigen** an/aus. Ausgeblendet verschwindet nur der Eintrag in der Seitenleiste – die Seite bleibt über die Geräteseite, „Konfigurieren“ bei der Integration und `/hauswacht-settings` erreichbar |
 | **Konfiguration herunterladen** | Eine Datei (JSON) für die Fehlersuche, mit Platzhaltern statt Namen und Geheimnissen – siehe [Konfiguration herunterladen](#konfiguration-herunterladen) (ab 0.65.0b8) |
 
+## Sichern und wiederherstellen
+
+*Ab 0.68.* Unter **System → Sichern und wiederherstellen** sicherst du die Einstellungen als
+Datei und spielst sie wieder ein – ganz oder teilweise, mit Zuordnen fehlender Entitäten,
+Vorschau und „Import rückgängig machen“. Alles dazu: [Sichern und
+wiederherstellen](sichern-und-wiederherstellen.md).
+
 ## Konfiguration herunterladen
 
 *Ab 0.65.0b8.* Im Reiter **System** steht ganz unten die Karte **„Konfiguration herunterladen“**.
