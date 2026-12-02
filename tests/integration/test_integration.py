@@ -62,7 +62,8 @@ async def test_config_flow_creates_entry(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Hauswacht"
-    assert result["options"] == {"presence_default_way": "ha"}  # ADR 0022
+    # ADR 0022 (Weg) und ADR 0025 (Messwerte sammeln bei neuen Installationen an)
+    assert result["options"] == {"presence_default_way": "ha", "measure_enabled": True}
 
 
 async def test_configure_points_to_settings_page(hass: HomeAssistant) -> None:
