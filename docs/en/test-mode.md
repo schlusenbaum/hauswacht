@@ -162,6 +162,12 @@ The active button is highlighted. As with sensors: **the simulation only affects
 The persons in Home Assistant and all other automations stay unchanged. **Test mode off** or a
 **restart** resets everything to "Real".
 
+**The buttons simulate the result, not the sensor.** "Away" always means "away" – even if
+["invert values (on = away)"](profiles.md#three-ways-per-person) is ticked for the person. The
+tick only applies when Hauswacht reads the **real** value of an entity. To test inverting,
+switch the entity itself, e.g. a helper "Ben home": with the tick, **on** then counts as away and
+**off** as home.
+
 **Simulated doors count like real ones:** if you set an entry door to **Open** in the card in
 test mode (or trigger it briefly), this also counts for "On return" (door proof, passage) and as
 proof for "away" (door + signal). This way you can play through the whole homecoming.
