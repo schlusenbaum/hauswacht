@@ -135,6 +135,20 @@ def test_template_words_are_not_profiles() -> None:
     assert scan(config, ours=OURS).profiles == ("Nacht",)
 
 
+def test_state_word_counts_when_a_profile_has_that_name() -> None:
+    config = {
+        "conditions": [
+            {
+                "condition": "template",
+                "value_template": "{{ state_attr('alarm_control_panel.hauswacht', "
+                "'profile_name') == 'Away' }}",
+            }
+        ]
+    }
+    assert scan(config, ours=OURS).profiles == ()
+    assert scan(config, ours=OURS, profile_names=["Away", "Night"]).profiles == ("Away",)
+
+
 def test_unknown_profiles_case_and_id() -> None:
     known = ["Abwesend", "Nacht", "away", "night"]
     assert unknown_profiles(["abwesend", "night", "Urlaub"], known) == ["Urlaub"]

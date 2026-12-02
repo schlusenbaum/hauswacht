@@ -107,7 +107,10 @@ Good to know:
 - Detected is what is written in the automation – also in templates. Entities that only appear
   indirectly (via a group, a variable, another script) are not detected.
 - Profile names in templates are only roughly detected: quoted texts in a template that contains
-  `profile_name`.
+  `profile_name`. Common states such as `home`, `away` or `armed` only count if a profile has
+  that name.
+- For automations from a **blueprint** Hauswacht sees the inputs (e.g. the alarm panel) but not
+  what is inside the blueprint itself – profile names in it are not checked.
 - Hauswacht only reads when you open the page or the check-up – otherwise it costs nothing.
 - The downloaded configuration (troubleshooting) contains no names of your automations.
 

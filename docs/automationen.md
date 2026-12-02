@@ -107,7 +107,10 @@ Gut zu wissen:
 - Erkannt wird, was in der Automation steht – auch in Templates. Entitäten, die nur über Umwege
   vorkommen (über eine Gruppe, eine Variable, ein anderes Skript), erkennt Hauswacht nicht.
 - Profilnamen in Templates werden nur grob erkannt: Texte in Anführungszeichen in einem Template,
-  das `profile_name` enthält.
+  das `profile_name` enthält. Übliche Zustände wie `home`, `away` oder `armed` zählen nur, wenn
+  ein Profil so heißt.
+- Bei Automationen aus einer **Blueprint** sieht Hauswacht die Eingaben (z. B. das Bedienfeld),
+  aber nicht, was in der Blueprint selbst steht – Profilnamen darin werden nicht geprüft.
 - Gelesen wird nur, wenn du die Seite oder den Check-up öffnest – sonst kostet es nichts.
 - In der heruntergeladenen Konfiguration (Fehlersuche) stehen keine Namen deiner Automationen.
 

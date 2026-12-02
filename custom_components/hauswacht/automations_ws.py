@@ -70,6 +70,7 @@ def collect(hass: HomeAssistant, main: Any) -> list[dict[str, Any]]:
     """Alle Automationen und Skripte, die Hauswacht benutzen."""
     ours, selects = _ours(hass, main)
     existing = frozenset(hass.states.async_entity_ids()) | ours
+    names = [i.name for i in profile_infos(main.entry.options)]
     found: list[dict[str, Any]] = []
     for kind in KINDS:
         for entity in _entities(hass, kind):
@@ -81,6 +82,7 @@ def collect(hass: HomeAssistant, main: Any) -> list[dict[str, Any]]:
                     existing=existing,
                     selects=selects,
                     referenced=_referenced(entity),
+                    profile_names=names,
                 )
             except Exception:
                 _LOGGER.debug("Hauswacht: %s nicht lesbar", getattr(entity, "entity_id", "?"))
