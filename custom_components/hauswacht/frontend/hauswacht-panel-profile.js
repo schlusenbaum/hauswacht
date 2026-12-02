@@ -93,6 +93,10 @@ const PT = {
     silent: "Stiller Alarm (keine Sirene, nur Benachrichtigung)",
     notify: "Benachrichtigen bei Alarm",
     speakers: "Zusätzliche Lautsprecher (Ansagen)",
+    autoKind: "Automatisch scharf schalten",
+    autoKinds: { none: "nicht automatisch", time: "nach Uhrzeit oder Zeitplan", away: "wenn alle weg sind", both: "beides eingestellt – bitte eines wählen" },
+    autoKindHint: "Ein Profil schaltet entweder nach Uhrzeit oder nach Anwesenheit – nicht beides. Für beides zwei Profile anlegen, z. B. „Nacht“ (22–07 Uhr) und „Abwesend“ (alle weg). Endet „Nacht“, während alle weg sind, wird danach „Abwesend“ scharf.",
+    autoKindBoth: "Dieses Profil schaltet nach Uhrzeit und nach Anwesenheit. Das geht ab 0.68 nicht mehr: Wähle oben eines – die Einstellungen der anderen Art werden beim Speichern entfernt. Bis dahin läuft es weiter wie bisher.",
     armTime: "Scharf um",
     disarmTime: "Unscharf um",
     weekdays: "An diesen Tagen (keiner = täglich)",
@@ -251,6 +255,7 @@ const PT = {
       profile_name_taken: "Diesen Namen gibt es schon.",
       panel_mode_taken: "Diesen Knopf hat in diesem Bereich schon ein anderes Profil.",
       excluded_not_in_groups: "Ausgenommene Melder müssen in den gewählten Gruppen sein.",
+      automation_time_or_away: "Bitte oben eine Art wählen: nach Uhrzeit oder wenn alle weg sind – nicht beides.",
       return_needs_persons: "„Bei Rückkehr“ braucht mindestens eine Person – bitte bei „Für diese Personen“ eine ankreuzen.",
       unknown_profile: "Dieses Profil gibt es nicht mehr.",
       disarm_first: "Erst alle Bereiche unscharf schalten – dann lässt sich speichern.",
@@ -346,6 +351,10 @@ const PT = {
     silent: "Silent alarm (no siren, notification only)",
     notify: "Notify on alarm",
     speakers: "Additional speakers (announcements)",
+    autoKind: "Arm automatically",
+    autoKinds: { none: "not automatically", time: "by time or schedule", away: "when everyone is away", both: "both set – please choose one" },
+    autoKindHint: "A profile arms either by time or by presence – not both. For both, create two profiles, e.g. “Night” (22–07) and “Away” (everyone away). If “Night” ends while everyone is away, “Away” is armed afterwards.",
+    autoKindBoth: "This profile arms by time and by presence. From 0.68 that is no longer possible: choose one above – the settings of the other kind are removed when saving. Until then it keeps working as before.",
     armTime: "Arm at",
     disarmTime: "Disarm at",
     weekdays: "On these days (none = daily)",
@@ -504,6 +513,7 @@ const PT = {
       profile_name_taken: "This name already exists.",
       panel_mode_taken: "Another profile in this area already has this button.",
       excluded_not_in_groups: "Excluded sensors must be in the chosen groups.",
+      automation_time_or_away: "Please choose one kind above: by time or when everyone is away – not both.",
       return_needs_persons: "“On return” needs at least one person – please tick one at “For these persons”.",
       unknown_profile: "This profile no longer exists.",
       disarm_first: "Disarm all areas first – then saving works.",
@@ -560,6 +570,7 @@ class HauswachtProfileEditor extends HTMLElement {
     this._draft = JSON.parse(JSON.stringify(base || edit.defaults));
     this._errors = {};
     this._busy = false;
+    this._autoKind = null; // gewählte Art der Automatik (sonst aus dem Profil)
     this._opened = new Set(); // offene „Mehr Einstellungen“ (nur noch mit „Alle Einstellungen“)
     // Aufgeklappte Blöcke (ADR 0023): gemerkt im Browser; ein neues Profil startet mit allen offen
     this._blocks = this.profile ? this._loadBlocks() : new Set(["watch", "alarm", "inout", "auto", "general"]);
@@ -883,20 +894,27 @@ class HauswachtProfileEditor extends HTMLElement {
       <div class="muted">${pe(this._t("passagePhoneMoved"))}</div>
       ${this._exitSection(c, d, lim, inf)}
 `;
-    const autoBody = `      <div class="two"><div><label>${pe(this._t("armTime"))}${inf("auto_arm_time")}</label><input type="time" data-a="auto_arm_time" value="${pe(a.auto_arm_time || "")}"></div>
+    // Automatisch scharf: entweder nach Uhrzeit/Zeitplan oder wenn alle weg sind (ADR 0022, Nachtrag 0.68)
+    const kind = this._autoKind ?? this._kindOf(a);
+    const kinds = ["none", "time", "away", ...(kind === "both" ? ["both"] : [])];
+    const timeBody = `      <div class="two"><div><label>${pe(this._t("armTime"))}${inf("auto_arm_time")}</label><input type="time" data-a="auto_arm_time" value="${pe(a.auto_arm_time || "")}"></div>
       <div><label>${pe(this._t("disarmTime"))}${inf("auto_disarm_time")}</label><input type="time" data-a="auto_disarm_time" value="${pe(a.auto_disarm_time || "")}"></div></div>
       <label>${pe(this._t("weekdays"))}${inf("auto_weekdays")}</label><div class="days">${c.weekdays.map((w) => `<div class="chk"><input type="checkbox" data-am="auto_weekdays" value="${w}" ${a.auto_weekdays.includes(w) ? "checked" : ""}><span>${pe(t("days", w))}</span></div>`).join("")}</div>
-      <label>${pe(this._t("persons"))}${inf("auto_away_persons")}</label>${c.persons.map((x) => `<div class="chk"><input type="checkbox" data-am="auto_away_persons" value="${pe(x.id)}" ${a.auto_away_persons.includes(x.id) ? "checked" : ""}><span>${pe(x.name)}</span>${this._way(x)}${this._noFix(x)}</div>`).join("") || `<div class="muted">${pe(this._t("none"))}</div>`}
+      ${this._more("autoTime", `<label>${pe(this._t("schedule"))}${inf("auto_schedule")}</label><select data-a="auto_schedule"><option value="">${pe(this._t("noSchedule"))}</option>${c.schedules.map((x) => `<option value="${pe(x.id)}" ${x.id === a.auto_schedule ? "selected" : ""}>${pe(x.name)}</option>`).join("")}</select>
+      <div class="tool" style="margin-top:6px"><a class="b" href="/config/helpers" target="_blank" rel="noopener">${pe(this._t("scheduleCreate"))}</a><button class="b" data-act="refresh">${pe(this._t("refreshLists"))}</button></div>
+      <div class="muted">${pe(this._t("scheduleHint"))}</div>`)}`;
+    const awayBody = `      <label>${pe(this._t("persons"))}${inf("auto_away_persons")}</label>${c.persons.map((x) => `<div class="chk"><input type="checkbox" data-am="auto_away_persons" value="${pe(x.id)}" ${a.auto_away_persons.includes(x.id) ? "checked" : ""}><span>${pe(x.name)}</span>${this._way(x)}${this._noFix(x)}</div>`).join("") || `<div class="muted">${pe(this._t("none"))}</div>`}
       ${c.persons.length && !a.auto_away_entity ? `<div class="tool" style="margin-top:6px"><button class="b" data-act="presence">${pe(this._t("presenceLink"))}</button></div>` : ""}
       ${a.auto_away_entity ? `<div class="warn">${pe(this._t("awayEntityPersons"))}</div>` : ""}
       ${this._windowField(c, a, lim, inf)}
-      ${this._how("auto")}
       ${this._more("auto", `<label>${pe(this._t("awayEntity"))}</label>${this._awayEntityPick(c, a)}
       ${a.auto_away_entity ? `<label>${pe(this._t("awayEntityState"))}</label><select data-a="auto_away_entity_state">${Object.entries(this._t("awayEntityStates")).map(([v, l]) => `<option value="${v}" ${v === (a.auto_away_entity_state || "on") ? "selected" : ""}>${pe(l)}</option>`).join("")}</select><div class="warn">${pe(this._t("awayEntityWarn"))}</div>
-      <label>${pe(this._t("entityMin"))}</label><input class="small" type="number" min="0" max="1800" data-a="auto_away_entity_min" data-num="1" value="${pe(a.auto_away_entity_min ?? 60)}">` : ""}
-      <label>${pe(this._t("schedule"))}${inf("auto_schedule")}</label><select data-a="auto_schedule"><option value="">${pe(this._t("noSchedule"))}</option>${c.schedules.map((x) => `<option value="${pe(x.id)}" ${x.id === a.auto_schedule ? "selected" : ""}>${pe(x.name)}</option>`).join("")}</select>
-      <div class="tool" style="margin-top:6px"><a class="b" href="/config/helpers" target="_blank" rel="noopener">${pe(this._t("scheduleCreate"))}</a><button class="b" data-act="refresh">${pe(this._t("refreshLists"))}</button></div>
-      <div class="muted">${pe(this._t("scheduleHint"))}</div>`)}
+      <label>${pe(this._t("entityMin"))}</label><input class="small" type="number" min="0" max="1800" data-a="auto_away_entity_min" data-num="1" value="${pe(a.auto_away_entity_min ?? 60)}">` : ""}`)}`;
+    const autoBody = `      <label>${pe(this._t("autoKind"))}</label><select data-autokind>${kinds.map((k) => `<option value="${k}" ${k === kind ? "selected" : ""} ${k === "both" ? "disabled" : ""}>${pe(t("autoKinds", k))}</option>`).join("")}</select>
+      <div class="muted">${pe(this._t("autoKindHint"))}</div>
+      ${kind === "both" ? `<div class="warn">${pe(this._t("autoKindBoth"))}</div>${timeBody}${awayBody}` : kind === "time" ? timeBody : kind === "away" ? awayBody : ""}
+      ${this._err("automation")}
+      ${kind !== "none" ? this._how("auto") : ""}
 ${this._returnSection(c, lim, t)}
       <div class="sec">${pe(this._t("secClose"))}</div>
       <div class="chk"><input type="checkbox" data-c="enabled" ${close.enabled ? "checked" : ""}><span>${pe(this._t("closeOn"))}${inf("close_enabled")}</span></div>
@@ -1043,6 +1061,13 @@ ${this._returnSection(c, lim, t)}
         ${this._approachFields(back, lim)}`) : ""}`;
   }
 
+  // Art der Automatik: none, time, away – oder both (ältere Profile, Nachtrag 0.68)
+  _kindOf(a) {
+    const timed = Boolean(a.auto_arm_time || a.auto_disarm_time || a.auto_schedule);
+    const away = Boolean((a.auto_away_persons || []).length || a.auto_away_entity);
+    return timed && away ? "both" : timed ? "time" : away ? "away" : "none";
+  }
+
   _collect() {
     const root = this.shadowRoot;
     const d = this._draft;
@@ -1065,8 +1090,12 @@ ${this._returnSection(c, lim, t)}
       am[el.dataset.am] = am[el.dataset.am] || [];
       if (el.checked) am[el.dataset.am].push(el.value);
     });
-    d.automation.auto_weekdays = am.auto_weekdays || [];
-    d.automation.auto_away_persons = am.auto_away_persons || [];
+    if (root.querySelector('[data-am="auto_weekdays"]')) d.automation.auto_weekdays = am.auto_weekdays || [];
+    if (root.querySelector('[data-am="auto_away_persons"]')) d.automation.auto_away_persons = am.auto_away_persons || [];
+    // Entweder Uhrzeit oder Anwesenheit: die andere Art wird entfernt (Nachtrag 0.68)
+    const kind = this._autoKind ?? this._kindOf(d.automation);
+    if (kind === "none" || kind === "away") Object.assign(d.automation, { auto_arm_time: null, auto_disarm_time: null, auto_weekdays: [], auto_schedule: null });
+    if (kind === "none" || kind === "time") Object.assign(d.automation, { auto_away_persons: [], auto_away_entity: null });
     root.querySelectorAll("[data-c]").forEach((el) => {
       d.arm_on_close[el.dataset.c] = el.type === "checkbox" ? el.checked : Number(el.value);
     });
@@ -1192,6 +1221,13 @@ ${this._returnSection(c, lim, t)}
     });
     this.shadowRoot.querySelectorAll('[data-k="enabled"], [data-k="auto_enabled"]').forEach((el) => el.addEventListener("change", redraw));
     this.shadowRoot.querySelector("[data-awayent]")?.addEventListener("change", redraw);
+    this.shadowRoot.querySelector("[data-autokind]")?.addEventListener("change", (ev) => {
+      const top = this.shadowRoot.querySelector(".sheet").scrollTop;
+      this._collect();
+      this._autoKind = ev.target.value;
+      this._render();
+      this.shadowRoot.querySelector(".sheet").scrollTop = top;
+    });
     // Personen bei „alle weg“: ob ein Bestätigungsfenster nötig ist, hängt davon ab (ADR 0022)
     this.shadowRoot.querySelectorAll('[data-am="auto_away_persons"]').forEach((el) => el.addEventListener("change", redraw));
     this._wirePicker();

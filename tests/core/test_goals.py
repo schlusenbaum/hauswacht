@@ -126,8 +126,8 @@ def test_existing_profile_is_extended_and_overwrites_are_marked() -> None:
     plan, after = build(options, hh, answers)
     assert after is not None
     away = after["profiles"]["away"]
-    # Die übrige Automatik bleibt (Uhrzeit), „alle weg“ kommt dazu
-    assert away["auto_arm_time"] == "08:00"
+    # „Alle weg“ ersetzt die Uhrzeit: entweder oder (ADR 0022, Nachtrag 0.68)
+    assert away["auto_arm_time"] is None
     assert away["auto_away_persons"] == [ANNA]
     assert away["zones"] == ["aussen", "innen"]
     (step,) = plan["steps"]
@@ -371,7 +371,7 @@ def test_garage_is_its_own_area() -> None:
     assert garage["area"] == "garage"
     assert garage["panel_mode"] == "away"  # „Alle Bereiche → Abwesend“ schaltet sie mit
     assert garage["zones"] == ["garage"]
-    assert garage["auto_arm_time"] == "22:00"
+    assert garage["auto_arm_time"] is None  # entweder oder (Nachtrag 0.68)
     assert garage["auto_away_persons"] == [ANNA]  # wie das Haus: wer erkannt werden kann
     # Das Haus bleibt, wie es ist (das Garagentor war in keiner Gruppe)
     assert after["profiles"]["away"]["zones"] == ["aussen"]

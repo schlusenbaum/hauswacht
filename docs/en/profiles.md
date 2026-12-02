@@ -83,6 +83,18 @@ in the selection and on no button until it is needed again.
 
 In the profile, expandable under **Automation**. All fields are optional – empty means: off.
 
+**Either time or presence** (*from 0.68*): at the top you choose how the profile is armed
+automatically – **not automatically**, **by time or schedule** or **when everyone is away**.
+Both in one profile is no longer possible. For both, create two profiles:
+
+- *Example:* "Night" arms by time (22:00–07:00), "Away" arms when Anna and Ben are away. If both
+  leave at 06:30, "Night" stays armed until 07:00; afterwards "Away" is armed (see the safety
+  rules below).
+- A profile from before 0.68 with both keeps working as before. The [check-up](setup-wizard.md)
+  warns, and the next time you save you must choose one kind – the settings of the other are
+  then removed.
+- **On return** is independent of this and works in every profile.
+
 | Setting | Effect |
 |---|---|
 | Arm at / Disarm at | Time at which the profile is armed or disarmed |

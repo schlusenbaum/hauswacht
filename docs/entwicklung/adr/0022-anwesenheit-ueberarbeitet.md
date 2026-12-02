@@ -201,23 +201,25 @@ nach Stunden – erst wenn Anna oder Ben heimkommen und später wieder alle gehe
 
 Dieser Zustand („alle weg ist für diesmal erledigt“) übersteht Neustarts (Punkt 5).
 
-### 3. Vorrang zwischen Profilen
+### 3. Entweder Uhrzeit oder Anwesenheit – kein Vorrang, kein Wechsel
 
-Jedes Profil bekommt die Einstellung **Vorrang** (niedrig, normal, hoch; Standard: normal).
+Ein Profil schaltet **entweder** nach Uhrzeit (oder Zeitplan) **oder** wenn alle weg sind – nicht
+beides. Im Profil wählt man oben unter „Was schaltet von selbst?“: **nicht automatisch**, **nach
+Uhrzeit oder Zeitplan**, **wenn alle weg sind**. Wochentage und „Unscharf um“ gehören zu „nach
+Uhrzeit“. „Bei Rückkehr“ ist davon unabhängig und geht in jedem Profil.
 
-- Will ein Profil automatisch scharf schalten, während ein anderes scharf ist, gewinnt das mit
-  **höherem** Vorrang. Bei gleichem Vorrang bleibt das scharfe Profil (Verhalten wie bisher,
-  dazu Punkt 1).
-- Standard ist also **„Zeit hat Vorrang“** im Sinne von: „Nacht“ bleibt bis zu ihrem Ende,
-  danach wird neu geprüft.
-- Wer „Abwesend“ auf „hoch“ stellt, bekommt: Fahren alle um 06:00 los, wechselt die Anlage von
-  „Nacht“ zu „Abwesend“.
-- Von Hand geht immer: Wer ein Profil von Hand wählt, bekommt es – Vorrang gilt nur für die
-  Automatik.
-- Ein Wechsel zwischen zwei scharfen Profilen lässt **keine Lücke**: Melder, die in beiden
-  Profilen aktiv sind, bleiben die ganze Zeit scharf. Wie genau (direkter Wechsel, Ausgangs­
-  verzögerung nur für neu hinzukommende Melder) wird vor dem Bau im Code geklärt; bis dahin
-  bleibt es beim Standard „normal“, bei dem nie gewechselt wird.
+- Profile lösen sich **nie** gegenseitig ab. Scharf geschaltet wird weiterhin **nur aus
+  unscharf**. Für Uhrzeit und Anwesenheit legt man zwei Profile an („Nacht“ und „Abwesend“);
+  Punkt 1 sorgt dafür, dass „Abwesend“ nach dem Ende von „Nacht“ scharf wird.
+- Ein Vorrang innerhalb eines Profils (Uhrzeit gegen Anwesenheit) war erwogen und wurde verworfen:
+  zu schwer vorherzusagen. Andere Anlagen trennen das ebenso (Zeitplan als eigenes Szenario,
+  Ortung oft nur als Erinnerung).
+- **Bestehende Profile mit beidem** laufen nach dem Update weiter wie bisher. Der Check-up warnt
+  („bitte eines wählen“), und speichern lässt sich das Profil erst wieder, wenn eine Art gewählt
+  ist – die Einstellungen der anderen werden dann entfernt. Kein stilles Umstellen.
+- Der Assistent hält sich daran: Das Ziel „Abwesend“ ersetzt Uhrzeiten des Profils (als
+  Überschreiben markiert), das Ziel „Nacht“ ersetzt „alle weg“; bei der Garage gilt „alle weg“
+  oder Uhrzeiten.
 
 ### 4. Rückkehr-Mindestzeit einstellbar
 
@@ -284,7 +286,7 @@ nichts gewählt – sie laufen über ‚Erweitert‘. Für die meisten reicht �
 - Hauswacht merkt sich die **letzten 50 Entscheidungen** der Automatik (scharf, nicht scharf,
   unscharf, nicht unscharf – mit Grund, Profil, Personen, Zeit). Sie stehen in Testkarte und
   Diagnose-Download ([ADR 0019](0019-konfiguration-herunterladen.md)), **ohne Koordinaten**.
-- Nicht nur Taten, auch Nicht-Taten: „Alle weg, aber ‚Nacht‘ ist scharf (gleicher Vorrang) –
+- Nicht nur Taten, auch Nicht-Taten: „Alle weg, aber ‚Nacht‘ ist scharf –
   ‚Abwesend‘ wartet bis 07:30.“
 
 ### 10. Tests
@@ -294,7 +296,8 @@ Integrationstests mit Home Assistant für:
 - zwei Personen „Einfach“: einer geht, beide weg (scharf), einer kommt zurück (unscharf);
 - Binärsensor mit „Werte umkehren“;
 - Neustart, während beide weg sind (Mindestdauer und Rückkehr-Mindestzeit laufen weiter);
-- „Nacht“ endet, während alle weg sind (Punkt 1), und Vorrang „hoch“ (Punkt 3);
+- „Nacht“ endet, während alle weg sind (Punkt 1); Uhrzeit und „alle weg“ in einem Profil wird
+  abgelehnt (Punkt 3);
 - Unscharf von Hand, während alle weg sind – bleibt unscharf, auch über einen Neustart;
 - Rückkehr-Mindestzeit 0 und 15.
 
@@ -303,5 +306,6 @@ Integrationstests mit Home Assistant für:
 - Martins Fall – und jeder ähnliche – funktioniert mit „Einfach“, ohne versteckte Regeln.
 - Bestehende Installationen verhalten sich gleich, bis auf Punkt 1 (nach dem Ende eines
   Zeitprofils kann jetzt „Abwesend“ scharf werden) und Punkt 5 (Neustart zählt nicht mehr neu).
-  Beides steht in den Hinweisen zum Update.
+  Profile mit Uhrzeit und „alle weg“ laufen weiter, müssen beim nächsten Speichern aber auf eine
+  Art festgelegt werden (Punkt 3). Das steht in den Hinweisen zum Update.
 - Oberfläche, Szenario-Vorschau, „Was wäre wenn“, Check-up und Doku (de/en) werden angepasst.

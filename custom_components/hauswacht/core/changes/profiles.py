@@ -11,6 +11,7 @@ from ..automation import (
     DEFAULT_AWAY_DELAY,
     DEFAULT_AWAY_ENTITY_STATE,
     WEEKDAYS,
+    parse_automation,
 )
 from ..exit_detection import exit_from_input
 from ..passage import passage_from_input
@@ -194,6 +195,9 @@ def save_profile(
         return failed({"base": "last_profile"})
     profiles[new_id] = stored
     new[OPT_PROFILES] = profiles
+    # Entweder nach Uhrzeit oder wenn alle weg sind – nicht beides (ADR 0022, Nachtrag 0.68)
+    if parse_automation(new, new_id).mixed:
+        return failed({"automation": "automation_time_or_away"})
     return Change(options=new, item_id=new_id)
 
 

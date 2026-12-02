@@ -466,6 +466,9 @@ def _payload(b: _Builder, goal: str, pid: str | None, answers: Mapping[str, Any]
             if value is not None and parse_time(value) is None:
                 b.errors.append(b.t("e_time"))
             automation[f"auto_{key}"] = value
+        if automation.get("auto_arm_time") or automation.get("auto_disarm_time"):
+            # Entweder nach Uhrzeit oder wenn alle weg sind (ADR 0022, Nachtrag 0.68)
+            automation |= {"auto_away_persons": [], "auto_away_entity": None}
         data["automation"] = automation
     if goal == NIGHT and NIGHT_RETURN in goals:
         back["mode"] = RETURN_PASSAGE
@@ -474,6 +477,13 @@ def _payload(b: _Builder, goal: str, pid: str | None, answers: Mapping[str, Any]
     if goal == AWAY and AWAY in goals:
         automation["auto_away_persons"] = _strings(own.get("persons"), b.hh.persons)
         automation["auto_away_entity"] = None  # Ziel mit Personen ersetzt einen eigenen Auslöser
+        # Entweder wenn alle weg sind oder nach Uhrzeit (ADR 0022, Nachtrag 0.68)
+        automation |= {
+            "auto_arm_time": None,
+            "auto_disarm_time": None,
+            "auto_weekdays": [],
+            "auto_schedule": None,
+        }
         try:
             delay = int(own.get("delay", DEFAULT_AWAY_DELAY))
         except (TypeError, ValueError):
@@ -829,8 +839,18 @@ def _stage_garage(
         zones = list(profile_behaviour(current, pid).zones)
         data["zones"] = zones if gid in zones else [*zones, gid]
     automation = _automation(current, pid)
+    # Entweder wenn alle weg sind oder nach Uhrzeit (ADR 0022, Nachtrag 0.68)
+    if own.get("away"):
+        automation |= {
+            "auto_arm_time": None,
+            "auto_disarm_time": None,
+            "auto_weekdays": [],
+            "auto_schedule": None,
+        }
+    else:
+        automation |= {"auto_away_persons": [], "auto_away_entity": None}
     for key in ("arm_time", "disarm_time"):
-        value = own.get(key) or None
+        value = (own.get(key) or None) if not own.get("away") else None
         if value is not None and parse_time(value) is None:
             b.errors.append(b.t("e_time"))
         automation[f"auto_{key}"] = value

@@ -64,6 +64,17 @@ class AutoConfig:
         return (self.away_entity,) if self.away_entity else self.away_persons
 
     @property
+    def timed(self) -> bool:
+        """Scharf/unscharf nach Uhrzeit oder Zeitplan."""
+        return bool(self.arm_time or self.disarm_time or self.schedule)
+
+    @property
+    def mixed(self) -> bool:
+        """Uhrzeit und „alle weg“ in einem Profil – ab 0.68 nicht mehr speicherbar (ADR 0022,
+        Nachtrag 0.68); ältere Profile laufen weiter, der Check-up warnt."""
+        return self.timed and bool(self.away_sources)
+
+    @property
     def enabled(self) -> bool:
         return bool(self.arm_time or self.disarm_time or self.away_sources or self.schedule)
 

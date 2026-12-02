@@ -400,3 +400,13 @@ def test_way_unset_only_for_old_installations() -> None:
     assert [f["value"] for f in hit["fixes"]] == [ANNA, BEN]
     new = {**_options(auto_away_persons=[ANNA]), "presence_default_way": "ha"}
     assert "way_unset" not in _codes(advise(new, _facts(persons=(ANNA,))))
+
+
+def test_automation_mixed_warns() -> None:
+    """Nachtrag 0.68: Uhrzeit und „alle weg“ in einem Profil – bitte eines wählen."""
+    options = _options(auto_away_persons=[ANNA], auto_arm_time="22:00")
+    hit = next(f for f in advise(options, _facts()) if f["code"] == "automation_mixed")
+    assert hit["level"] == WARNING
+    assert hit["profile"] == "away"
+    assert "Abwesend" in hit["text"]
+    assert "automation_mixed" not in _codes(advise(_options(auto_away_persons=[ANNA]), _facts()))

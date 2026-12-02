@@ -318,6 +318,23 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "everyone is away” arms while everyone is home.",
         },
     },
+    "automation_mixed": {
+        "de": {
+            "text": "„{name}“ schaltet nach Uhrzeit und wenn alle weg sind – bitte eines wählen.",
+            "why": "Ab 0.68 schaltet ein Profil entweder nach Uhrzeit (oder Zeitplan) oder wenn "
+            "alle weg sind. „{name}“ läuft vorerst weiter wie bisher; öffne das Profil und "
+            "wähle unter „Was schaltet von selbst?“ eine Art – erst dann lässt es sich wieder "
+            "speichern. Für beides zwei Profile anlegen, z. B. „Nacht“ (22–07 Uhr) und "
+            "„Abwesend“ (alle weg).",
+        },
+        "en": {
+            "text": "“{name}” arms by time and when everyone is away – please choose one.",
+            "why": "From 0.68 a profile arms either by time (or schedule) or when everyone is "
+            "away. “{name}” keeps working as before for now; open the profile and choose one "
+            "kind under “What switches by itself?” – only then can it be saved again. For both, "
+            "create two profiles, e.g. “Night” (22–07) and “Away” (everyone away).",
+        },
+    },
     "way_unset": {
         "de": {
             "text": "Für {persons} ist kein Weg gewählt – sie laufen über „Erweitert – Hauswacht "
@@ -1134,6 +1151,10 @@ def advise(options: Mapping[str, Any], facts: Facts, language: str = "de") -> li
         found.extend(_return(options, pid, facts, lang, pname))
         found.extend(_delays(options, pid, facts, lang, pname))
         found.extend(_exit(options, pid, lang, pname))
+        if parse_automation(options, pid).mixed:
+            found.append(
+                _finding("automation_mixed", WARNING, lang, key=pid, profile=pid, name=pname)
+            )
     found.extend(_system(options, facts, lang))
     return sorted(found, key=lambda f: LEVELS.index(f["level"]))
 

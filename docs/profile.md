@@ -85,6 +85,18 @@ es nicht mehr in der Auswahl und auf keinem Knopf, bis es wieder gebraucht wird.
 
 Im Profil, aufklappbar unter **Automatik**. Alle Felder sind optional – leer heißt: aus.
 
+**Entweder Uhrzeit oder Anwesenheit** (*ab 0.68*): Oben wählst du, wie das Profil automatisch
+scharf wird – **nicht automatisch**, **nach Uhrzeit oder Zeitplan** oder **wenn alle weg sind**.
+Beides in einem Profil geht nicht mehr. Für beides legst du zwei Profile an:
+
+- *Beispiel:* „Nacht“ schaltet nach Uhrzeit (22:00–07:00), „Abwesend“ schaltet, wenn Anna und Ben
+  weg sind. Fahren beide um 06:30 los, bleibt „Nacht“ bis 07:00 scharf; danach wird „Abwesend“
+  scharf (siehe Sicherheitsregeln unten).
+- Ein Profil von vor 0.68 mit beidem läuft weiter wie bisher. Der [Check-up](assistent.md) warnt,
+  und beim nächsten Speichern musst du eine Art wählen – die Einstellungen der anderen werden
+  dann entfernt.
+- **Bei Rückkehr** ist davon unabhängig und geht in jedem Profil.
+
 | Einstellung | Wirkung |
 |---|---|
 | Scharf um / Unscharf um | Uhrzeit, zu der das Profil scharf bzw. unscharf geschaltet wird |
