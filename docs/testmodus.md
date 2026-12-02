@@ -132,7 +132,8 @@ Darüber steht **pro Profil mit Automatik oder „Bei Rückkehr“** eine Zeile,
 
 *Ab 0.68.* Unter den Personen zeigt die Karte die **letzten 10 Entscheidungen der Automatik**,
 neueste zuerst – auch das, was sie **nicht** getan hat, mit Grund. Damit lässt sich hinterher
-klären, warum nicht scharf oder nicht unscharf geschaltet wurde. Beispiele:
+klären, warum nicht scharf oder nicht unscharf geschaltet wurde. *Ab 0.70.1* bleiben sie über
+einen Neustart erhalten (nur Uhrzeit, Profil, Grund und Personen – keine Orte). Beispiele:
 
 | Anzeige | Bedeutung |
 |---|---|

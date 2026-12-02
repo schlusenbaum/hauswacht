@@ -130,7 +130,8 @@ Above that, **for each profile with automation or "On return"**, one line about 
 
 *From 0.68.* Below the persons the card shows the **latest 10 decisions of the automation**,
 newest first – including what it did **not** do, with the reason. This lets you find out
-afterwards why the system was not armed or not disarmed. Examples:
+afterwards why the system was not armed or not disarmed. *From 0.70.1* they survive a restart
+(only time, profile, reason and persons – no locations). Examples:
 
 | Display | Meaning |
 |---|---|

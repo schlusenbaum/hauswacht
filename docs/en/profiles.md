@@ -128,6 +128,9 @@ Safety rules:
   armed right away – unless “handled” was saved. Only entities, profiles and times are stored,
   no locations. *Example:* Anna has been away for 10 minutes, Home Assistant restarts. When she
   comes home afterwards, she counts as “away for 10 minutes and more” – not as “just left”.
+  *From 0.70.1* it also counts as a return when she comes home **during** the restart (away
+  before, home after the start – also via a short “unknown”). Then “on return” disarms as
+  usual, with the minimum time away and “only if armed automatically”.
 
 Phones that are only detected via Wi-Fi (ping by the router) sometimes briefly report "away" in
 standby. The proof (with "Hauswacht confirms") or the minimum duration (with "Home Assistant

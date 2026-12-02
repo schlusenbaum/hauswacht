@@ -371,6 +371,50 @@ def test_restore_done_survives_but_not_if_someone_home() -> None:
     assert e2.presence({A: False, B: False}, 10, DISARMED) == [Arm("away", REASON_AWAY)]
 
 
+def test_return_during_restart_disarms() -> None:
+    """0.70.1: vor dem Neustart weg, danach zuhause – das ist eine Rückkehr."""
+    e = AutomationEngine()
+    e.configure(
+        {"away": AutoConfig(away_persons=(A, B), away_delay=15)},
+        {"away": ReturnConfig(mode="always", persons=(A, B), min_away=2)},
+        (A, B),
+    )
+    e.restore({A: 100.0, B: 100.0}, [], [], 1000.0)
+    e.begin({A: True, B: True}, 1000.0)
+    actions = e.presence({A: True, B: True}, 1000.0, ARMED)
+    assert [a for a in actions if isinstance(a, Disarm)]
+    assert e.home == {A: True, B: True}
+    # danach keine zweite Rückkehr
+    assert not [a for a in e.presence({A: True, B: True}, 1010.0, ARMED) if isinstance(a, Disarm)]
+
+
+def test_return_during_restart_respects_min_away() -> None:
+    e = AutomationEngine()
+    e.configure({}, {"away": ReturnConfig(mode="always", persons=(A,), min_away=5)}, (A,))
+    e.restore({A: 900.0}, [], [], 1000.0)  # nur 100 s weg
+    e.begin({A: True}, 1000.0)
+    actions = e.presence({A: True}, 1000.0, ARMED)
+    assert not [a for a in actions if isinstance(a, Disarm)]
+
+
+def test_return_after_restart_via_unknown() -> None:
+    """Nach dem Start erst „unklar“, dann zuhause: zählt als Rückkehr."""
+    e = AutomationEngine()
+    e.configure({}, {"away": ReturnConfig(mode="always", persons=(A,), min_away=2)}, (A,))
+    e.restore({A: 100.0}, [], [], 1000.0)
+    e.begin({A: None}, 1000.0)
+    assert not [a for a in e.presence({A: None}, 1001.0, ARMED) if isinstance(a, Disarm)]
+    assert [a for a in e.presence({A: True}, 1005.0, ARMED) if isinstance(a, Disarm)]
+
+
+def test_home_without_memory_is_no_return() -> None:
+    e = AutomationEngine()
+    e.configure({}, {"away": ReturnConfig(mode="always", persons=(A,), min_away=0)}, (A,))
+    e.restore({}, [], [], 1000.0)
+    e.begin({A: True}, 1000.0)
+    assert not [a for a in e.presence({A: True}, 1000.0, ARMED) if isinstance(a, Disarm)]
+
+
 def test_restored_since_used_when_proof_comes_later() -> None:
     """Mit Beleg: nach dem Neustart erst „unklar“, dann wieder weg – die alte Zeit gilt."""
     e = AutomationEngine()

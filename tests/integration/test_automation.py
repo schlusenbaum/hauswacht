@@ -1121,3 +1121,44 @@ async def test_manual_disarm_while_all_away_survives_reload(
     await hass.async_block_till_done()
     await _later(hass, 5)
     assert _state(hass) == AlarmControlPanelState.DISARMED
+
+
+async def test_return_while_unloaded_disarms(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """0.70.1: Beide waren weg (automatisch scharf), kommen heim, während Hauswacht nicht läuft
+    (Neustart) – nach dem Start zählt das als Rückkehr. Letzte Entscheidungen bleiben erhalten."""
+    hass.states.async_set(A, "home")
+    hass.states.async_set(B, "home")
+    entry = make_entry(
+        {
+            "presence_leave_mode": {A: "ha", B: "ha"},
+            "profiles": {
+                "away": {
+                    "exit_delay": 0,
+                    "auto_away_persons": [A, B],
+                    "return": {"mode": "always", "persons": [A, B], "min_away": 0},
+                }
+            },
+        }
+    )
+    await setup_entry(hass, entry)
+    await _person(hass, A, "not_home")
+    await _later(hass, 2)
+    await _person(hass, B, "not_home")
+    await _later(hass, 2)
+    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    await _later(hass, 1)  # speichern
+    saved = hass_storage[f"hauswacht.{entry.entry_id}"]["data"]["presence_memory"]
+    assert set(saved["away_since"]) == {A, B}
+    assert saved["decisions"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    hass.states.async_set(A, "home")
+    hass.states.async_set(B, "home")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _later(hass, 1)
+    assert _state(hass) == AlarmControlPanelState.DISARMED
+    types = [d["type"] for d in _presence(hass)["decisions"]]
+    assert "AutoArmed" in types
