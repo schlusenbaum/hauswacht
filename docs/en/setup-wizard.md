@@ -65,6 +65,8 @@ them even when no side sheet is open.
 | An **own trigger** is set, but persons are still ticked in "arm when all away" – they are ignored ([more](profiles.md#own-trigger-for-all-away), from 0.66.0b3) | 💡 Tip | Untick the persons |
 | Something is set for a person under **Presence** (signals, ticks, "detect leaving"), but the person counts **nowhere**: in no "arm when all away" without own trigger, in no "On return", not in the observation (from 0.66.0b3) | 💡 Tip | – |
 | **"Door + signal"** is on although the person has a location | 💡 Tip | Turn off "door + signal" |
+| *From 0.70:* an enabled **automation or script asks for a profile that does not exist** – or names a Hauswacht entity that no longer exists ([more](automations.md#which-automations-use-hauswacht)) | ⚠️ Warning | – (change it in the automation; Hauswacht does not change automations) |
+| *From 0.70:* you **rename a profile** that an automation still asks for by its old name – already in the profile sheet, before saving | ⚠️ Warning | – (change the automation after saving) |
 
 Measurements count only from **3 measurements** on – before that the assistant says nothing
 about them. A **switched-off profile** (*from 0.67*, [profile on/off](profiles.md#profile-onoff-and-automation-onoff))

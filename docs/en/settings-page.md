@@ -37,7 +37,7 @@ right there.
 | **Alarm devices** | Sirens with their capabilities and the last test |
 | **Notifications** | Recipients per event, speakers, quiet time |
 | **People and control devices** | People with rights and credentials (PINs are never shown), PIN rules and master PIN, control devices, action codes |
-| **System** | Monitoring, restart, radio silence, radio networks, presence, measurements, areas, settings page |
+| **System** | Monitoring, restart, radio silence, radio networks, presence, measurements, automations using Hauswacht, areas, settings page, backup, download configuration |
 | **Documentation** | All pages of this documentation with a short description |
 
 The page remembers the last selected tab (in this browser only).
@@ -253,6 +253,7 @@ reports "problem", normal again above 6.") and the learning time.
 | **Radio networks and gateways** | Status sensors, e.g. the Zigbee2MQTT bridge – see [radio networks](sensors.md#monitor-radio-networks-and-gateways) |
 | **Presence** | *From 0.69:* one row per person with the way (Simple, Advanced, Special) and **Edit** – a sheet only for this person: first the way as a choice card, then only its fields. **+ Person** adds one, **General** contains persons, "When is someone away?" and the hint on contradiction – see [three ways per person](profiles.md#three-ways-per-person) |
 | **Measurements** | *From 0.69:* "Collect measurements" on/off, keep (default 30 days) and the measurements with report, table and reset – see [measurements](observations.md#collect-measurements) |
+| **Automations using Hauswacht** | *From 0.70:* which automations and scripts use Hauswacht, with profile names, warnings and **Open** into the Home Assistant editor – read-only, see [Which automations use Hauswacht?](automations.md#which-automations-use-hauswacht) |
 | **Areas** | add, rename, icon, delete (only without profiles) – see [areas](profiles.md#areas) |
 | **Settings page** | **Show in the sidebar** on/off. When hidden, only the sidebar entry disappears – the page stays reachable from the device page, "Configure" on the integration and `/hauswacht-settings` |
 | **Download configuration** | A file (JSON) for troubleshooting, with placeholders instead of names and secrets – see [Download configuration](#download-configuration) (from 0.65.0b8) |
@@ -282,7 +283,7 @@ contains everything needed to understand it – without asking ten times. Attach
 | `decisions` | *from 0.68:* the **latest 50 decisions of the automation**, newest first – including non-actions such as "everyone away, but 'Night' is armed – waiting" or "back, but only away for 4 min (at least 5)". With time (UTC timestamp), profile and reason, no locations. The test card also shows the latest 10 |
 | `facts` | what Hauswacht knows from Home Assistant: who can be located, who has a direction signal, frozen locations, entry doors and windows per profile |
 | `measurements` | the [measurements](observations.md#measurements-on-the-settings-page) (homecoming, leaving, entries) |
-| `findings` | the result of the [check-up](setup-wizard.md) |
+| `findings` | the result of the [check-up](setup-wizard.md) – *from 0.70* without the notes on automations, so their names are not in the file |
 | `scenarios` | "What happens if …?" – calculated with your settings |
 | `entities` | state of Hauswacht's own entities and of all entities used in the settings (e.g. sensors, trackers, signals): state, last change, integration, selected attributes such as `source_type` or `in_zones` |
 

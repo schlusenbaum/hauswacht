@@ -30,7 +30,7 @@ ones of the English interface.
 | [Settings page](settings-page.md) | page "Hauswacht" in the sidebar: the whole setup at a glance, matrix "sensor × profile", download configuration |
 | [Back up and restore](backup-and-restore.md) | *From 0.68:* save the settings to a file and restore them – fully or partly, with mapping of missing entities, preview and undo |
 | [System overview](overview.md) | card with the whole configuration, printing, emergency sheet, check hints, diagnostics file |
-| [Automations: what to use for what?](automations.md) | cheat sheet: the right trigger for every occasion (`phase`, event, entity) and the most common pitfalls |
+| [Automations: what to use for what?](automations.md) | cheat sheet: the right trigger for every occasion (`phase`, event, entity), the most common pitfalls and which automations use Hauswacht |
 | [Examples](examples.md) | connect Hauswacht to other devices: lights on alarm and back as before, camera image to the phone, shutters, status light, heating while away, guest mode from the calendar … |
 | [Reference](reference.md) | look-up: all entities (German and English IDs), attributes of the alarm panel, all events with their fields, actions |
 | [Troubleshooting](troubleshooting.md) | common questions and problems, switching on and reading the debug log, what helps in a bug report |
