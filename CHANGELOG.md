@@ -6,6 +6,38 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-02
+
+**Anwesenheit einfacher und vorhersagbar, Sichern und wiederherstellen**
+([ADR 0022, Nachtrag 0.68.0](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md),
+[ADR 0024](docs/entwicklung/adr/0024-sichern-und-wiederherstellen.md)).
+Zusammenfassung von 0.68.0b1 und 0.68.0b2 – Einzelheiten dort.
+
+### Neu
+
+- **Sichern und wiederherstellen:** Einstellungen als Datei sichern und wieder einspielen – ganz
+  oder teilweise, mit Zuordnen fehlender Entitäten, Vorschau und „Import rückgängig machen“.
+  PINs und Karten nur auf Wunsch und verschlüsselt.
+- **Neu prüfen, wenn ein Zeitprofil endet:** Sind alle weg, wird nach dem Ende von „Nacht“
+  „Abwesend“ scharf.
+- **Unscharf von Hand bleibt unscharf,** bis jemand heimkommt.
+- **Rückkehr-Mindestzeit** je Profil einstellbar (0–15 min, Standard 5).
+- **Werte umkehren (an = weg)** bei Binärsensoren, Helfern und Schaltern.
+- **Letzte Entscheidungen der Automatik** in Testkarte und Konfigurations-Download.
+- **Check-up:** verdrehte Werte, kein Weg gewählt, Uhrzeit und „alle weg“ in einem Profil.
+
+### Geändert
+
+- **Entweder Uhrzeit oder Anwesenheit** je Profil; Profile lösen sich nie ab.
+- **Neue Namen:** Einfach, Erweitert, Spezial.
+- **Neustart und Neuladen:** „seit wann weg“ und Mindestdauer laufen weiter.
+
+### Beim Update
+
+- Profile mit Uhrzeit **und** „alle weg“ laufen weiter; der Check-up warnt, beim nächsten
+  Speichern muss eine Art gewählt werden.
+- Die Freigabe der echten Sirenen wird beim Einspielen einer Sicherung nie übernommen.
+
 ## [0.68.0b2] - 2026-12-02
 
 **Sichern und wiederherstellen**
