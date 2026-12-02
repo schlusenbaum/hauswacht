@@ -1,6 +1,6 @@
 # ADR 0025: Messwerte statt „Beobachtung“, Anwesenheit je Person
 
-- Status: angenommen (geplant für 0.69)
+- Status: umgesetzt (0.69.0)
 - Datum: 2026-12-02
 
 ## Ausgangslage

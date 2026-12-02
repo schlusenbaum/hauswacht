@@ -1634,6 +1634,16 @@ class HauswachtSystemEditor extends HTMLElement {
       .querySelectorAll("[data-pa], [data-pl], [data-plon], [data-pmode], [data-pway], [data-pdoor], [data-ptrig], [data-ptaway], [data-ptinv], [data-pthome], [data-ptattr], [data-ptunk], [data-ptmin]")
       .forEach((el) => el.addEventListener("change", redraw));
     root.querySelectorAll("[data-geo]").forEach((el) => el.addEventListener("change", () => this._scheduleAdvice?.()));
+    // Entität aus der Liste gewählt: gleich neu zeichnen (z. B. „Werte umkehren“ einblenden)
+    root.querySelectorAll("[data-ptrig]").forEach((el) =>
+      el.addEventListener("input", (ev) => {
+        // Nur bei Auswahl aus der Liste (oder fertig getippter Entitäts-ID) – nicht mitten im Tippen
+        const value = el.value.trim();
+        const picked = ev.inputType === "insertReplacementText" || !ev.inputType;
+        const choices = this._draft.trigger_choices || [];
+        if ((picked && choices.some((c) => c.id === value || c.name === value)) || choices.some((c) => c.id === value)) redraw();
+      })
+    );
     root.querySelector('[data-f="proof_window"]')?.addEventListener("input", (ev) => {
       const how = root.querySelector("[data-how]");
       if (how) how.textContent = this._proofHow({ ...this._draft, proof_window: Number(ev.target.value) || this._draft.proof_window });

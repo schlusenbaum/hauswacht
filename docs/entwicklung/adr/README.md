@@ -28,4 +28,4 @@ Wichtige Entscheidungen mit Kontext, Abwägung und Folgen.
 | [0022](0022-anwesenheit-ueberarbeitet.md) | Anwesenheit überarbeitet: drei Wege je Person („Home Assistant entscheidet“, „Hauswacht bestätigt“, „eines reicht“), Bestätigungsfenster statt Wartezeit, Hinweis bei Widerspruch (angenommen, 0.67; Nachtrag 0.68: neu prüfen nach Zeitprofil, Unscharf von Hand bleibt, Uhrzeit oder Anwesenheit, Rückkehr-Mindestzeit, Neustart, Werte umkehren, Einfach/Erweitert/Spezial) |
 | [0023](0023-profil-und-automatik-schalter.md) | Profil an/aus, Automatik an/aus und neu gegliederte Profilseite (angenommen, 0.67) |
 | [0024](0024-sichern-und-wiederherstellen.md) | Sichern und wiederherstellen: Export und Import der Einstellungen (umgesetzt, 0.68.0b2) |
-| [0025](0025-messwerte-und-anwesenheit-neu.md) | Messwerte statt „Beobachtung“ (still, am Feld, 30 Tage), Anwesenheit mit einem Blatt je Person (angenommen, geplant 0.69) |
+| [0025](0025-messwerte-und-anwesenheit-neu.md) | Messwerte statt „Beobachtung“ (still, am Feld, 30 Tage), Anwesenheit mit einem Blatt je Person (umgesetzt, 0.69.0) |

@@ -6,6 +6,16 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-02
+
+**Messwerte statt „Beobachtung“, Anwesenheit je Person**
+([ADR 0025](docs/entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md)) – wie 0.69.0b1, dazu:
+
+### Geändert
+
+- „Werte umkehren (an = weg)“ erscheint sofort, wenn die Entität aus der Liste gewählt wird.
+- In der Sicherung heißt der Abschnitt jetzt „Anwesenheit und Einstellungen der Messwerte“.
+
 ## [0.69.0b1] - 2026-12-02
 
 **Messwerte statt „Beobachtung“, Anwesenheit je Person**
