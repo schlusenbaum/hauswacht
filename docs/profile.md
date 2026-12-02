@@ -131,6 +131,9 @@ Sicherheitsregeln:
   ist gespeichert. Gespeichert werden nur Entitäten, Profile und Uhrzeiten, keine Orte.
   *Beispiel:* Anna ist seit 10 Minuten weg, Home Assistant startet neu. Kommt sie danach heim,
   zählt sie als „10 Minuten und mehr weg“ – nicht als „gerade erst gegangen“.
+  *Ab 0.70.1* zählt es auch als Rückkehr, wenn sie **während** des Neustarts heimkommt (vorher
+  weg, nach dem Start zuhause – auch über kurz „unbekannt“). Dann schaltet „Bei Rückkehr“ wie
+  sonst unscharf, mit Rückkehr-Mindestzeit und „nur wenn automatisch scharf“.
 
 Handys, die nur über das WLAN erkannt werden (Ping am Router), melden im Standby manchmal kurz
 „weg“. Davor schützen der Beleg (bei „Hauswacht bestätigt“) bzw. die Mindestdauer (bei „Home

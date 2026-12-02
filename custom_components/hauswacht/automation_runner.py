@@ -133,6 +133,22 @@ DECISION_FIELDS = ("reason", "persons", "minutes", "need", "other", "seconds", "
 MAX_DECISIONS = 50
 
 
+def _decision(raw: Any) -> dict[str, Any] | None:
+    """Eine gespeicherte Entscheidung prüfen – nur bekannte Arten und Felder."""
+    if not isinstance(raw, dict):
+        return None
+    at, kind = raw.get("at"), raw.get("type")
+    if not isinstance(at, (int, float)) or isinstance(at, bool) or kind not in DECISION_KINDS:
+        return None
+    return {
+        "at": float(at),
+        "type": kind,
+        "profile": str(raw.get("profile") or ""),
+        "test": raw.get("test") is True,
+        **{k: raw[k] for k in DECISION_FIELDS if k in raw},
+    }
+
+
 class AutomationRunner:
     def __init__(self, runtime: HauswachtRuntime) -> None:
         self.runtime = runtime
@@ -283,8 +299,11 @@ class AutomationRunner:
     # --- Gedächtnis über Neustart und Neuladen (Nachtrag 0.68) -----------------
 
     def load_memory(self, raw: Any) -> None:
-        """Gespeicherten Stand lesen (vor ``start``)."""
+        """Gespeicherten Stand lesen (vor ``start``) – auch die letzten Entscheidungen (0.70.1)."""
         self._memory = raw if isinstance(raw, dict) else {}
+        saved = self._memory.get("decisions")
+        if isinstance(saved, list) and not self.decisions:
+            self.decisions.extend(d for d in map(_decision, saved) if d is not None)
 
     def memory(self) -> dict[str, Any]:
         """Stand zum Speichern – ohne Orte, nur Entitäts-IDs, Profil-IDs und Zeitpunkte."""
@@ -298,6 +317,7 @@ class AutomationRunner:
             "ha_since": {k: round(v, 1) for k, v in self.proof.ha_since().items()},
             "away_done": sorted(engine.away_done),
             "away_blocked": sorted(engine.away_blocked),
+            "decisions": list(self.decisions),
         }
 
     def _restore_memory(self, persons: set[str], now: float) -> None:
@@ -1076,6 +1096,7 @@ class AutomationRunner:
                     **{k: v for k, v in data.items() if k in DECISION_FIELDS},
                 }
             )
+            self.runtime.save_soon()  # übersteht einen Neustart (0.70.1)
         _LOGGER.debug(
             "Bereich %s: %s (Profil %s) %s", self.runtime.area_id, kind, profile_id, describe(data)
         )

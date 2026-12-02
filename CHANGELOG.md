@@ -6,6 +6,20 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.70.1] - 2026-12-02
+
+### Behoben
+
+- **Rückkehr während eines Neustarts** wurde nicht erkannt: War jemand vorher weg und nach dem
+  Start zuhause (oder erst kurz „unbekannt“, dann zuhause), blieb die Anlage scharf. Jetzt
+  schaltet „Bei Rückkehr“ wie sonst unscharf – mit Rückkehr-Mindestzeit und „nur wenn
+  automatisch scharf“.
+
+### Geändert
+
+- Die **letzten Entscheidungen** der Automatik (Testkarte, Konfiguration herunterladen) bleiben
+  über einen Neustart erhalten – nur Uhrzeit, Profil, Grund und Personen, keine Orte.
+
 ## [0.70.0] - 2026-12-02
 
 **Automationen mit Hauswacht**

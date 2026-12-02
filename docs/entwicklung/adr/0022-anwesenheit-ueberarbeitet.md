@@ -245,6 +245,10 @@ Sie gilt für alle Wege der Anwesenheit.
 - „Verhalten nach Neustart“ ([ADR 0008](0008-verhalten-nach-neustart.md)) bleibt unverändert.
   Ist die Anlage nach dem Start unscharf und sind alle weg, schaltet „alle weg“ scharf – außer
   „erledigt“ ist gespeichert (z. B. nach Unscharf von Hand).
+- *Ergänzt 0.70.1:* War die Person laut Speicher weg und ist nach dem Start zuhause (auch über
+  kurz „unklar“), ist das eine **Rückkehr** – „Bei Rückkehr“ greift wie sonst (Mindestzeit,
+  „nur wenn automatisch scharf“). Vorher wurde sie still als „zuhause“ übernommen, und die
+  Anlage blieb scharf. Die letzten Entscheidungen werden mit gespeichert.
 
 ### 6. Werte umkehren
 

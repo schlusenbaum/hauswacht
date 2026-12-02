@@ -210,12 +210,14 @@ class AutomationEngine:
             p: self.restored_since.pop(p, now) for p, home in self.home.items() if home is False
         }
         for person, home in self.home.items():
-            if home is True:
-                self.restored_since.pop(person, None)
+            if home is True and person in self.restored_since:
+                # Vor dem Neustart sicher weg, jetzt zuhause (0.70.1): Rückkehr während des
+                # Neustarts – beim ersten Bewerten als Rückkehr zählen, nicht verschlucken
+                self.home[person] = None
         # Ist inzwischen jemand zuhause, gilt „erledigt“ nicht mehr
         for pid in list(self.away_done):
             cfg = self.configs.get(pid)
-            if cfg is None or any(self.home.get(p) is True for p in cfg.away_sources):
+            if cfg is None or any(current.get(p) is True for p in cfg.away_sources):
                 self.away_done.discard(pid)
                 self.away_blocked.discard(pid)
 
@@ -265,6 +267,9 @@ class AutomationEngine:
             new = current.get(person)
             if self.home[person] is False and new is True:
                 arrived[person] = max(0.0, now - self.away_since.get(person, now))
+            elif self.home[person] is None and new is True and person in self.restored_since:
+                # Nach einem Neustart erst „unklar“ (oder schon zuhause), vorher sicher weg
+                arrived[person] = max(0.0, now - self.restored_since[person])
             if new is False and self.home[person] is not False:
                 # Nach einem Neustart: die gespeicherte Zeit, wenn sie seitdem nicht zuhause war
                 self.away_since[person] = self.restored_since.pop(person, now)
