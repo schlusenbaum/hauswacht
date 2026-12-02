@@ -84,7 +84,7 @@ right there. Saving only works while **all areas are disarmed**.
 | **Alarm devices** | Sirens and release, siren from switch, tone per siren, siren test | [Sirens](sirens.md) |
 | **Notifications** | Recipients, events, own texts, speech | [Notifications](notifications.md) |
 | **People and control devices** | People, PINs, rights, PIN rules, cards, keypads, NFC stickers, RFID readers, buttons, door locks, action codes | [Users](users.md), [Control devices](control-devices.md) |
-| **System** | Behaviour after restart, radio silence, radio networks and gateways, presence and homecoming observation, areas, page in the sidebar | [below](#behaviour-after-a-restart), [Observations](observations.md), [Areas](profiles.md#areas) |
+| **System** | Behaviour after restart, radio silence, radio networks and gateways, presence, measurements, areas, page in the sidebar | [below](#behaviour-after-a-restart), [Measurements](observations.md), [Areas](profiles.md#areas) |
 | **Documentation** | This documentation | – |
 
 If you set up Hauswacht for the first time, best read

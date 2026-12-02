@@ -26,7 +26,7 @@ ones of the English interface.
 | [Sirens](sirens.md) | which sirens work, release, tone per siren, siren from switch, siren test, reasons for a silent siren, fire protection |
 | [Notifications and speech](notifications.md) | recipients per event, custom texts, announcements via speakers, push buttons |
 | [Test mode and test card](test-mode.md) | play everything through safely: simulate sensors, no siren |
-| [Observations](observations.md) | homecoming observation and "door open to disarmed" – measure before automating |
+| [Measurements](observations.md) | quietly measure coming home, leaving and "door open to disarmed" – recommendations right at the fields |
 | [Settings page](settings-page.md) | page "Hauswacht" in the sidebar: the whole setup at a glance, matrix "sensor × profile", download configuration |
 | [Back up and restore](backup-and-restore.md) | *From 0.68:* save the settings to a file and restore them – fully or partly, with mapping of missing entities, preview and undo |
 | [System overview](overview.md) | card with the whole configuration, printing, emergency sheet, check hints, diagnostics file |

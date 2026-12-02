@@ -88,7 +88,7 @@ und du bearbeitest alles direkt dort. Gespeichert wird nur, wenn **alle Bereiche
 | **Alarmgeber** | Sirenen und Freigabe, Sirene aus Schalter, Ton je Sirene, Sirenentest | [Sirenen](sirenen.md) |
 | **Benachrichtigungen** | Empfänger, Ereignisse, eigene Texte, Sprachausgabe | [Benachrichtigungen](benachrichtigungen.md) |
 | **Personen und Bedienteile** | Personen, PINs, Rechte, PIN-Regeln, Karten, Keypads, NFC-Aufkleber, RFID-Leser, Taster, Türschlösser, Aktions-Codes | [Benutzer](benutzer.md), [Bedienteile](bedienteile.md) |
-| **System** | Verhalten nach Neustart, Funkstille, Funknetz und Gateways, Anwesenheit und Heimkehr-Beobachtung, Bereiche, Seite in der Seitenleiste | [unten](#verhalten-nach-einem-neustart), [Beobachtungen](beobachtung.md), [Bereiche](profile.md#bereiche) |
+| **System** | Verhalten nach Neustart, Funkstille, Funknetz und Gateways, Anwesenheit, Messwerte, Bereiche, Seite in der Seitenleiste | [unten](#verhalten-nach-einem-neustart), [Messwerte](beobachtung.md), [Bereiche](profile.md#bereiche) |
 | **Dokumentation** | Diese Anleitung | – |
 
 Wer zum ersten Mal einrichtet, liest am besten zuerst

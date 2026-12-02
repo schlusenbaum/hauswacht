@@ -9,7 +9,7 @@
 const ET = {
   de: {
     info: {
-      name: "Name der Meldergruppe, z. B. „Außenhaut“ oder „Innenraum“. Profile wählen Gruppen – nicht einzelne Melder.",
+      name: "Name der Meldergruppe, z. B. „Außen“ oder „Innenraum“. Profile wählen Gruppen – nicht einzelne Melder.",
       members: "Die Melder dieser Gruppe mit ihrem Typ. Der Typ entscheidet, wie ein Melder reagiert: Tür mit Eingangsverzögerung, Fenster und Bewegung sofort, Technik (Wasser, Rauch) nie als Einbruch.",
       add: "Melder suchen und hinzufügen. Ein Melder gehört höchstens einer Gruppe.",
       label: "Alle Entitäten mit diesem Label gehören automatisch dazu – praktisch, wenn neue Melder per Label einsortiert werden.",

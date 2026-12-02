@@ -45,7 +45,7 @@ Nur möglich, wenn **alle Bereiche unscharf** sind.
 **„Scharf, wenn alle weg“ schaltet nicht scharf, obwohl alle weg sind.**
 Eine Person gilt erst als weg, wenn die Person selbst **und alle** ihre zusätzlichen Signale
 „weg“ melden. Ein Signal auf „nicht verfügbar“ oder „unbekannt“ hält die Automatik an. Prüfe
-unter Einstellungsseite → System → Anwesenheit und Heimkehr-Beobachtung, welche Signale gewählt
+unter Einstellungsseite → System → Anwesenheit, welche Signale gewählt
 sind, und deren Zustand unter Entwicklerwerkzeuge → Zustände.
 Seit 0.61 braucht „weg“ außerdem einen **Beleg**: Tür und danach Ortung außerhalb oder eine
 frische, genaue Ortung außerhalb ([„weg“ nur mit Beleg](profile.md#weg-nur-mit-beleg)). Steht an

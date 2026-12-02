@@ -24,6 +24,7 @@ from .core.automation import (
 )
 from .core.away_proof import parse_proof_settings
 from .core.exit_detection import MAX_WAIT, MAX_WAIT_EXPERT, exit_from_input, parse_exit
+from .core.homecoming import door_proof_advice, entry_stats
 from .core.passage import MAX_DURATION as PASSAGE_MAX_DURATION
 from .core.passage import MAX_PATH_AFTER as PASSAGE_MAX_AFTER
 from .core.passage import parse_passage, passage_from_input
@@ -171,6 +172,21 @@ def _return_advice(main: Any) -> dict[str, Any]:
     return observer.approach_advice() if observer is not None else {}
 
 
+def _measured(main: Any) -> dict[str, Any]:
+    """Messwerte für die Felder des Profils (ADR 0025) – leer, wenn nicht gemessen wird."""
+    observer = getattr(main, "homecoming", None)
+    if observer is None or not observer.enabled:
+        return {}
+    return {
+        # Tür auf → unscharf: je Tür typisch, längstens, Empfehlung Eingangsverzögerung
+        "entry": entry_stats(observer.entry_timings()),
+        # Tür ↔ Handy „zuhause“: je Person längste Zeit nach der Tür
+        "arrive": door_proof_advice(observer.stats()),
+        # Tür → alle Signale „weg“: je Person längste Zeit, Wartezeit
+        "leave": observer.departure_advice(),
+    }
+
+
 def _exit(options: Mapping[str, Any], pid: str) -> dict[str, Any]:
     config = parse_exit(options, pid)
     return {
@@ -224,6 +240,7 @@ def build_profile_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
         "profiles": [_profile(options, pid) for pid in options.get("profiles", {})],
         # Empfehlungen aus der Heimkehr-Beobachtung je Person (Annäherung, ADR 0015)
         "return_advice": _return_advice(main),
+        "measured": _measured(main),
         "choices": {
             "panel_modes": ["none", *PANEL_MODES],
             "areas": [{"id": a.area_id, "name": a.name} for a in areas.values()],

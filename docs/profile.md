@@ -431,7 +431,7 @@ Wahl.
 
 #### Gemessen, Empfehlung und „Was wäre wenn“
 
-*Ab 0.66.0b5.* Läuft die [Heimkehr-Beobachtung](beobachtung.md#heimkehr-beobachtung) und wird
+*Ab 0.66.0b5.* Werden [Messwerte](beobachtung.md#messwerte-sammeln) gesammelt und wird
 die Person beobachtet, rechnet Hauswacht die Einstellungen auf den **letzten 14 Tagen** nach. Es
 wird dabei nichts geschaltet und nichts gespeichert.
 
@@ -487,7 +487,7 @@ So zählt Hauswacht:
   es aus Türen und Rückkehr.
 - Gerechnet wird mit den Daten, die die Heimkehr-Beobachtung ohnehin speichert: nur Uhrzeiten,
   keine Orte. Wie lange sie aufbewahrt werden, steht unter
-  [Beobachtungen](beobachtung.md#heimkehr-beobachtung).
+  [Beobachtungen](beobachtung.md#messwerte-sammeln).
 
 **Beispiel:** Bei Anna steht nach zwei Wochen:
 
@@ -579,7 +579,7 @@ Geofence verlässt – ohne Koordinaten. Bisher war sie für Hauswacht nie beleg
 markiert, gilt sie kurz nach dem Verlassen als weg (frische Ortung), und „Scharf, wenn alle weg“
 greift.
 
-**Genau genug** – einstellbar unter Einstellungsseite → System → Anwesenheit und Heimkehr-Beobachtung:
+**Genau genug** – einstellbar unter Einstellungsseite → System → Anwesenheit → Allgemein:
 
 | Einstellung | „außerhalb“ heißt | Beispiel |
 |---|---|---|

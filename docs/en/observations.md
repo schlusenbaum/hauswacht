@@ -1,17 +1,40 @@
-# Observations
+# Measurements
 
 [Deutsch](../beobachtung.md) | **English**
 
-Hauswacht can measure before you automate. Observations **switch nothing** – they deliver
-numbers for your own decisions. The [radio silence observation](sensors.md#radio-silence-observation-the-right-value-from-your-data)
+Hauswacht quietly measures in the background how long phones, Wi-Fi and doors take when coming
+home and leaving – and suggests times from that. Measurements **switch nothing**. The
+[radio silence observation](sensors.md#radio-silence-observation-the-right-value-from-your-data)
 is described with the sensors.
 
-## Homecoming observation
+## Collect measurements
 
-**Settings page → System → Presence and homecoming observation → Edit.** Choose persons and switch on "Observe
-homecoming".
+*From 0.69* ([ADR 0025](../entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md), German):
+**Settings page → System → Measurements → Edit.**
 
-Hauswacht then records when an **entry door** (sensors with the role "entry") is opened and when
+- **"Collect measurements (only on this system)"** – on for new installations. Up to 0.68 this
+  was called "Observe homecoming"; the value is kept.
+- **Who is measured follows from the settings:** the persons under
+  [presence](profiles.md#three-ways-per-person) and the persons of the automation ("arm when all
+  away", "On return"), with their signals. There is no separate person list anymore.
+- **Keep:** 14, 30, 60 or 90 days, **default 30**. Older values are deleted.
+- **Switching off deletes all measurements** (after asking).
+- Only times, entities and durations are stored – **no locations**. Measurements are never part
+  of a [backup](backup-and-restore.md).
+- **The results appear at the field** they are meant for – with "apply" where it fits.
+  *Examples* in the profile:
+  - at the entry delay: "📏 Measured: door open to disarmed typically 14 s, at most 22 s
+    (8 times) → recommendation 45 s. [apply]"
+  - at "On return": "📏 Measured: Anna's phone reports 'home' at most 40 s after the door
+    (6 homecomings)."
+  - at the confirmation window: "📏 Measured: leaving takes at most 3 min for Ben (7 times)."
+  - at the waiting time of the exit detection: "📏 Measured: recommendation 4 min …"
+
+With 0.69 the measurements start **anew** once (the old ones are deleted).
+
+## What is measured
+
+Hauswacht records when an **entry door** (sensors with the role "entry") is opened and when
 a person is detected as **home** – for the person as a whole and for each of their location
 sources individually (e.g. router, app, iCloud). From this, Hauswacht calculates how an automatic
 homecoming would work for you.
@@ -39,16 +62,15 @@ Every homecoming after at least 5 minutes of absence is evaluated:
   - **Table (CSV)** – every single homecoming and every entry as one row: time, person and
     source, door, seconds after opening, how long the person was away, result. The file opens
     directly in Excel, Numbers or LibreOffice (comma-separated with an English Home Assistant).
-- Only points in time are stored, for at most 60 days.
+- Only points in time are stored, as long as set under "Keep" (default 30 days).
 
 After two to four weeks the report shows whether a homecoming automation would be reliable for
 you, for which persons and location sources, and with which entry delay.
 
 ### Measurements on the settings page
 
-Everything the homecoming observation measures is also shown on the
-[settings page](settings-page.md) → **System** → card **Presence and homecoming observation** →
-block **Measurements**:
+Everything Hauswacht measures is also shown on the
+[settings page](settings-page.md) → **System** → card **Measurements**:
 
 - **Since when:** "Homecoming measured since 2026-11-07 (15 days, 84 door openings) · leaving
   measured since 2026-11-21 (1 day)".
@@ -105,12 +127,12 @@ again at any time. Only administrators can change ticks.
 
 ## Additional signals per person
 
-In the side sheet "Presence and homecoming observation" you choose additional signals per person. The earlier and more
+*From 0.69:* settings page → System → card **Presence** → at the person **Edit** → way
+"Advanced" or "Special" → **Additional signals**. "Simple" needs none. The earlier and more
 reliable a signal, the better.
 
 The signals **also apply to the profile automation** ("Arm when all of these persons are away",
-"On return"). The second step therefore also shows the persons from the automation of the
-profiles, even if the observation is off. How the automation combines the signals is described
+"On return"). How the automation combines the signals is described
 under [Profiles → How Hauswacht knows who is home](profiles.md#how-hauswacht-knows-who-is-home).
 
 | Signal | From where | counts as "home" |
@@ -225,7 +247,7 @@ have opened shortly before the reset – Hauswacht does not know, so it leaves t
 ### Recommendation per person
 
 The report ends with **"Detect leaving without PIN – recommendation per person"**. The same
-sentences are shown on the settings page in the card **Presence and homecoming observation**, and
+sentences are shown on the settings page in the card **Measurements**, and
 the recommendation or warning also appears as a [check hint](overview.md#check-hints) (tab
 **Overview**). Example:
 
