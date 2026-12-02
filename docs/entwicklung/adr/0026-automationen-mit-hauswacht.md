@@ -43,7 +43,9 @@ Warnung (keine Fehler, keine Vorschläge zum Übernehmen):
 - Profilnamen kommen aus: Zustand/Bedingung mit `attribute: profile_name`, Aktion
   `hauswacht.arm` (`profile`), `select.select_option` auf die Auswahl „Profil“ von Hauswacht
   (`option`) und Templates mit `profile_name` (Texte in Anführungszeichen, ohne Entitäten,
-  Attributnamen und übliche Zustände). Das ist bewusst grob.
+  Attributnamen und übliche Zustände – Zustandswörter wie „away“ zählen, wenn ein Profil so
+  heißt). Das ist bewusst grob.
+- Bei Blueprints sieht Hauswacht nur die Eingaben, nicht den Inhalt der Blueprint.
 - Nicht erkannt wird, was nur über Umwege vorkommt (Gruppe, Variable, anderes Skript).
 - Kosten: gelesen wird nur, wenn die Einstellungsseite oder der Check-up geladen wird – kein
   dauernder Listener. Die Übersicht und das Übernehmen eines Vorschlags lesen nicht.

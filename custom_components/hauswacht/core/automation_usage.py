@@ -136,14 +136,17 @@ def _targets(item: Mapping[str, Any]) -> set[str]:
     return found
 
 
-def _template_names(text: str) -> list[str]:
+def _template_names(text: str, keep: frozenset[str] = frozenset()) -> list[str]:
+    """``keep``: Profilnamen (klein) – ein Profil „Away“ zählt, obwohl „away“ sonst ein Zustand
+    ist."""
     names: list[str] = []
     for block in _JINJA.findall(text):
         if PROFILE_ATTR not in block:
             continue
         for single, double in _LITERAL.findall(block):
             literal = single or double
-            if literal.strip().casefold() in NOT_NAMES or _ANY_ENTITY.match(literal):
+            word = literal.strip().casefold()
+            if (word in NOT_NAMES and word not in keep) or _ANY_ENTITY.match(literal):
                 continue
             if not any(c.isalnum() for c in literal):
                 continue
@@ -151,7 +154,7 @@ def _template_names(text: str) -> list[str]:
     return names
 
 
-def _profiles(config: Any, selects: frozenset[str]) -> list[str]:
+def _profiles(config: Any, selects: frozenset[str], keep: frozenset[str]) -> list[str]:
     names: list[str] = []
     for item in _dicts(config):
         if item.get("attribute") == PROFILE_ATTR:
@@ -165,17 +168,18 @@ def _profiles(config: Any, selects: frozenset[str]) -> list[str]:
         if service == SELECT_SERVICE and _targets(item) & selects:
             names.extend(_plain(data.get("option")))
     for text in _strings(config):
-        names.extend(_template_names(text))
+        names.extend(_template_names(text, keep))
     return list(dict.fromkeys(names))
 
 
-def scan(
+def scan(  # noqa: PLR0913
     config: Any,
     *,
     ours: frozenset[str],
     existing: frozenset[str] = frozenset(),
     selects: frozenset[str] = frozenset(),
     referenced: Iterable[str] = (),
+    profile_names: Iterable[str] = (),
 ) -> Usage:
     """Eine Automation/ein Skript lesen.
 
@@ -183,6 +187,8 @@ def scan(
     - ``existing``: alle Entitäten, die es gibt (für „gibt es nicht mehr“)
     - ``selects``: die Auswahl-Entitäten „Profil“ von Hauswacht
     - ``referenced``: was Home Assistant selbst als benutzt meldet
+    - ``profile_names``: die Profilnamen – übliche Zustandswörter („away“, „home“ …) zählen in
+      Templates nur, wenn ein Profil so heißt
     """
     named: set[str] = {e for e in referenced if e in ours}
     missing: set[str] = set()
@@ -196,7 +202,8 @@ def scan(
                 named.add(entity_id)
             elif object_id.startswith("hauswacht") and entity_id not in existing:
                 missing.add(entity_id)
-    profiles = _profiles(config, selects) if (named or event) else []
+    keep = frozenset(n.strip().casefold() for n in profile_names)
+    profiles = _profiles(config, selects, keep) if (named or event) else []
     return Usage(
         entities=tuple(sorted(named)),
         event=event,

@@ -14,11 +14,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ### Behoben
 
 - Der Check-up hat Skripte übersprungen, solange sie nicht liefen. Jetzt werden sie immer geprüft.
+- Profile mit Namen wie „Away“ oder „Home“ wurden in Templates nicht erkannt (galten als
+  Zustand). Diese Wörter zählen jetzt, wenn ein Profil so heißt.
 
 ### Doku
 
 - Einstellungsseite und Assistent nennen die neue Karte und die neuen Hinweise im Check-up. In
   der heruntergeladenen Konfiguration fehlen die Hinweise zu Automationen absichtlich.
+- Hinweis: Bei Automationen aus einer Blueprint werden nur die Eingaben gelesen.
 
 ## [0.70.0b1] - 2026-12-02
 
