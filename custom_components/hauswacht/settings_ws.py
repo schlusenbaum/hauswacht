@@ -568,4 +568,7 @@ def async_register_settings_websocket(hass: HomeAssistant) -> None:
     async_register_goals_websocket(hass)
     async_register_export_websocket(hass)
     async_register_whatif_websocket(hass)
+    from .backup_ws import async_register_backup_websocket  # noqa: PLC0415 – Kreis vermeiden
+
+    async_register_backup_websocket(hass)
     hass.data[DATA_WS] = True
