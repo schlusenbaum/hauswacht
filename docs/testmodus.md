@@ -164,6 +164,12 @@ Der aktive Knopf ist hervorgehoben. Wie bei den Meldern gilt: **Die Simulation w
 Hauswacht.** Die Personen in Home Assistant und alle anderen Automationen bleiben unverändert.
 **Testmodus aus** oder ein **Neustart** setzt alles auf „Echt“ zurück.
 
+**Die Knöpfe simulieren das Ergebnis, nicht den Sensor.** „Weg“ heißt immer „weg“ – auch wenn
+bei der Person [„Werte umkehren (an = weg)“](profile.md#drei-wege-je-person) angehakt ist. Der
+Haken wirkt nur, wenn Hauswacht den **echten** Wert einer Entität liest. Wer das Umkehren testen
+will, schaltet die Entität selbst um, z. B. einen Helfer „Ben zuhause“: Mit Haken zählt **an**
+dann als weg und **aus** als zuhause.
+
 **Simulierte Türen zählen wie echte:** Stellst du im Testmodus eine Eingangstür in der Karte
 auf **Auf** (oder löst sie kurz aus), gilt das auch für „Bei Rückkehr“ (Türbeleg, Durchgang)
 und als Beleg für „weg“ (Tür + Signal). So lässt sich die ganze Heimkehr durchspielen.
