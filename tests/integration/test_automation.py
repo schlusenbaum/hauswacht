@@ -1165,3 +1165,4 @@ async def test_return_while_unloaded_disarms(
     assert _state(hass) == AlarmControlPanelState.DISARMED
     types = [d["type"] for d in _presence(hass)["decisions"]]
     assert "AutoArmed" in types
+    await _later(hass, 3)  # Schonfrist nach dem Start ablaufen lassen
