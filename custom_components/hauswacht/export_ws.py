@@ -170,7 +170,7 @@ async def build_export(hass: HomeAssistant, main: Any, language: str) -> dict[st
         "decisions": _safely(main.automation_decisions),
         "facts": _safely(lambda: build_facts(hass, main, options)),
         "measurements": _safely(lambda: _measurements(main)),
-        "findings": _safely(lambda: check(hass, main, options, language)),
+        "findings": _safely(lambda: check(hass, main, options, language, automations=False)),
         "scenarios": _safely(
             lambda: scenarios(active_options(options), build_facts(hass, main, options), language)
         ),

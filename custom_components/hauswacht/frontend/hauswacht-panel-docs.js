@@ -12,6 +12,7 @@ const DOC_LINKS = {
   settingsPage: ["einstellungsseite.md", "settings-page.md"],
   export: ["einstellungsseite.md#konfiguration-herunterladen", "settings-page.md#download-configuration"],
   backup: ["sichern-und-wiederherstellen.md", "backup-and-restore.md"],
+  automations: ["automationen.md#welche-automationen-nutzen-hauswacht", "automations.md#which-automations-use-hauswacht"],
   matrix: ["einstellungsseite.md#die-matrix-melder--profile", "settings-page.md#the-matrix-sensor--profile"],
   sensors: ["melder.md", "sensors.md"],
   groups: ["melder.md#meldergruppen", "sensors.md#sensor-groups"],

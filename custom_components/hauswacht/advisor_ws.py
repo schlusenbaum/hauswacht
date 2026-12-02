@@ -26,6 +26,7 @@ Auch dieser Befehl ändert nur Einstellungen; er schaltet nichts und löst keine
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from typing import Any
 
@@ -36,7 +37,15 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .core.advisor import Facts, Measured, advise, find_fix, patch
+from .core.advisor import (
+    LEVELS,
+    Facts,
+    Measured,
+    advise,
+    automation_findings,
+    find_fix,
+    patch,
+)
 from .core.automation import parse_automation, person_value
 from .core.away_proof import parse_proof_settings
 from .core.changes import Change
@@ -55,6 +64,8 @@ from .presence_proof import frozen_locations, ha_raw, locatable
 
 # So lange muss die an/aus-Entität der Person widersprechen, bis „Werte verdreht?“ kommt
 INVERTED_AFTER = 10 * 60
+
+_LOGGER = logging.getLogger(__name__)
 
 WS_CHECK = f"{DOMAIN}/advisor/check"
 WS_APPLY_FIX = f"{DOMAIN}/advisor/apply"
@@ -234,10 +245,32 @@ def _geofenced(hass: HomeAssistant, person: str, geofence: frozenset[str]) -> bo
 
 
 def check(
+    hass: HomeAssistant,
+    main: Any,
+    options: Mapping[str, Any],
+    language: str,
+    automations: bool = True,
+) -> list[dict[str, Any]]:
+    """``automations``: auch Automationen mit Hauswacht prüfen (ADR 0026) – nicht im Export,
+    damit deren Namen dort nicht auftauchen."""
+    active = active_options(options)  # ausgeschaltete Profile prüft der Check-up nicht
+    found = advise(active, build_facts(hass, main, active), language)
+    if automations:
+        found.extend(_automation_findings(hass, main, options, language))
+    return sorted(found, key=lambda f: LEVELS.index(f["level"]))
+
+
+def _automation_findings(
     hass: HomeAssistant, main: Any, options: Mapping[str, Any], language: str
 ) -> list[dict[str, Any]]:
-    active = active_options(options)  # ausgeschaltete Profile prüft der Check-up nicht
-    return advise(active, build_facts(hass, main, active), language)
+    from .automations_ws import collect  # noqa: PLC0415 – Kreis vermeiden
+
+    try:
+        refs = collect(hass, main)
+    except Exception:
+        _LOGGER.debug("Hauswacht: Automationen nicht lesbar", exc_info=True)
+        return []
+    return automation_findings(refs, options, main.entry.options, language)
 
 
 def _language(hass: HomeAssistant, wanted: str | None) -> str:
@@ -371,7 +404,7 @@ def ws_advisor_apply(
         connection.send_result(msg["id"], {"ok": False, "errors": {"base": "changed_elsewhere"}})
         return
     language = _language(hass, msg.get("language"))
-    found = find_fix(check(hass, main, entry.options, language), msg["fix"])
+    found = find_fix(check(hass, main, entry.options, language, automations=False), msg["fix"])
     if found is None:
         # Nicht (mehr) vorgeschlagen – z. B. inzwischen behoben
         connection.send_result(msg["id"], {"ok": False, "errors": {"base": "fix_not_offered"}})

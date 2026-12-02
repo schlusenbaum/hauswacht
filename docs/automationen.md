@@ -81,6 +81,36 @@ Die Beispiele nennen das Bedienfeld `alarm_control_panel.hauswacht` – mit
 | in einer Nachricht **den Melder** nennen | `{{ state_attr(state_attr('alarm_control_panel.hauswacht', 'trigger_sensor'), 'friendly_name') }}` |
 | **wissen, wer** geschaltet hat | Attribut `changed_by`, z. B. „Anna (Keypad Flur)“ |
 
+## Welche Automationen nutzen Hauswacht?
+
+Hauswacht startet selbst keine Automation. Unter **System → Automationen mit Hauswacht** steht
+aber, welche deiner Automationen und Skripte Hauswacht benutzen – zum Beispiel
+„Haustür abschließen, wenn scharf“ ([Beispiel](beispiele.md#haustür-abschließen-wenn-scharf)).
+
+Je Zeile: Name, an/aus, wann sie zuletzt lief, welche Hauswacht-Entitäten sie nennt, ob sie auf
+`hauswacht_event` reagiert und welche Profilnamen sie abfragt. „Öffnen“ springt in den Editor von
+Home Assistant. Hauswacht **liest nur** – es schaltet keine Automation an oder aus und ändert
+nichts daran.
+
+Der **Check-up** (Reiter „Assistent“) warnt, wenn
+
+- eine Automation nach einem Profil fragt, das es nicht gibt – z. B. nach „Urlaub“, obwohl das
+  Profil „Ferien“ heißt;
+- du ein Profil umbenennst, das eine Automation noch mit dem alten Namen abfragt (schon im
+  Profilblatt, vor dem Speichern);
+- eine Automation eine Hauswacht-Entität nennt, die es nicht (mehr) gibt.
+
+Den Namen passt du dann in der Automation an. Ausgeschaltete Automationen prüft der Check-up nicht.
+
+Gut zu wissen:
+
+- Erkannt wird, was in der Automation steht – auch in Templates. Entitäten, die nur über Umwege
+  vorkommen (über eine Gruppe, eine Variable, ein anderes Skript), erkennt Hauswacht nicht.
+- Profilnamen in Templates werden nur grob erkannt: Texte in Anführungszeichen in einem Template,
+  das `profile_name` enthält.
+- Gelesen wird nur, wenn du die Seite oder den Check-up öffnest – sonst kostet es nichts.
+- In der heruntergeladenen Konfiguration (Fehlersuche) stehen keine Namen deiner Automationen.
+
 ## Häufige Stolperfallen
 
 - **Zustand des Bedienfelds statt `phase`:** `armed_night`, `armed_away` … hängen vom Knopf des

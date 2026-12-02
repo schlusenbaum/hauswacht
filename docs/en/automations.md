@@ -81,6 +81,36 @@ use the one of the respective area.
 | name **the sensor** in a message | `{{ state_attr(state_attr('alarm_control_panel.hauswacht', 'trigger_sensor'), 'friendly_name') }}` |
 | **know who** switched | attribute `changed_by`, e.g. "Anna (Keypad hallway)" |
 
+## Which automations use Hauswacht?
+
+Hauswacht itself never starts an automation. Under **System → Automations using Hauswacht** you
+see which of your automations and scripts use Hauswacht – for example "Lock the front door when
+armed" ([example](examples.md#lock-the-front-door-when-armed)).
+
+Each row: name, on/off, when it last ran, which Hauswacht entities it names, whether it reacts to
+`hauswacht_event` and which profile names it asks for. "Open" jumps into the Home Assistant
+editor. Hauswacht **only reads** – it does not switch any automation on or off and changes
+nothing in it.
+
+The **check-up** (tab "Assistant") warns when
+
+- an automation asks for a profile that does not exist – e.g. "Vacation" although the profile is
+  called "Holiday";
+- you rename a profile that an automation still asks for by its old name (already in the profile
+  sheet, before saving);
+- an automation names a Hauswacht entity that does not exist (any more).
+
+Then you change the name in the automation. The check-up skips automations that are off.
+
+Good to know:
+
+- Detected is what is written in the automation – also in templates. Entities that only appear
+  indirectly (via a group, a variable, another script) are not detected.
+- Profile names in templates are only roughly detected: quoted texts in a template that contains
+  `profile_name`.
+- Hauswacht only reads when you open the page or the check-up – otherwise it costs nothing.
+- The downloaded configuration (troubleshooting) contains no names of your automations.
+
 ## Common pitfalls
 
 - **Panel state instead of `phase`:** `armed_night`, `armed_away` … depend on the profile's

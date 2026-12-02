@@ -6,6 +6,20 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.70.0b1] - 2026-12-02
+
+**Automationen mit Hauswacht** ([ADR 0026](docs/entwicklung/adr/0026-automationen-mit-hauswacht.md)).
+
+### Neu
+
+- **Karte „Automationen mit Hauswacht“** (System): welche Automationen und Skripte Hauswacht
+  benutzen – Hauswacht-Entitäten (auch in Templates), `hauswacht_event`, abgefragte Profilnamen;
+  mit an/aus, zuletzt ausgeführt und „Öffnen“ in den Editor. Hauswacht liest nur.
+- **Check-up** warnt, wenn eine Automation nach einem Profil fragt, das es nicht gibt, oder eine
+  Hauswacht-Entität nennt, die es nicht mehr gibt. Beim Umbenennen eines Profils schon im
+  Profilblatt vor dem Speichern.
+- Doku: Beispiel „Haustür abschließen, wenn scharf“ (nur bei geschlossener Tür, mit Prüfung).
+
 ## [0.69.0] - 2026-12-02
 
 **Messwerte statt „Beobachtung“, Anwesenheit je Person**

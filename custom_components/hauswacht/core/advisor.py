@@ -30,11 +30,12 @@ Messwerte der Heimkehr-Beobachtung, Eingangstüren je Profil), kommt als :class:
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 from .automation import MAX_AWAY_DELAY, parse_automation
+from .automation_usage import unknown_profiles
 from .away_proof import parse_proof_settings
 from .exit_detection import parse_exit
 from .homecoming import measuring
@@ -46,7 +47,7 @@ from .presence_rules import (
     parse_presence_rules,
     triggered,
 )
-from .profiles import profile_ids, profile_info, profile_settings
+from .profiles import profile_ids, profile_info, profile_infos, profile_settings
 from .returning import RETURN_AUTO_ONLY, parse_return
 
 ERROR = "error"
@@ -447,6 +448,49 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "why": "The uncertain proof is meant for persons without a location. With a "
             "location the safe proof is enough; “door + signal” can then count a sleeping "
             "phone as away by mistake.",
+        },
+    },  # Automationen mit Hauswacht (ADR 0026) – nur Hinweis, Hauswacht ändert keine Automation
+    "automation_profile_unknown": {
+        "de": {
+            "text": "„{automation}“ fragt nach dem Profil „{profile_name}“ – das gibt es nicht.",
+            "why": "Dann tut die Automation still nichts, z. B. wird die Tür nicht "
+            "abgeschlossen. Ist das Profil umbenannt oder gelöscht? Den Namen in der "
+            "Automation anpassen (Einstellungen → Automationen) – Hauswacht ändert keine "
+            "Automationen.",
+        },
+        "en": {
+            "text": "“{automation}” asks for the profile “{profile_name}” – it does not exist.",
+            "why": "Then the automation silently does nothing, e.g. the door is not locked. "
+            "Was the profile renamed or deleted? Change the name in the automation (Settings → "
+            "Automations) – Hauswacht does not change automations.",
+        },
+    },
+    "automation_profile_renamed": {
+        "de": {
+            "text": "„{automation}“ nutzt noch den alten Namen „{profile_name}“ – nach dem "
+            "Speichern heißt das Profil „{new}“.",
+            "why": "Die Automation vergleicht den Profilnamen und würde danach still nichts mehr "
+            "tun. Nach dem Speichern den Namen in der Automation anpassen – Hauswacht ändert "
+            "keine Automationen.",
+        },
+        "en": {
+            "text": "“{automation}” still uses the old name “{profile_name}” – after saving the "
+            "profile is called “{new}”.",
+            "why": "The automation compares the profile name and would then silently do "
+            "nothing. After saving, change the name in the automation – Hauswacht does not "
+            "change automations.",
+        },
+    },
+    "automation_entity_missing": {
+        "de": {
+            "text": "„{automation}“ nutzt {entity} – diese Entität gibt es nicht (mehr).",
+            "why": "Vielleicht wurde sie umbenannt oder ein Bereich gelöscht. Die Automation "
+            "anpassen (Einstellungen → Automationen) – Hauswacht ändert keine Automationen.",
+        },
+        "en": {
+            "text": "“{automation}” uses {entity} – this entity does not exist (any more).",
+            "why": "Maybe it was renamed or an area was deleted. Change the automation "
+            "(Settings → Automations) – Hauswacht does not change automations.",
         },
     },
 }
@@ -1158,6 +1202,69 @@ def advise(options: Mapping[str, Any], facts: Facts, language: str = "de") -> li
             )
     found.extend(_system(options, facts, lang))
     return sorted(found, key=lambda f: LEVELS.index(f["level"]))
+
+
+def automation_findings(
+    refs: Iterable[Mapping[str, Any]],
+    options: Mapping[str, Any],
+    before: Mapping[str, Any] | None = None,
+    language: str = "de",
+) -> list[dict[str, Any]]:
+    """Automationen, die einen Profilnamen oder eine Entität nutzen, die es nicht gibt
+    (ADR 0026). ``options``: alle Profile (auch ausgeschaltete); ``before``: gespeicherter Stand
+    – ein Name, den es nur dort gibt, wurde gerade umbenannt (Hinweis im Profilblatt)."""
+    lang = _lang(language)
+    known = [i.name for i in profile_infos(options)] + list(profile_ids(options))
+    renamed: dict[str, tuple[str, str]] = {}
+    if before is not None:
+        now = {i.profile_id: i.name for i in profile_infos(options)}
+        for info in profile_infos(before):
+            new = now.get(info.profile_id)
+            if new is not None and new != info.name:
+                renamed[info.name.strip().casefold()] = (info.profile_id, new)
+    found: list[dict[str, Any]] = []
+    for ref in refs:
+        if not ref.get("on", True):
+            continue  # ausgeschaltete Automationen stören nicht
+        name, eid = str(ref.get("name") or ref.get("entity_id")), str(ref.get("entity_id"))
+        for profile in unknown_profiles(ref.get("profiles", ()), known):
+            old = renamed.get(profile.strip().casefold())
+            if old is not None:
+                found.append(
+                    _finding(
+                        "automation_profile_renamed",
+                        WARNING,
+                        lang,
+                        key=f"{eid}:{profile}",
+                        profile=old[0],
+                        automation=name,
+                        profile_name=profile,
+                        new=old[1],
+                    )
+                )
+            else:
+                found.append(
+                    _finding(
+                        "automation_profile_unknown",
+                        WARNING,
+                        lang,
+                        key=f"{eid}:{profile}",
+                        automation=name,
+                        profile_name=profile,
+                    )
+                )
+        for entity in ref.get("missing", ()):
+            found.append(
+                _finding(
+                    "automation_entity_missing",
+                    WARNING,
+                    lang,
+                    key=f"{eid}:{entity}",
+                    automation=name,
+                    entity=entity,
+                )
+            )
+    return found
 
 
 def errors(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
