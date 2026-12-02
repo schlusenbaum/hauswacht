@@ -19,6 +19,7 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 
 from .const import DOMAIN, NAME
+from .core.homecoming import OPT_MEASURE
 from .core.presence_rules import MODE_HA, OPT_DEFAULT_WAY
 from .frontend import PANEL_URL_PATH
 
@@ -34,7 +35,9 @@ class HauswachtConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             # Neue Installation: „Home Assistant entscheidet“ ist der Standard-Weg (ADR 0022)
-            return self.async_create_entry(title=NAME, data={}, options={OPT_DEFAULT_WAY: MODE_HA})
+            return self.async_create_entry(
+                title=NAME, data={}, options={OPT_DEFAULT_WAY: MODE_HA, OPT_MEASURE: True}
+            )
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({}),

@@ -35,7 +35,14 @@ from .core.controls import (
     lock_id_label,
     parse_controls,
 )
-from .core.homecoming import direction_hint, is_direction, presence
+from .core.homecoming import (
+    MEASURE_DAYS,
+    direction_hint,
+    is_direction,
+    measure_days,
+    measuring,
+    presence,
+)
 from .core.presence_rules import (
     DEFAULT_RULES,
     default_way,
@@ -356,8 +363,14 @@ def build_system_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
             "entities": list(options.get("infrastructure", [])),
             "choices": _entities(hass, ["binary_sensor"]),
         },
+        # Messwerte (ADR 0025): sammeln an/aus, Aufbewahrung
+        "measure": {
+            "enabled": measuring(options),
+            "days": measure_days(options),
+            "choices": list(MEASURE_DAYS),
+        },
         "homecoming": {
-            "observe": bool(options.get("homecoming_observe", False)),
+            "observe": measuring(options),
             "persons": list(options.get("homecoming_persons", [])),
             "ssids": list(options.get("homecoming_ssids", [])),
             "signals": dict(options.get("homecoming_signals", {})),

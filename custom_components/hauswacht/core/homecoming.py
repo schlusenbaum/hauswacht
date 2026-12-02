@@ -38,8 +38,25 @@ IGNORED_STATES = frozenset({"unknown", "unavailable", ""})
 DEFAULT_WINDOW = 300  # s: Tür und Ankunft gehören zusammen, wenn so nah beieinander
 DEFAULT_MIN_AWAY = 300  # s: kürzere "Weg"-Phasen zählen nicht als Heimkehr
 CANDIDATE_DELAYS: tuple[int, ...] = (30, 45, 60, 90, 120, 180)
-MAX_AGE = 60 * 86400  # s: ältere Daten werden verworfen
+MAX_AGE = 60 * 86400  # s: ältere Daten werden verworfen (bis 0.68 fest)
 MAX_RECORDS = 5000
+
+# Messwerte (ADR 0025): Schalter und Aufbewahrung
+OPT_MEASURE = "measure_enabled"
+OPT_MEASURE_DAYS = "measure_days"
+MEASURE_DAYS = (14, 30, 60, 90)
+DEFAULT_MEASURE_DAYS = 30
+
+
+def measuring(options: Mapping[str, Any]) -> bool:
+    """„Messwerte sammeln“ an? Ältere Installationen: wie „Heimkehr beobachten“."""
+    value = options.get(OPT_MEASURE, options.get("homecoming_observe", False))
+    return bool(value)
+
+
+def measure_days(options: Mapping[str, Any]) -> int:
+    value = options.get(OPT_MEASURE_DAYS)
+    return value if value in MEASURE_DAYS else DEFAULT_MEASURE_DAYS
 
 
 # Richtung: Integration "Nähe" (towards, arrived, away_from, stationary) und die
@@ -258,9 +275,11 @@ def describe(verdict: Verdict, name: Mapping[str, str], lang: str = DE) -> str:
     return tr(lang, "hc_after", who=who, seconds=f"{verdict.delay:.0f}", door=door, hint=hint)
 
 
-def prune(records: list[dict[str, Any]], now: float) -> list[dict[str, Any]]:
+def prune(
+    records: list[dict[str, Any]], now: float, max_age: float = MAX_AGE
+) -> list[dict[str, Any]]:
     """Alte Einträge verwerfen und die Menge begrenzen."""
-    fresh = [r for r in records if now - float(r.get("at", 0)) <= MAX_AGE]
+    fresh = [r for r in records if now - float(r.get("at", 0)) <= max_age]
     return fresh[-MAX_RECORDS:]
 
 

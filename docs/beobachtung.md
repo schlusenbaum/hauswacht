@@ -1,22 +1,45 @@
-# Beobachtungen
+# Messwerte
 
 **Deutsch** | [English](en/observations.md)
 
-Hauswacht kann messen, bevor man automatisiert. Beobachtungen **schalten nichts** – sie
-liefern Zahlen für eigene Entscheidungen. Die [Funkstille-Beobachtung](melder.md#funkstille-beobachtung-der-richtige-wert-aus-euren-daten)
+Hauswacht misst still im Hintergrund, wie lange Handys, WLAN und Türen beim Heimkommen und
+Weggehen brauchen – und schlägt daraus Zeiten vor. Messwerte **schalten nichts**. Die
+[Funkstille-Beobachtung](melder.md#funkstille-beobachtung-der-richtige-wert-aus-euren-daten)
 steht bei den Meldern.
 
-## Heimkehr-Beobachtung
+## Messwerte sammeln
 
-**Einstellungsseite → System → Anwesenheit und Heimkehr-Beobachtung → Bearbeiten.** Personen auswählen und
-„Heimkehr beobachten“ einschalten.
+*Ab 0.69* ([ADR 0025](entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md)): **Einstellungsseite
+→ System → Messwerte → Bearbeiten.**
 
-Hauswacht zeichnet dann auf, wann eine **Eingangstür** (Sensoren mit der Rolle „entry“)
+- **„Messwerte sammeln (nur auf diesem System)“** – bei neuen Installationen an. Bis 0.68 hieß
+  das „Heimkehr beobachten“; der Wert wird übernommen.
+- **Wer gemessen wird, ergibt sich aus den Einstellungen:** die Personen unter
+  [Anwesenheit](profile.md#drei-wege-je-person) und die Personen der Automatik („Scharf, wenn
+  alle weg“, „Bei Rückkehr“), mit ihren Signalen. Eine eigene Personenliste gibt es nicht mehr.
+- **Aufbewahren:** 14, 30, 60 oder 90 Tage, **Standard 30**. Ältere Werte werden gelöscht.
+- **Ausschalten löscht alle Messwerte** (nach Rückfrage).
+- Gespeichert werden nur Zeitpunkte, Entitäten und Dauern – **keine Orte**. Messwerte kommen nie
+  in eine [Sicherung](sichern-und-wiederherstellen.md).
+- **Die Ergebnisse stehen am Feld**, für das sie gedacht sind – mit „übernehmen“, wo es passt.
+  *Beispiele* im Profil:
+  - an der Eingangsverzögerung: „📏 Gemessen: Tür auf bis unscharf typisch 14 s, längstens 22 s
+    (8 Mal) → Empfehlung 45 s. [übernehmen]“
+  - bei „Bei Rückkehr“: „📏 Gemessen: Das Handy von Anna meldet ‚zuhause‘ höchstens 40 s nach
+    der Tür (6 Heimkehrten).“
+  - am Bestätigungsfenster: „📏 Gemessen: Weggehen dauert bei Ben höchstens 3 min (7 Mal).“
+  - an der Wartezeit der Ausgangserkennung: „📏 Gemessen: Empfehlung 4 min …“
+
+Mit 0.69 fangen die Messwerte einmal **neu** an (die alten werden gelöscht).
+
+## Was gemessen wird
+
+Hauswacht zeichnet auf, wann eine **Eingangstür** (Sensoren mit der Rolle „entry“)
 geöffnet wird und wann eine Person als **heimgekommen** erkannt wird – für die Person insgesamt
 und für jede ihrer Ortungsquellen einzeln (z. B. Router, App, iCloud). Daraus berechnet
 Hauswacht, wie eine automatische Heimkehr bei euch funktionieren würde.
 
-> Die Beobachtung **schaltet nichts**: kein Unscharf, kein Alarm, keine Benachrichtigung.
+> Das Messen **schaltet nichts**: kein Unscharf, kein Alarm, keine Benachrichtigung.
 > Ein Test stellt sicher, dass dieser Teil des Codes keine Aktionen aufrufen kann.
 
 Ausgewertet wird jede Heimkehr nach mindestens 5 Minuten Abwesenheit:
@@ -39,16 +62,15 @@ Ausgewertet wird jede Heimkehr nach mindestens 5 Minuten Abwesenheit:
   - **Tabelle (CSV)** – jede einzelne Heimkehr und jeder Eingang als Zeile: Zeitpunkt, Person
     und Quelle, Tür, Sekunden nach dem Öffnen, wie lange die Person weg war, Ergebnis. Die
     Datei öffnet sich direkt in Excel, Numbers oder LibreOffice (Semikolon, Umlaute korrekt).
-- Gespeichert werden nur Zeitpunkte, höchstens 60 Tage lang.
+- Gespeichert werden nur Zeitpunkte, so lange wie unter „Aufbewahren“ eingestellt (Standard 30 Tage).
 
 Nach zwei bis vier Wochen zeigt der Bericht, ob eine Heimkehr-Automatik bei euch zuverlässig
 wäre, für welche Personen und Ortungsquellen, und mit welcher Eingangsverzögerung.
 
 ### Messungen auf der Einstellungsseite
 
-Alles, was die Heimkehr-Beobachtung misst, steht auch auf der
-[Einstellungsseite](einstellungsseite.md) → **System** → Karte **Anwesenheit und
-Heimkehr-Beobachtung** → Block **Messungen**:
+Alles, was Hauswacht misst, steht auch auf der
+[Einstellungsseite](einstellungsseite.md) → **System** → Karte **Messwerte**:
 
 - **Seit wann:** „Heimkommen gemessen seit 07.11.2026 (15 Tage, 84 Türöffnungen) · Weggehen
   gemessen seit 21.11.2026 (1 Tag)“.
@@ -106,17 +128,17 @@ kannst du jederzeit wieder setzen. Nur Administratoren können Haken ändern.
 
 ## Zusätzliche Signale je Person
 
-Im Seitenblatt „Anwesenheit und Heimkehr-Beobachtung“ wählst du je Person weitere Signale. Je früher und
+*Ab 0.69:* Einstellungsseite → System → Karte **Anwesenheit** → bei der Person **Ändern** → Weg
+„Erweitert“ oder „Spezial“ → **Zusätzliche Signale**. Bei „Einfach“ braucht es keine. Je früher und
 zuverlässiger ein Signal, desto besser.
 
 Die Signale gelten **auch für die Profil-Automatik** („Scharf, wenn alle weg“, „Bei
-Rückkehr“). Der zweite Schritt zeigt deshalb auch die Personen aus der Automatik der Profile,
-selbst wenn die Beobachtung aus ist. Wie die Automatik die Signale verbindet, steht unter
+Rückkehr“). Wie die Automatik die Signale verbindet, steht unter
 [Profile → Woran Hauswacht erkennt, wer zuhause ist](profile.md#woran-hauswacht-erkennt-wer-zuhause-ist).
 
 | Signal | Woher | gilt als „zuhause“ |
 |---|---|---|
-| WLAN-Sensor | Companion App: Android „WLAN-Verbindung“ (`sensor.<handy>_wifi_connection`, unter Einstellungen → Companion App → Sensoren verwalten aktivieren), iPhone „SSID“ (`sensor.<handy>_ssid`, Standort „Immer“ + „Genauer Standort“) | verbunden mit einem der **Heim-WLANs** (Feld im ersten Schritt, durch Komma getrennt) |
+| WLAN-Sensor | Companion App: Android „WLAN-Verbindung“ (`sensor.<handy>_wifi_connection`, unter Einstellungen → Companion App → Sensoren verwalten aktivieren), iPhone „SSID“ (`sensor.<handy>_ssid`, Standort „Immer“ + „Genauer Standort“) | verbunden mit einem der **Heim-WLANs** (Feld bei den Signalen der Person, durch Komma getrennt) |
 | Bluetooth | z. B. Bermuda mit dem BLE-Sender der Android-App | `device_tracker` = zuhause |
 | Router | z. B. FRITZ!Box Tools (ohne App, aber träge) | `device_tracker` = zuhause |
 | Annäherung | Integration **„Nähe“** (Einstellungen → Geräte & Dienste → Integration hinzufügen → Nähe; Zone Zuhause, Personen): Sensor `sensor.<nähe>_<person>_direction_of_travel` | nähert sich oder angekommen; Fenster 15 min statt 5 min, weil die Annäherung oft Minuten vor der Tür kommt |
@@ -229,7 +251,7 @@ dieses „weg“ deshalb weg.
 ### Empfehlung je Person
 
 Der Bericht endet mit **„Rausgehen ohne PIN erkennen – Empfehlung je Person“**. Dieselben
-Sätze stehen auf der Einstellungsseite in der Karte **Anwesenheit und Heimkehr-Beobachtung**,
+Sätze stehen auf der Einstellungsseite in der Karte **Messwerte**,
 und Empfehlung bzw. Warnhinweis erscheinen zusätzlich als [Prüfhinweis](uebersicht.md#prüfhinweise) (Tab **Übersicht**). Beispiel:
 
 ```

@@ -25,7 +25,7 @@ Gegenstück in der anderen Sprache.
 | [Sirenen](sirenen.md) | Welche Sirenen gehen, Freigabe, Ton je Sirene, Sirene aus Schalter, Sirenentest, Gründe bei stummer Sirene, Brandschutz |
 | [Benachrichtigungen und Sprachausgabe](benachrichtigungen.md) | Empfänger je Ereignis, eigene Texte, Ansagen über Lautsprecher, Push-Knöpfe |
 | [Testmodus und Testkarte](testmodus.md) | Alles gefahrlos durchspielen: Sensoren simulieren, ohne Sirene |
-| [Beobachtungen](beobachtung.md) | Heimkehr-Beobachtung und „Tür auf bis unscharf“ – messen, bevor man automatisiert |
+| [Messwerte](beobachtung.md) | Heimkommen, Weggehen und „Tür auf bis unscharf“ still messen – Empfehlungen direkt an den Feldern |
 | [Einstellungsseite](einstellungsseite.md) | Seite „Hauswacht“ in der Seitenleiste: die ganze Einrichtung auf einen Blick, Matrix „Melder × Profile“, Konfiguration herunterladen |
 | [Sichern und wiederherstellen](sichern-und-wiederherstellen.md) | *Ab 0.68:* Einstellungen als Datei sichern und wieder einspielen – ganz oder teilweise, mit Zuordnen fehlender Entitäten, Vorschau und Rückgängig |
 | [Anlagenübersicht](uebersicht.md) | Karte mit der ganzen Konfiguration, Drucken, Notfallblatt, Prüfhinweise, Diagnose-Datei |

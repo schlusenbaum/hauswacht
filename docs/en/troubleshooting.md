@@ -41,7 +41,7 @@ Only possible while **all areas are disarmed**.
 **"Arm when all of these persons are away" does not arm although everyone is away.**
 A person only counts as away when the person itself **and all** their additional signals report
 "away". A signal that is "unavailable" or "unknown" holds the automation back. Check under settings page →
-System → Presence and homecoming observation which signals are selected, and their state under
+System → Presence which signals are selected, and their state under
 Developer tools → States.
 Since 0.61 "away" also needs **proof**: door and then a location outside, or a fresh, precise
 location outside (["away" only with proof](profiles.md#away-only-with-proof)). If the person shows

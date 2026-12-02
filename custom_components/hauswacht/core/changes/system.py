@@ -20,6 +20,13 @@ from ..away_proof import (
     parse_proof_settings,
 )
 from ..conflicts import OPT_CONFLICT_MINUTES, OPT_CONFLICT_NOTIFY, conflict_minutes
+from ..homecoming import (
+    DEFAULT_MEASURE_DAYS,
+    MEASURE_DAYS,
+    OPT_MEASURE,
+    OPT_MEASURE_DAYS,
+    measuring,
+)
 from ..pin import hash_pin, is_valid_pin_format
 from ..presence_rules import (
     MODE_ALL,
@@ -106,6 +113,24 @@ def save_infrastructure(options: Mapping[str, Any], entities: Iterable[Any] | No
     return Change(options=new)
 
 
+def save_measure(options: Mapping[str, Any], data: Mapping[str, Any]) -> Change:
+    """Messwerte (ADR 0025): sammeln an/aus und Aufbewahrung in Tagen.
+
+    Ausschalten löscht beim nächsten Start alle Messwerte – dafür braucht es ``confirm``.
+    """
+    enabled = bool(data.get("enabled"))
+    days = data.get("days", DEFAULT_MEASURE_DAYS)
+    if days not in MEASURE_DAYS:
+        return Change(errors={"days": "measure_days"})
+    if measuring(options) and not enabled and not data.get("confirm"):
+        return Change(errors={"confirm": "measure_off_confirm"})
+    new = copy_options(options)
+    new[OPT_MEASURE] = enabled
+    new[OPT_MEASURE_DAYS] = days
+    new.pop(OPT_HOMECOMING_OBSERVE, None)  # ersetzt durch „Messwerte sammeln“
+    return Change(options=new)
+
+
 def save_homecoming(options: Mapping[str, Any], data: Mapping[str, Any]) -> Change:
     """Anwesenheit und Heimkehr-Beobachtung.
 
@@ -119,8 +144,10 @@ def save_homecoming(options: Mapping[str, Any], data: Mapping[str, Any]) -> Chan
         ssids = ssids.split(",")
     signals = data.get("signals") if isinstance(data.get("signals"), Mapping) else {}
     new = copy_options(options)
-    new[OPT_HOMECOMING_OBSERVE] = bool(data.get("observe", False))
-    new[OPT_HOMECOMING_PERSONS] = list(dict.fromkeys(str(p) for p in data.get("persons") or []))
+    if "observe" in data:  # alter Dialog; ab 0.69 „Messwerte sammeln“ (save_measure)
+        new[OPT_HOMECOMING_OBSERVE] = bool(data.get("observe", False))
+    if "persons" in data:
+        new[OPT_HOMECOMING_PERSONS] = list(dict.fromkeys(str(p) for p in data.get("persons") or []))
     new[OPT_HOMECOMING_SSIDS] = [s.strip() for s in ssids if str(s).strip()]
     new[OPT_HOMECOMING_SIGNALS] = {
         str(person): _clean(entities) for person, entities in (signals or {}).items() if entities

@@ -29,11 +29,11 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     DOMAIN,
-    OPT_HOMECOMING_OBSERVE,
     OPT_HOMECOMING_PERSONS,
     OPT_HOMECOMING_SIGNALS,
     OPT_HOMECOMING_SSIDS,
 )
+from .core.automation import parse_automation
 from .core.away_proof import AwayTracker, parse_proof_settings
 from .core.departure import (
     Departure,
@@ -73,12 +73,16 @@ from .core.homecoming import (
     entry_stats,
     evaluate,
     judge,
+    measure_days,
+    measuring,
     presence,
     prune,
     report_markdown,
     to_csv,
     track,
 )
+from .core.profiles import profile_ids
+from .core.returning import parse_return
 from .core.texts import DE, lang_of, tr
 from .names import display_name, plain_name
 from .presence_proof import person_fixes
@@ -86,8 +90,19 @@ from .presence_proof import person_fixes
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_VERSION = 1
+# Ab 0.69 (ADR 0025): Personen ergeben sich aus den Einstellungen – einmal sauber neu anfangen
+MEASURE_FORMAT = 2
 NOTIFICATION_REPORT = "hauswacht_homecoming_report"
 RECENT = 10
+
+
+def measured_persons(options: Mapping[str, Any]) -> tuple[str, ...]:
+    """Personen der Anwesenheit und der Automatik („alle weg“, „Bei Rückkehr“)."""
+    found = [p for p in options.get(OPT_HOMECOMING_PERSONS, []) if isinstance(p, str)]
+    for pid in profile_ids(options):
+        found.extend(parse_automation(options, pid).away_persons)
+        found.extend(parse_return(options, pid).persons)
+    return tuple(dict.fromkeys(p for p in found if p.startswith("person.")))
 
 
 class HomecomingObserver:
@@ -100,10 +115,11 @@ class HomecomingObserver:
         on_change: Callable[[], None],
     ) -> None:
         self.hass = hass
-        self.enabled = bool(options.get(OPT_HOMECOMING_OBSERVE, False))
-        self.persons: tuple[str, ...] = tuple(
-            dict.fromkeys(p for p in options.get(OPT_HOMECOMING_PERSONS, []) if isinstance(p, str))
-        )
+        # „Messwerte sammeln“ (ADR 0025): gemessen wird für die Personen der Anwesenheit und der
+        # Automatik – keine eigene Liste mehr
+        self.enabled = measuring(options)
+        self.max_age = measure_days(options) * 86400.0
+        self.persons: tuple[str, ...] = measured_persons(options)
         raw_signals = options.get(OPT_HOMECOMING_SIGNALS, {})
         self.signals: dict[str, tuple[str, ...]] = {
             str(person): tuple(e for e in entities if isinstance(e, str))
@@ -147,7 +163,13 @@ class HomecomingObserver:
     # --- Lebenszyklus --------------------------------------------------------
 
     async def async_start(self) -> None:
+        if not self.enabled:
+            # Ausgeschaltet: keine Messwerte behalten (ADR 0025)
+            await self._store.async_remove()
+            return
         stored = await self._store.async_load() or {}
+        if stored and stored.get("format") != MEASURE_FORMAT:
+            stored = {}  # sauberer Neuanfang mit 0.69
         self.doors = list(stored.get("doors", []))
         self.arrivals = list(stored.get("arrivals", []))
         self.departures = list(stored.get("departures", []))
@@ -364,10 +386,10 @@ class HomecomingObserver:
             for person in self._owners[entity_id]:
                 changed = self._track_leaving(person, now) or changed
         if changed:
-            self.doors = prune(self.doors, now)
-            self.arrivals = prune(self.arrivals, now)
-            self.departures = prune(self.departures, now)
-            self.exit_checks = prune(self.exit_checks, now)
+            self.doors = prune(self.doors, now, self.max_age)
+            self.arrivals = prune(self.arrivals, now, self.max_age)
+            self.departures = prune(self.departures, now, self.max_age)
+            self.exit_checks = prune(self.exit_checks, now, self.max_age)
             self._store.async_delay_save(self._data, 10)
             self._rev += 1
             self._on_change()
@@ -545,6 +567,7 @@ class HomecomingObserver:
 
     def _data(self) -> dict[str, Any]:
         return {
+            "format": MEASURE_FORMAT,
             "doors": self.doors,
             "arrivals": self.arrivals,
             "departures": self.departures,
@@ -584,7 +607,7 @@ class HomecomingObserver:
                 "passage": passage,
             }
         )
-        self.entries = prune(self.entries, now)
+        self.entries = prune(self.entries, now, self.max_age)
         self._store.async_delay_save(self._data, 10)
         self._rev += 1
         self._on_change()

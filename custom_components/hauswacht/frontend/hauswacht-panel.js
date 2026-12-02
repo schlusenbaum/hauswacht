@@ -105,7 +105,7 @@ const TEXTS = {
     staleGeneralL: "Allgemein",
     staleAdviceL: "Empfehlung {h} h (ohne Melder mit eigenem Wert)",
     measTitle: "Messungen",
-    measOff: "Die Beobachtung ist aus – es wird nichts gemessen.",
+    measOff: "Messwerte sammeln ist aus – es wird nichts gemessen.",
     measSince: "Heimkommen gemessen seit {s} ({d} Tage, {n} Türöffnungen) · Weggehen gemessen seit {w} ({x} Tage)",
     measPerson: "Person",
     measHome: "Heimgekommen (mit Tür)",
@@ -197,7 +197,7 @@ const TEXTS = {
     measResetAll: "Alle Messungen zurücksetzen",
     measResetSilence: "Messung zurücksetzen",
     measAskLeaving: "Messung „Weggehen“ löschen und neu beginnen? Heimkommen und Eingänge bleiben erhalten.",
-    measAskAll: "Alle Messungen der Heimkehr-Beobachtung löschen (Heimkehr, Eingänge, Weggehen) und neu beginnen? Einstellungen bleiben unverändert.",
+    measAskAll: "Alle Messwerte löschen (Heimkehr, Eingänge, Weggehen) und neu beginnen? Einstellungen bleiben unverändert.",
     measAskSilence: "Funkstille-Messung aller Melder löschen und neu beginnen? Eigene Werte je Melder bleiben unverändert.",
     measDone: "Messung zurückgesetzt.",
     measSilenceSince: "gemessen seit {s}",
@@ -216,6 +216,17 @@ const TEXTS = {
     areas: "Bereiche",
     addArea: "Bereich anlegen",
     page: "Einstellungsseite",
+    presenceCard: "Anwesenheit",
+    measureCard: "Messwerte",
+    measureOnText: "Messwerte werden gesammelt (nur auf diesem System, {d} Tage aufbewahrt).",
+    measureOffText: "Messwerte sammeln ist aus – Empfehlungen aus Messungen gibt es dann nicht.",
+    waysShort: { ha: "Einfach", all: "Erweitert", one: "Spezial" },
+    wayHaDetail: "{e}, ab {s} s „weg“",
+    wayAllDetail: "{n} Signal(e) mit Beleg",
+    nowL: "jetzt",
+    addPerson: "Person",
+    presenceGeneral: "Allgemein",
+    noPersons: "Noch keine Person – unten hinzufügen.",
     backup: "Sichern und wiederherstellen",
     backupText: "Einstellungen als Datei sichern und wieder einspielen – vor Experimenten, beim Umzug oder als Vorlage. Beim Einspielen wählst du Abschnitte und Profile, ordnest fehlende Entitäten zu und siehst vorher, was sich ändert.",
     backupExport: "Sicherung erstellen",
@@ -392,7 +403,7 @@ const TEXTS = {
     staleGeneralL: "General",
     staleAdviceL: "recommendation {h} h (without sensors with an own value)",
     measTitle: "Measurements",
-    measOff: "The observation is off – nothing is being measured.",
+    measOff: "Collecting measurements is off – nothing is being measured.",
     measSince: "Homecoming measured since {s} ({d} days, {n} door openings) · leaving measured since {w} ({x} days)",
     measPerson: "Person",
     measHome: "Came home (with door)",
@@ -484,7 +495,7 @@ const TEXTS = {
     measResetAll: "Reset all measurements",
     measResetSilence: "Reset measurement",
     measAskLeaving: "Delete the “leaving” measurement and start again? Homecoming and entries are kept.",
-    measAskAll: "Delete all measurements of the homecoming observation (homecoming, entries, leaving) and start again? Settings stay unchanged.",
+    measAskAll: "Delete all measurements (homecoming, entries, leaving) and start again? Settings stay unchanged.",
     measAskSilence: "Delete the silence measurement of all sensors and start again? Own values per sensor stay unchanged.",
     measDone: "Measurement reset.",
     measSilenceSince: "measured since {s}",
@@ -503,6 +514,17 @@ const TEXTS = {
     areas: "Areas",
     addArea: "Add area",
     page: "Settings page",
+    presenceCard: "Presence",
+    measureCard: "Measurements",
+    measureOnText: "Measurements are collected (only on this system, kept for {d} days).",
+    measureOffText: "Collecting measurements is off – there are no recommendations from measurements.",
+    waysShort: { ha: "Simple", all: "Advanced", one: "Special" },
+    wayHaDetail: "{e}, “away” after {s} s",
+    wayAllDetail: "{n} signal(s) with proof",
+    nowL: "now",
+    addPerson: "Person",
+    presenceGeneral: "General",
+    noPersons: "No person yet – add one below.",
     backup: "Back up and restore",
     backupText: "Save the settings to a file and restore them – before experiments, when moving or as a template. When restoring you choose sections and profiles, map missing entities and see beforehand what changes.",
     backupExport: "Create backup",
@@ -1171,6 +1193,25 @@ class HauswachtPanel extends HTMLElement {
     return general + table + reset;
   }
 
+  _presenceCardHtml(h) {
+    // Eine Zeile je Person: Weg, was gerade gilt, [Ändern] (ADR 0025)
+    const name = (id) => (h.person_choices.find((c) => c.id === id) || { name: id }).name;
+    const persons = [...new Set([...(h.persons || []), ...(h.signal_persons || [])])];
+    const ways = this._t("waysShort");
+    const rows = persons
+      .map((p) => {
+        const rule = (h.presence || {})[p] || { mode: h.default_way || "all" };
+        const detail = rule.mode === "ha"
+          ? this._fmt("wayHaDetail", { e: name(rule.trigger || p), s: rule.trigger_min ?? 60 })
+          : this._fmt("wayAllDetail", { n: 1 + ((h.signals || {})[p] || []).length });
+        return `<div class="item">${this._armedOr(this._btn(`sys:person:${p}`, this._t("edit")))}<div class="n">${escHtml(name(p))}</div>
+          <div class="muted">${escHtml(`${ways[rule.mode] || rule.mode} – ${detail}`)}</div></div>`;
+      })
+      .join("");
+    const tools = this._armedOr(`<div class="tool">${this._btn("sys:person:", "+ " + this._t("addPerson"))} ${this._btn("sys:homecoming", this._t("presenceGeneral"))}</div>`);
+    return `${rows || `<div class="muted">${escHtml(this._t("noPersons"))}</div>`}${tools}${this._presenceNowHtml(h.status)}`;
+  }
+
   _presenceNowHtml(st) {
     if (!st || !st.persons || !Object.keys(st.persons).length) return "";
     const t = this._t("presenceNow");
@@ -1386,11 +1427,6 @@ class HauswachtPanel extends HTMLElement {
     ].filter(Boolean).join(" · ");
     const name = (list, id) => (list.find((c) => c.id === id) || { name: id }).name;
     const h = sys.homecoming;
-    const homeText = [
-      h.observe ? this._t("observeOn") : this._t("observeOff"),
-      h.persons.map((p) => name(h.person_choices, p)).join(", ") || null,
-      h.ssids.length ? `${this._t("ssidsL")}: ${h.ssids.join(", ")}` : null,
-    ].filter(Boolean).join(" · ");
     // Messungen (Heimkehr, Eingänge, Weggehen – ADR 0014) mit Bericht, Speichern, Zurücksetzen
     const leaving = this._measurementsHtml(h.measurements);
     const areas = sys.areas
@@ -1401,7 +1437,9 @@ class HauswachtPanel extends HTMLElement {
       this._card(this._t("restart"), `<div>${escHtml(restartText)}</div>${edit("restart")}`, "restart") +
       this._card(this._t("silence"), this._silenceHtml(sys.silence) + edit("silence"), "silence") +
       this._card(this._t("network"), `<div>${escHtml(sys.network.entities.map((e) => name(sys.network.choices, e)).join(", ") || "–")}</div>${edit("network")}`, "network") +
-      this._card(this._t("homecoming"), `<div>${escHtml(homeText)}</div>${this._presenceNowHtml(h.status)}${edit("homecoming")}${leaving}`, "homecoming") +
+      // Anwesenheit je Person und Messwerte getrennt (ADR 0025)
+      this._card(this._t("presenceCard"), this._presenceCardHtml(h), "homecoming") +
+      this._card(this._t("measureCard"), `<div>${escHtml(sys.measure?.enabled ? this._fmt("measureOnText", { d: sys.measure.days }) : this._t("measureOffText"))}</div>${edit("measure")}${sys.measure?.enabled ? leaving : ""}`, "measurements") +
       this._card(this._t("areas"), areas + this._armedOr(`<div class="tool">${this._btn("sys:area:", "+ " + this._t("addArea"))}</div>`), "areas") +
       this._card(this._t("page"), `<div>${escHtml(this._t(sys.settings_page ? "pageOn" : "pageOff"))}</div>${edit("page")}`, "settingsPage") +
       // Sichern und wiederherstellen (ADR 0024)

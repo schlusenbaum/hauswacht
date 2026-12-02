@@ -330,7 +330,7 @@ what the entity shows **now** and what that means, and in one sentence "This is 
 ##### Signals with "Hauswacht confirms" and "one is enough"
 
 The basis is the **person** in Home Assistant (`person.…`). In addition you can choose more
-**signals** per person – under **Settings page → System → Presence and homecoming observation**,
+**signals** per person – under **Settings page → System → Presence**,
 in the person's box. The [homecoming observation](observations.md#additional-signals-per-person) uses
 the same signals; you set them in one place only.
 
@@ -421,7 +421,7 @@ choice.
 
 #### Measured, recommendation and "what if"
 
-*From 0.66.0b5.* If the [homecoming observation](observations.md#homecoming-observation) runs and
+*From 0.66.0b5.* If [measurements](observations.md#collect-measurements) are collected and
 the person is observed, Hauswacht recalculates the settings on the **last 14 days**. Nothing is
 switched and nothing is saved.
 
@@ -477,7 +477,7 @@ How Hauswacht counts:
 - **Everything is estimated.** Hauswacht does not know for sure who was really outside; it infers
   it from doors and returns.
 - It uses the data the homecoming observation stores anyway: only times, no locations. How long
-  they are kept is described under [observations](observations.md#homecoming-observation).
+  they are kept is described under [observations](observations.md#collect-measurements).
 
 **If you change nothing, you notice no difference:** all boxes are ticked, leaving is set to
 "all must be away" – exactly as before 0.66. The [own trigger](#own-trigger-for-all-away) in the
@@ -554,7 +554,7 @@ the geofence – without coordinates. Until now she was never proven away for Ha
 a location, she counts as away shortly after leaving (fresh location), and "arm when all away"
 works.
 
-**Precise enough** – set under settings page → System → Presence and homecoming observation:
+**Precise enough** – set under settings page → System → Presence → General:
 
 | Setting | "outside" means | Example |
 |---|---|---|
@@ -591,7 +591,7 @@ Wi-Fi phone is asleep, although the person is there.
 
 **Persons without a location – "also door + signal (uncertain)":** if a person has no location
 (e.g. only a Wi-Fi sensor or ping), you can choose **"Proof for 'away': also door + signal
-(uncertain)"** for them under settings page → System → Presence and homecoming observation, in
+(uncertain)"** for them under settings page → System → Presence, in
 the person's box. Then this also counts as proof: an entry door opened, and **afterwards** – at most
 the **time window door + signal** later (default 5 minutes, under "More settings", with a
 recommendation from the measurement) – a signal of the person changed from "there" to "away".

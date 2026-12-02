@@ -14,7 +14,7 @@ Zwei typische Fälle:
   darf eine Haustür 5 Minuten lang auf und zu gehen. Alles andere bleibt scharf, auch die
   Hintertür.
 
-Gedacht ist der Durchgang für Profile, die **nur die Außenhaut** überwachen (Türen, Fenster).
+Gedacht ist der Durchgang für Profile, die **nur außen** überwachen (Türen, Fenster).
 Melder **im Haus** (z. B. Bewegungsmelder im Flur) bleiben scharf – der Durchgang hilft dann nur
 an den Außentüren.
 
@@ -76,7 +76,7 @@ ihr Handy heimkommt. Die Erkennung ist dieselbe wie bei
 geschaltet, sondern hereingelassen wird; das Profil bleibt scharf:
 
 - Die Person **kommt heim**: Sie war vorher **mindestens die Rückkehr-Mindestzeit sicher weg** (Standard 5 Minuten, einstellbar im Profil) und ist jetzt
-  zuhause (Personen-Entität plus die Signale unter „Anwesenheit und Heimkehr“). Ein Handy, das
+  zuhause (Personen-Entität plus die Signale unter „Anwesenheit“). Ein Handy, das
   die ganze Nacht im Haus liegt, öffnet also nichts.
 - Eine **Eingangstür** geht auf.
 - Das Handy meldet sich **bis zu x Minuten vor dem Öffnen** (Zeitfenster, Standard 5 Minuten)

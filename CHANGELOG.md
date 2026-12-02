@@ -6,6 +6,44 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-02
+
+**Messwerte statt „Beobachtung“, Anwesenheit je Person**
+([ADR 0025](docs/entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md)) – wie 0.69.0b1, dazu:
+
+### Geändert
+
+- „Werte umkehren (an = weg)“ erscheint sofort, wenn die Entität aus der Liste gewählt wird.
+- In der Sicherung heißt der Abschnitt jetzt „Anwesenheit und Einstellungen der Messwerte“.
+
+## [0.69.0b1] - 2026-12-02
+
+**Messwerte statt „Beobachtung“, Anwesenheit je Person**
+([ADR 0025](docs/entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md)).
+
+### Neu
+
+- **Karte „Anwesenheit“** (System): eine Zeile je Person; „Ändern“ öffnet ein Blatt nur für diese
+  Person – erst der Weg als Auswahlkarte (Einfach, Erweitert, Spezial), dann nur dessen Felder.
+  „+ Person“ und „Allgemein“ (Personen, „Wann gilt jemand als weg?“, Hinweis bei Widerspruch).
+- **Karte „Messwerte“** (System): „Messwerte sammeln (nur auf diesem System)“ an/aus und
+  Aufbewahrung 14, 30, 60 oder 90 Tage (Standard 30).
+- **Messwerte am Feld:** Eingangsverzögerung, „Bei Rückkehr“, Bestätigungsfenster und Wartezeit
+  der Ausgangserkennung zeigen, was gemessen wurde – mit „übernehmen“, wo es passt.
+
+### Geändert
+
+- Gemessen wird für die Personen der Anwesenheit und der Automatik – keine eigene Personenliste
+  mehr. Bei neuen Installationen ist „Messwerte sammeln“ an.
+- Ausschalten löscht alle Messwerte (nach Rückfrage).
+- Das lange Blatt „Anwesenheit und Heimkehr-Beobachtung“ entfällt.
+
+### Beim Update
+
+- Die bisherigen Messwerte werden einmal gelöscht (sauberer Neuanfang).
+- „Heimkehr beobachten“ wird zu „Messwerte sammeln“ (gleicher Wert); aufbewahrt wird jetzt
+  standardmäßig 30 statt 60 Tage.
+
 ## [0.68.0] - 2026-12-02
 
 **Anwesenheit einfacher und vorhersagbar, Sichern und wiederherstellen**

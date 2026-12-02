@@ -5,7 +5,7 @@
 
 ## Kontext
 
-Ein Profil wie „Nacht“ überwacht oft nur die Außenhaut: Haustür, Hintertür, vielleicht Fenster
+Ein Profil wie „Nacht“ überwacht oft nur außen: Haustür, Hintertür, vielleicht Fenster
 im Erdgeschoss. Zwei Alltagsfälle passen dazu bisher schlecht:
 
 1. **Jemand kommt nachts heim.** Damit es keinen Alarm gibt, muss heute jemand unscharf schalten
@@ -37,7 +37,7 @@ Profil bleibt scharf, alle anderen Melder lösen weiter aus. Zwei Richtungen:
 | Wie lange | bis die Tür wieder zu ist | Durchgangszeit (Standard 5 Minuten, einstellbar); Ende einstellbar: nach Ablauf der Zeit oder schon, wenn man zurück ist und die Tür zu ist |
 | Melder auf dem Weg | frei ab dem Einlass bis Tür zu **plus Nachlaufzeit** (Standard 60 s) | frei für die ganze Durchgangszeit |
 
-Gedacht ist der Durchgang für **Außensensoren**: Profile, die nur die Außenhaut überwachen, und
+Gedacht ist der Durchgang für **Außensensoren**: Profile, die nur außen überwachen, und
 Außenmelder auf dem Weg (Bewegungsmelder in der Einfahrt, am Gartentor, an den Mülltonnen).
 Profile mit Meldern **im Haus** dürfen ihn trotzdem einschalten; die Einstellung sagt dann
 deutlich: „Melder im Haus bleiben scharf – Durchgang hilft nur an den Außentüren.“

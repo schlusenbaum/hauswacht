@@ -37,7 +37,7 @@ right there.
 | **Alarm devices** | Sirens with their capabilities and the last test |
 | **Notifications** | Recipients per event, speakers, quiet time |
 | **People and control devices** | People with rights and credentials (PINs are never shown), PIN rules and master PIN, control devices, action codes |
-| **System** | Monitoring, restart, radio silence, radio networks, presence and homecoming, areas, settings page |
+| **System** | Monitoring, restart, radio silence, radio networks, presence, measurements, areas, settings page |
 | **Documentation** | All pages of this documentation with a short description |
 
 The page remembers the last selected tab (in this browser only).
@@ -239,7 +239,7 @@ Further down in the same tab:
 ## Editing the system
 
 The tab **System** shows the monitoring state at the top – with the buttons **homecoming
-report** and **table** to download the [homecoming observation](observations.md#homecoming-observation).
+report** and **table** to download the [measurements](observations.md#collect-measurements).
 Below it one card per topic with **"Edit"**. From 0.62, every side sheet has an **ⓘ** with an
 explanation behind every field and, where it helps, a sentence **"This is how it behaves:"** –
 e.g. for the PIN rules ("Disarming on the panel, keypad and by voice only with a PIN. Arming works
@@ -251,7 +251,8 @@ reports "problem", normal again above 6.") and the learning time.
 | **Behaviour after restart** | Restore the previous state · always armed (with a profile per area) · always disarmed; "continue a running alarm" – see [behaviour after a restart](installation.md#behaviour-after-a-restart) |
 | **Sensor radio silence** | General value (hours until "failed", 0 = off) and a table **per sensor**: longest gap, recommendation, own value – click a sensor to give it an own value. See [radio silence](sensors.md#sensor-radio-silence) Below it: since when it measures; **Reset measurement** deletes the measurement of all sensors and starts again |
 | **Radio networks and gateways** | Status sensors, e.g. the Zigbee2MQTT bridge – see [radio networks](sensors.md#monitor-radio-networks-and-gateways) |
-| **Presence and homecoming observation** | Observation on/off, persons, home Wi-Fi(s), additional signals per person – see [homecoming observation](observations.md#homecoming-observation). From 0.66.0b1 per person the table **"Which signals count?"** with ticks for **Arriving** and **Leaving**, what each signal reports **now**, the choice **"Detect leaving"** (all must be away · one is enough after a door) and a sentence on what happens – see [Arriving and leaving per signal](profiles.md#arriving-and-leaving-per-signal). *From 0.67* each person first has the choice **"How is it decided whether … is away?"** with the [three ways](profiles.md#three-ways-per-person); with "Home Assistant decides" the fields entity, "away" values, minimum duration, "Now: …" with the current value and under **Expert options** attribute, own "home" values and "unknown counts as away". Direction sensors are not ticked for leaving by default. Also the box **["Hint on contradiction"](profiles.md#hint-on-contradiction)**: "Hint after (minutes)" (default 10) and "also as a message when Home Assistant says 'away' and Hauswacht does not". Below that **"When does someone count as away?"** (from 0.61, only here): location outside **check precisely** or **simple**, under "More settings" the **time window for the proof** (default 15 minutes) with a recommendation from the "leaving" measurement and an **apply** button; per person **"Proof for 'away'"**: location only (safe) or also door + signal (uncertain, with a warning and its own time window); from 0.65.0b4 per person **"Counts as location (geofence)"** for sources without coordinates that evaluate the position ([more](profiles.md#away-only-with-proof)); warning for persons without a location – see ["away" only with proof](profiles.md#away-only-with-proof). From 0.63 the card also shows **"Who counts as home right now?"**: home/away/unknown per person with the reason, and per profile one line about what the automation and "On return" are doing right now; from 0.65.0b4 for "no proof" also what is missing, and a **Refresh** button – see [Testing presence](test-mode.md#testing-presence). Below it the block **Measurements**: view, save, reset – see [Measurements on the settings page](observations.md#measurements-on-the-settings-page) |
+| **Presence** | *From 0.69:* one row per person with the way (Simple, Advanced, Special) and **Edit** – a sheet only for this person: first the way as a choice card, then only its fields. **+ Person** adds one, **General** contains persons, "When is someone away?" and the hint on contradiction – see [three ways per person](profiles.md#three-ways-per-person) |
+| **Measurements** | *From 0.69:* "Collect measurements" on/off, keep (default 30 days) and the measurements with report, table and reset – see [measurements](observations.md#collect-measurements) |
 | **Areas** | add, rename, icon, delete (only without profiles) – see [areas](profiles.md#areas) |
 | **Settings page** | **Show in the sidebar** on/off. When hidden, only the sidebar entry disappears – the page stays reachable from the device page, "Configure" on the integration and `/hauswacht-settings` |
 | **Download configuration** | A file (JSON) for troubleshooting, with placeholders instead of names and secrets – see [Download configuration](#download-configuration) (from 0.65.0b8) |

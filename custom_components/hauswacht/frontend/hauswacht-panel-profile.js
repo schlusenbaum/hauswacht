@@ -62,7 +62,7 @@ const PT = {
     exitWaitMax: "höchstens {m}",
     exitNoDelay: "Das Profil hat keine Eingangsverzögerung – ohne sie gibt es nichts aufzuschieben.",
     passageOn: "Durchgang erlauben",
-    passageHint: "Gedacht für Profile, die nur die Außenhaut überwachen: Melder im Haus bleiben scharf – der Durchgang hilft nur an den Außentüren. Reinkommen: in der Eingangsverzögerung PIN oder Karte und eine Profil-Taste (oder die Durchgang-Taste) am Keypad. Rausgehen: solange scharf, PIN oder Karte und irgendeine Profil-Taste (es wird nie umgeschaltet) oder die Durchgang-Taste.",
+    passageHint: "Gedacht für Profile, die nur außen überwachen: Melder im Haus bleiben scharf – der Durchgang hilft nur an den Außentüren. Reinkommen: in der Eingangsverzögerung PIN oder Karte und eine Profil-Taste (oder die Durchgang-Taste) am Keypad. Rausgehen: solange scharf, PIN oder Karte und irgendeine Profil-Taste (es wird nie umgeschaltet) oder die Durchgang-Taste.",
     passageDuration: "Durchgangszeit (Minuten)",
     passageOutDoors: "Rausgehen: welche Tür",
     passageOutEnd: "Rausgehen: Ende",
@@ -126,6 +126,11 @@ const PT = {
     returnWindow: "Zeitfenster Handy und Tür (Minuten)",
     returnWindowRec: "Empfehlung: 5 Minuten. Länger macht es bequemer, aber auch etwas unsicherer.",
     returnMinAway: "Vorher mindestens weg (Minuten)",
+    measApply: "übernehmen",
+    measEntry: "Gemessen: Tür auf bis unscharf typisch {t} s, längstens {l} s ({n} Mal) → Empfehlung {r} s.",
+    measArrive: "Gemessen: Das Handy von {name} meldet „zuhause“ höchstens {s} s nach der Tür ({n} Heimkehrten).",
+    measLeave: "Gemessen: Weggehen dauert bei {name} höchstens {m} min ({n} Mal).",
+    measExit: "Gemessen: Empfehlung {r} min (so lange brauchen die Handys höchstens, bis sie „weg“ melden).",
     returnMinAwayRec: "Empfehlung: 5 Minuten. Schützt vor kurzen Ortungs-Sprüngen. Mit 0 zählt jede Rückkehr – auch wenn das Handy nur kurz „weg“ gemeldet hat.",
     returnMinAwayLow: "Unter 2 Minuten kann schon ein kurzer Ortungs-Sprung die Anlage unscharf schalten oder die Tür freigeben.",
     returnAlwaysWarn: "Achtung: In diesem Modus reicht das Handy allein. Wer das Handy einer Person hat (oder es verliert und jemand findet es), kann nach Hause kommen und die Anlage schaltet unscharf – ohne Tür, ohne PIN. Sicherer ist „Unscharf mit Türbeleg“.",
@@ -135,7 +140,7 @@ const PT = {
     approachDelay: "Eingangsverzögerung nach Annäherung (Sekunden, 0 = aus)",
     approachValid: "Annäherung gilt (Minuten)",
     approachDelayRec: "Empfehlung aus der Messung: {r} s (längste Zeit „Tür auf“ bis „zuhause“ plus Puffer).",
-    approachDelayRecDefault: "Noch keine Messung. Typisch: 60–120 s. Empfehlung kommt, sobald die Personen in der Heimkehr-Beobachtung sind und ein paar Mal heimgekommen sind.",
+    approachDelayRecDefault: "Noch keine Messung. Typisch: 60–120 s. Empfehlung kommt, sobald Messwerte gesammelt werden und die Personen ein paar Mal heimgekommen sind.",
     approachValidRec: "Empfehlung aus der Messung: {r} min (längste Zeit „nähert sich“ bis zur Tür plus 5 min).",
     approachValidRecDefault: "Empfehlung: 15 Minuten.",
     approachTooShort: "Wirkt nicht: nicht länger als die normale Eingangsverzögerung ({n} s). Verlängert wird nur, nie verkürzt.",
@@ -384,6 +389,11 @@ const PT = {
     returnWindow: "Time window phone and door (minutes)",
     returnWindowRec: "Recommendation: 5 minutes. Longer is more convenient, but also a bit less secure.",
     returnMinAway: "Away for at least (minutes)",
+    measApply: "apply",
+    measEntry: "Measured: door open to disarmed typically {t} s, at most {l} s ({n} times) → recommendation {r} s.",
+    measArrive: "Measured: {name}'s phone reports “home” at most {s} s after the door ({n} homecomings).",
+    measLeave: "Measured: leaving takes at most {m} min for {name} ({n} times).",
+    measExit: "Measured: recommendation {r} min (the phones need at most this long to report “away”).",
     returnMinAwayRec: "Recommendation: 5 minutes. Protects against short location jumps. With 0 every return counts – even if the phone reported “away” only briefly.",
     returnMinAwayLow: "Below 2 minutes, even a short location jump can disarm the system or let someone in.",
     returnAlwaysWarn: "Caution: in this mode the phone alone is enough. Whoever has a person's phone (or finds a lost one) can come home and the system disarms – without door, without PIN. “Disarm with door proof” is safer.",
@@ -393,7 +403,7 @@ const PT = {
     approachDelay: "Entry delay after approach (seconds, 0 = off)",
     approachValid: "Approach is valid for (minutes)",
     approachDelayRec: "Recommendation from the measurement: {r} s (longest time “door open” to “home” plus buffer).",
-    approachDelayRecDefault: "No measurement yet. Typical: 60–120 s. A recommendation appears once the persons are in the homecoming observation and have come home a few times.",
+    approachDelayRecDefault: "No measurement yet. Typical: 60–120 s. A recommendation appears once measurements are collected and the persons have come home a few times.",
     approachValidRec: "Recommendation from the measurement: {r} min (longest time “approaching” to the door plus 5 min).",
     approachValidRecDefault: "Recommendation: 15 minutes.",
     approachTooShort: "Has no effect: not longer than the normal entry delay ({n} s). It only extends, never shortens.",
@@ -531,6 +541,8 @@ const PROFILE_STYLE = `
   .pick-item { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 10px; font: inherit; color: var(--primary-text-color); cursor: pointer; }
   .pick-item:hover, .pick-item:focus { background: var(--secondary-background-color); }
   .pick-item .muted { font-size: .8rem; }
+  .meas { font-size: .85rem; color: var(--secondary-text-color); margin: 4px 0; }
+  .meas .b { padding: 2px 10px; font-size: .8rem; }
   .pick-empty { padding: 6px 10px; }
   .sec { font-weight: 500; margin: 18px 0 2px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
@@ -881,6 +893,7 @@ class HauswachtProfileEditor extends HTMLElement {
       ${this._more("times", `<div class="two">${this._num("reaction_time", d.reaction_time, this._t("reaction"), 1, lim.reaction)}${this._num("max_alarm_cycles", d.max_alarm_cycles, this._t("cycles"), 1, lim.cycles)}</div>`)}
 `;
     const inoutBody = `      <div class="two">${this._num("exit_delay", d.exit_delay, this._t("exit"), 0, lim.delay)}${this._num("entry_delay", d.entry_delay, this._t("entry"), 0, lim.delay)}</div>
+      ${this._measEntry(d)}
       ${this._how("times")}
       <div class="sec">${pe(this._t("secPassage"))}</div>
       <div class="chk"><input type="checkbox" data-p="enabled" ${pass.enabled ? "checked" : ""}><span>${pe(this._t("passageOn"))}${inf("passage_enabled")}</span></div>
@@ -945,7 +958,7 @@ ${this._returnSection(c, lim, t)}
       : `<div class="muted">${pe(this._t("exitInsideNone"))}</div>`;
     return `<div class="chk" style="margin-top:12px"><input type="checkbox" data-x="enabled" ${x.enabled ? "checked" : ""}><span><b>${pe(this._t("exitOn"))}</b>${inf("exit_enabled")}</span></div>
       ${x.enabled && !Number(d.entry_delay) ? `<div class="warn">${pe(this._t("exitNoDelay"))}</div>` : ""}
-      ${x.enabled ? `${x.inside.length ? "" : `<label>${pe(this._t("exitWait"))}${inf("exit_wait")}</label><input class="small" type="number" min="1" max="${max}" data-x="wait" data-num="1" value="${pe(Math.min(x.wait, max))}"> <span class="muted">${pe(this._t("exitWaitMax").replace("{m}", max))}</span>
+      ${x.enabled ? `${x.inside.length ? "" : `<label>${pe(this._t("exitWait"))}${inf("exit_wait")}</label><input class="small" type="number" min="1" max="${max}" data-x="wait" data-num="1" value="${pe(Math.min(x.wait, max))}"> <span class="muted">${pe(this._t("exitWaitMax").replace("{m}", max))}</span>${this._measExit(x, max)}
       ${this._more("exit", `<div class="chk"><input type="checkbox" data-x="expert" ${x.expert ? "checked" : ""}><span>${pe(this._t("exitExpert"))}</span></div>${x.expert ? `<div class="warn">${pe(this._t("exitExpertWarn"))}</div>` : ""}`)}`}
       <label>${pe(this._t("exitInside"))}${inf("exit_inside")}</label><div class="scroll">${inside}</div>
       ${x.inside.length ? "" : `<div class="warn">${pe(this._t("exitNoInside"))}</div>`}` : ""}
@@ -987,7 +1000,55 @@ ${this._returnSection(c, lim, t)}
       return `<input type="hidden" data-a="auto_away_delay" data-num="1" value="${pe(a.auto_away_delay)}"><div class="muted" style="margin-top:8px">${pe(this._t("windowNone"))}</div>`;
     }
     const names = proof.map((x) => x.name).join(", ");
-    return `<label>${pe(this._t("awayDelay"))}${inf("auto_away_delay")}</label>${field}<div class="muted">${pe(this._t("windowFor").replace("{names}", names))}</div>`;
+    return `<label>${pe(this._t("awayDelay"))}${inf("auto_away_delay")}</label>${field}<div class="muted">${pe(this._t("windowFor").replace("{names}", names))}</div>${this._measLeave(proof)}`;
+  }
+
+  // --- Messwerte am Feld (ADR 0025) -------------------------------------------------
+
+  _measured() {
+    return this.settings.profile_edit.measured || {};
+  }
+
+  _measLine(text, field, value, current) {
+    const apply = field && value !== null && value !== undefined && Number(current) !== Number(value)
+      ? ` <button type="button" class="b" data-measapply="${pe(field)}" data-value="${pe(value)}">${pe(this._t("measApply"))}</button>`
+      : "";
+    return `<div class="meas">📏 ${pe(text)}${apply}</div>`;
+  }
+
+  _measEntry(d) {
+    const doors = Object.values(this._measured().entry || {}).filter((x) => x.in_time);
+    if (!doors.length) return "";
+    const n = doors.reduce((sum, x) => sum + x.in_time, 0);
+    const typical = Math.max(...doors.map((x) => x.median_seconds || 0));
+    const longest = Math.max(...doors.map((x) => x.max_seconds || 0));
+    const rec = Math.max(...doors.map((x) => x.recommended_entry_delay || 0));
+    const text = this._t("measEntry").replace("{t}", typical).replace("{l}", longest).replace("{n}", n).replace("{r}", rec);
+    return this._measLine(text, "entry_delay", rec, d.entry_delay);
+  }
+
+  _measArrive(back) {
+    const arrive = this._measured().arrive || {};
+    const names = Object.fromEntries((this.settings.profile_edit.choices.persons || []).map((x) => [x.id, x.name]));
+    const rows = back.persons
+      .filter((p) => arrive[p])
+      .map((p) => this._measLine(this._t("measArrive").replace("{name}", names[p] || p).replace("{s}", arrive[p].longest_after_door).replace("{n}", arrive[p].with_door)));
+    return rows.join("");
+  }
+
+  _measLeave(proof) {
+    const leave = this._measured().leave || {};
+    return proof
+      .filter((x) => leave[x.id] && leave[x.id].longest_seconds)
+      .map((x) => this._measLine(this._t("measLeave").replace("{name}", x.name).replace("{m}", Math.ceil(leave[x.id].longest_seconds / 60)).replace("{n}", leave[x.id].with_door)))
+      .join("");
+  }
+
+  _measExit(x, max) {
+    const ok = Object.values(this._measured().leave || {}).filter((v) => v.status === "ok" && v.wait_minutes);
+    if (!ok.length) return "";
+    const rec = Math.min(max, Math.max(...ok.map((v) => v.wait_minutes)));
+    return this._measLine(this._t("measExit").replace("{r}", rec), "exit.wait", rec, x.wait);
   }
 
   _noFix(person) {
@@ -1005,7 +1066,7 @@ ${this._returnSection(c, lim, t)}
   }
 
   _approachRec(back) {
-    // Empfehlungen aus der Heimkehr-Beobachtung für die Personen der Liste
+    // Empfehlungen aus den Messwerten für die Personen der Liste
     const advice = this.settings.profile_edit.return_advice || {};
     const rows = back.persons.map((p) => advice[p]).filter(Boolean);
     const delays = rows.map((r) => r.entry_delay).filter((v) => v);
@@ -1048,6 +1109,7 @@ ${this._returnSection(c, lim, t)}
       ${this._how("return")}
       ${back.mode === "always" ? `<div class="warn">${pe(this._t("returnAlwaysWarn"))}</div>` : ""}
       ${back.mode === "off" ? "" : `<label>${pe(this._t("returnPersons"))} ${this._info("persons")}</label>${persons}`}
+      ${usesWindow ? this._measArrive(back) : ""}
       ${this._err("return")}
       ${["always", "passage"].includes(back.mode) ? `
         <label>${pe(this._t("returnMinAway"))} ${this._info("minAway")}</label>
@@ -1221,6 +1283,15 @@ ${this._returnSection(c, lim, t)}
     });
     this.shadowRoot.querySelectorAll('[data-k="enabled"], [data-k="auto_enabled"]').forEach((el) => el.addEventListener("change", redraw));
     this.shadowRoot.querySelector("[data-awayent]")?.addEventListener("change", redraw);
+    this.shadowRoot.querySelectorAll("[data-measapply]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        this._collect();
+        const value = Number(btn.dataset.value);
+        if (btn.dataset.measapply === "exit.wait") this._draft.exit_detect.wait = value;
+        else this._draft[btn.dataset.measapply] = value;
+        this._render();
+      })
+    );
     this.shadowRoot.querySelector("[data-autokind]")?.addEventListener("change", (ev) => {
       const top = this.shadowRoot.querySelector(".sheet").scrollTop;
       this._collect();
