@@ -34,11 +34,29 @@ const ST = {
     network: "Funknetz und Gateways",
     networkHint: "Sensoren, die melden, ob ein Funknetz oder Gateway läuft (z. B. Zigbee2MQTT-Bridge). Fällt es aus, meldet Hauswacht eine Störung. Art „Problem“: an = Störung, sonst: an = in Ordnung.",
     addEntity: "Sensor hinzufügen – Namen tippen oder aus der Liste wählen",
-    homecoming: "Anwesenheit und Heimkehr-Beobachtung",
+    homecoming: "Anwesenheit – allgemein",
+    homecomingIntro: "Welche Personen Hauswacht kennt und was für alle gilt. Wie Hauswacht bei einer Person entscheidet, stellst du in der Karte „Anwesenheit“ bei der Person ein.",
     observe: "Heimkehr beobachten (schaltet nichts, misst nur)",
-    persons: "Personen für die Beobachtung",
+    persons: "Personen",
     ssids: "Heim-WLAN(s), durch Komma getrennt",
-    signals: "Zusätzliche Signale je Person",
+    signals: "Zusätzliche Signale",
+    personNew: "Person hinzufügen",
+    personPick: "Welche Person?",
+    personPickHint: "Eine Person aus Home Assistant (person.…).",
+    wayQuestion: "Wie soll Hauswacht entscheiden, ob {name} weg ist?",
+    wayCards: {
+      ha: ["Einfach", "Home Assistant weiß es schon – zum Beispiel die Person selbst oder ein Helfer. Hauswacht folgt einer Entität. Empfohlen."],
+      all: ["Erweitert", "Hauswacht prüft selbst: alle Signale müssen „weg“ sagen, dazu braucht es einen Beleg (Ortung draußen oder Tür + Ortung)."],
+      one: ["Spezial", "Nach dem Öffnen einer Eingangstür reicht ein einziges Signal „weg“ – schneller, aber weniger streng."],
+    },
+    measureTitle: "Messwerte",
+    measureIntro: "Hauswacht misst still im Hintergrund, wie lange Handys, WLAN und Türen beim Heimkommen und Weggehen brauchen – und schlägt daraus Zeiten vor (Eingangsverzögerung, Zeitfenster, Bestätigungsfenster, Wartezeit der Ausgangserkennung). Es schaltet nichts.",
+    measureOn: "Messwerte sammeln (nur auf diesem System)",
+    measureDays: "Aufbewahren",
+    measureDaysN: "{d} Tage",
+    measurePrivacy: "Gespeichert werden nur Zeitpunkte, Entitäten und Dauern – keine Orte. Ältere Werte werden gelöscht. Messwerte kommen nie in eine Sicherung.",
+    measureOffWarn: "Beim Ausschalten löscht Hauswacht alle bisherigen Messwerte. Die Empfehlungen fehlen dann, bis wieder gemessen wird.",
+    measureOffConfirm: "Ja, Messwerte ausschalten und löschen",
     signalsHint: "Gelten auch für die Profil-Automatik („alle weg“, „Rückkehr“) – z. B. WLAN-Sensor der Companion App.",
     wiOff: "Messwerte und Empfehlung gibt es, sobald die Heimkehr-Beobachtung läuft (oben „Heimkehr beobachten“).",
     wiNotObserved: "{name} wird nicht beobachtet – keine Messwerte. Für Messwerte {name} oben bei „Personen für die Beobachtung“ eintragen.",
@@ -159,7 +177,8 @@ const ST = {
     weakRecDefault: "Empfehlung: 5 Minuten.",
     weakRecMeasured: "Empfehlung: {r} Minuten – gemessen: ein Signal meldete „weg“ bis zu {m} Minuten nach der Tür, plus 2 Minuten Puffer.",
     proofTitle: "Wann gilt jemand als weg?",
-    proofIntro: "Gilt für die Profil-Automatik („Scharf, wenn alle weg“, „Bei Rückkehr“) und die Beobachtung. Ein schlafendes Handy (WLAN weg) macht niemanden abwesend – es braucht einen Beleg: eine Ortung außerhalb (Companion App, iCloud3, GPS-Tracker). WLAN, Ping und Bluetooth bestätigen nur – außer du stellst bei einer Person oben „auch Tür + Signal“ ein.",
+    addPerson: "Person hinzufügen – Namen tippen oder aus der Liste wählen",
+    proofIntro: "Gilt nur für Personen mit „Erweitert“ oder „Spezial“ – bei „Einfach“ entscheidet Home Assistant. Ein schlafendes Handy (WLAN weg) macht niemanden abwesend – es braucht einen Beleg: eine Ortung außerhalb (Companion App, iCloud3, GPS-Tracker). WLAN, Ping und Bluetooth bestätigen nur – außer du stellst bei der Person „auch Tür + Signal“ ein.",
     proofAccuracy: "Ortung außerhalb prüfen",
     proofAccuracies: { strict: "genau prüfen (empfohlen)", simple: "einfach" },
     proofWindow: "Zeitfenster für den Beleg (Minuten)",
@@ -277,6 +296,8 @@ const ST = {
     minutes: "Minuten (0 = Anlernen aus)",
     learnHint: "So lange merkt sich Hauswacht eine unbekannte Karte, die an einem Keypad oder Leser gelesen wurde, zum Anlernen. 0 = Anlernen aus.",
     errors: {
+      measure_off_confirm: "Bitte bestätigen, dass die Messwerte gelöscht werden.",
+      measure_days: "Bitte eine Aufbewahrung wählen.",
       restart_needs_profile: "„Immer scharf“ braucht mindestens ein Alarmprofil.",
       area_has_profiles: "Diesem Bereich gehören noch Alarmprofile – erst die Profile löschen oder einem anderen Bereich zuordnen.",
       area_name_taken: "Diesen Namen hat bereits ein anderer Bereich.",
@@ -330,11 +351,29 @@ const ST = {
     network: "Radio networks and gateways",
     networkHint: "Sensors that report whether a radio network or gateway is running (e.g. Zigbee2MQTT bridge). If it fails, Hauswacht reports a fault. Class “problem”: on = fault, otherwise: on = OK.",
     addEntity: "Add sensor – type a name or pick from the list",
-    homecoming: "Presence and homecoming observation",
+    homecoming: "Presence – general",
+    homecomingIntro: "Which persons Hauswacht knows and what applies to all. How Hauswacht decides for a person is set in the card “Presence” at the person.",
     observe: "Observe homecoming (switches nothing, only measures)",
-    persons: "Persons for the observation",
+    persons: "Persons",
     ssids: "Home Wi-Fi(s), separated by commas",
-    signals: "Additional signals per person",
+    signals: "Additional signals",
+    personNew: "Add person",
+    personPick: "Which person?",
+    personPickHint: "A person from Home Assistant (person.…).",
+    wayQuestion: "How should Hauswacht decide whether {name} is away?",
+    wayCards: {
+      ha: ["Simple", "Home Assistant already knows – for example the person itself or a helper. Hauswacht follows one entity. Recommended."],
+      all: ["Advanced", "Hauswacht checks for itself: all signals must say “away”, and it needs proof (location outside or door + location)."],
+      one: ["Special", "After an entry door was opened, a single “away” signal is enough – faster, but less strict."],
+    },
+    measureTitle: "Measurements",
+    measureIntro: "Hauswacht quietly measures in the background how long phones, Wi-Fi and doors take when coming home and leaving – and suggests times from that (entry delay, time window, confirmation window, waiting time of the exit detection). It switches nothing.",
+    measureOn: "Collect measurements (only on this system)",
+    measureDays: "Keep",
+    measureDaysN: "{d} days",
+    measurePrivacy: "Only times, entities and durations are stored – no locations. Older values are deleted. Measurements are never part of a backup.",
+    measureOffWarn: "When switching off, Hauswacht deletes all measurements so far. The recommendations are missing until measuring again.",
+    measureOffConfirm: "Yes, switch off and delete measurements",
     signalsHint: "Also apply to the profile automation (“everyone away”, “arrival”) – e.g. the Wi-Fi sensor of the companion app.",
     wiOff: "Measurements and recommendation are available as soon as the homecoming observation runs (“Observe homecoming” above).",
     wiNotObserved: "{name} is not observed – no measurements. For measurements, add {name} above under “Persons for the observation”.",
@@ -455,7 +494,8 @@ const ST = {
     weakRecDefault: "Recommendation: 5 minutes.",
     weakRecMeasured: "Recommendation: {r} minutes – measured: a signal reported “away” up to {m} minutes after the door, plus 2 minutes buffer.",
     proofTitle: "When does someone count as away?",
-    proofIntro: "Applies to the profile automation (“arm when all away”, “On return”) and the observation. A sleeping phone (Wi-Fi gone) makes nobody away – it needs proof: a location outside (Companion app, iCloud3, GPS tracker). Wi-Fi, ping and Bluetooth only confirm – unless you set “also door + signal” for a person above.",
+    addPerson: "Add person – type a name or pick from the list",
+    proofIntro: "Only applies to persons with “Advanced” or “Special” – with “Simple” Home Assistant decides. A sleeping phone (Wi-Fi gone) makes nobody away – it needs proof: a location outside (Companion app, iCloud3, GPS tracker). Wi-Fi, ping and Bluetooth only confirm – unless you set “also door + signal” for the person.",
     proofAccuracy: "Check location outside",
     proofAccuracies: { strict: "check precisely (recommended)", simple: "simple" },
     proofWindow: "Time window for the proof (minutes)",
@@ -573,6 +613,8 @@ const ST = {
     minutes: "Minutes (0 = learning off)",
     learnHint: "This long Hauswacht remembers an unknown card read at a keypad or reader for learning. 0 = learning off.",
     errors: {
+      measure_off_confirm: "Please confirm that the measurements are deleted.",
+      measure_days: "Please choose how long to keep them.",
       restart_needs_profile: "“Always armed” needs at least one alarm profile.",
       area_has_profiles: "This area still has alarm profiles – delete them or move them to another area first.",
       area_name_taken: "Another area already has this name.",
@@ -604,6 +646,8 @@ const HELP = {
   silence: "silence",
   network: "network",
   homecoming: "homecoming",
+  person: "homecoming",
+  measure: "measurements",
   area: "areas",
   page: "settingsPage",
   pinrules: "pinRules",
@@ -632,11 +676,13 @@ class HauswachtSystemEditor extends HTMLElement {
     if (kind === "restart") this._draft = copy(sys.restart);
     else if (kind === "silence") this._draft = copy(sys.silence);
     else if (kind === "network") this._draft = copy(sys.network);
-    else if (kind === "homecoming") {
+    else if (kind === "homecoming" || kind === "person") {
       this._draft = copy(sys.homecoming);
+      this._person = kind === "person" ? this.item || null : null;
       this._whatif = null;
       this._wiDirty = false;
     }
+    else if (kind === "measure") this._draft = { ...copy(sys.measure), was: sys.measure.enabled, confirm: false };
     else if (kind === "page") this._draft = { enabled: sys.settings_page };
     else if (kind === "pinrules") this._draft = { ...copy(sys.pin_rules), master_pin: "", remove_master_pin: false };
     else if (kind === "learn") this._draft = { minutes: sys.controls.learn_minutes };
@@ -728,7 +774,7 @@ class HauswachtSystemEditor extends HTMLElement {
     return r;
   }
 
-  _presenceTable(person, d) {
+  _presenceTable(person, d, withWay = true) {
     // Anwesenheit je Person (ADR 0021): je Signal Ankommen/Weggehen, Weggehen-Regel, Klartext
     const rule = this._presRule(person, d);
     const pname = (d.person_choices.find((c) => c.id === person) || { name: person }).name;
@@ -753,10 +799,11 @@ class HauswachtSystemEditor extends HTMLElement {
     const waySelect = `<label>${se(this._t("wayLabel").replaceAll("{name}", pname))} ${this._info("presMode", person)}</label>
       <select data-pmode="${se(person)}">${["ha", "all", "one"].map((m) => `<option value="${m}" ${rule.mode === m ? "selected" : ""}>${se(ways[m])}</option>`).join("")}</select>
       <div class="muted">${se(this._t("wayHint")[rule.mode] || "")}</div>`;
+    const way = withWay ? waySelect : "";
     if (rule.mode === "ha") {
-      return `${this._presenceUses(person, pname, d)}<div class="pres">${waySelect}${this._haBlock(person, pname, rule, d)}</div>`;
+      return `${this._presenceUses(person, pname, d)}<div class="pres">${way}${this._haBlock(person, pname, rule, d)}</div>`;
     }
-    return `${this._presenceUses(person, pname, d)}<div class="pres">${waySelect}<b>${se(this._t("presTitle"))}</b>${this._info("presence", person)}
+    return `${this._presenceUses(person, pname, d)}<div class="pres">${way}<b>${se(this._t("presTitle"))}</b>${this._info("presence", person)}
       <div class="ptwrap"><table class="pt"><thead><tr><th>${se(this._t("presSignal"))}</th><th>${se(this._t("presArrive"))}</th><th>${se(this._t("presLeave"))}</th><th>${se(this._t("presNow"))}</th></tr></thead><tbody>${body}</tbody></table></div>
       ${one ? `<div class="chk"><input type="checkbox" data-pdoor="${se(person)}" ${rule.door ? "checked" : ""}><span>${se(this._t("presDoor"))}${this._info("presDoor", person)}</span></div>` : ""}
       ${one && !rule.door ? `<div class="warn">${se(this._t("presNoDoorWarn").replaceAll("{name}", pname))}</div>` : ""}
@@ -1110,7 +1157,7 @@ class HauswachtSystemEditor extends HTMLElement {
   _entityList(where, list, choices) {
     const name = (id) => (choices.find((c) => c.id === id) || { name: id }).name;
     const chips = list.map((id, i) => `<span class="chip" title="${se(id)}">${se(name(id))}<button class="x" data-rm="${where}:${i}">✕</button></span>`).join("");
-    return `<div class="chips">${chips}</div><input list="hw-sys-${where.split(":")[0]}" data-add="${se(where)}" placeholder="${se(this._t("addEntity"))}">`;
+    return `<div class="chips">${chips}</div><input list="hw-sys-${where.split(":")[0]}" data-add="${se(where)}" placeholder="${se(this._t(where === "per" ? "addPerson" : "addEntity"))}">`;
   }
 
   // Eine Entität wählen: Eingabe mit Vorschlägen (Name oder ID)
@@ -1153,17 +1200,47 @@ class HauswachtSystemEditor extends HTMLElement {
         ${this._entityList("net", d.entities, d.choices)}${this._datalist("net", d.choices)}`;
     }
     if (k === "homecoming") {
-      const persons = [...new Set([...d.persons, ...d.signal_persons])];
-      const signals = persons
-        .map((p, i) => `<div class="box"><b>${se((d.person_choices.find((c) => c.id === p) || { name: p }).name)}</b>${this._entityList(`sig:${i}`, d.signals[p] || [], d.signal_choices)}${this._presenceTable(p, d)}${this._presRule(p, d).mode === "all" ? this._weakPick(p, d) + this._geofencePick(p, d) : ""}</div>`)
-        .join("");
-      return `<h2>${se(this._t("homecoming"))}</h2>
-        ${this._chk("observe", d.observe, this._t("observe"))}
+      // Anwesenheit – allgemein (ADR 0025): Personen und was für alle gilt
+      return `<h2>${se(this._t("homecoming"))}</h2><div class="muted">${se(this._t("homecomingIntro"))}</div>
         ${this._lab("persons", this._t("persons"))}${this._entityList("per", d.persons, d.person_choices)}${this._datalist("per", d.person_choices)}
-        ${this._lab("ssids", this._t("ssids"))}<input data-f="ssids" value="${se(d.ssids.join(", "))}">
-        ${this._lab("signals", this._t("signals"))}<div class="muted">${se(this._t("signalsHint"))}</div>${signals}${this._datalist("sig", d.signal_choices)}
-        <div class="box" data-wihouse></div>
         ${this._proofForm(d)}`;
+    }
+    if (k === "person") {
+      // Eine Person (ADR 0025): erst der Weg, dann nur dessen Felder
+      const person = this._person;
+      if (!person) {
+        const free = d.person_choices.filter((c) => !d.persons.includes(c.id) && !(d.signal_persons || []).includes(c.id));
+        return `<h2>${se(this._t("personNew"))}</h2>
+          <label>${se(this._t("personPick"))}</label>
+          <select data-newperson><option value="">–</option>${free.map((c) => `<option value="${se(c.id)}">${se(c.name)}</option>`).join("")}</select>
+          <div class="muted">${se(this._t("personPickHint"))}</div>`;
+      }
+      const pname = (d.person_choices.find((c) => c.id === person) || { name: person }).name;
+      const rule = this._presRule(person, d);
+      const cards = ["ha", "all", "one"]
+        .map((m) => {
+          const [title, text] = this._t("wayCards")[m];
+          return `<label class="way${rule.mode === m ? " on" : ""}"><input type="radio" name="way" data-pway="${se(person)}" value="${m}" ${rule.mode === m ? "checked" : ""}>
+            <span><b>${se(title)}</b><br><span class="muted">${se(text)}</span></span></label>`;
+        })
+        .join("");
+      const index = this._persons(d).indexOf(person);
+      const extra = rule.mode === "ha"
+        ? ""
+        : `${this._lab("signals", this._t("signals"))}${this._entityList(`sig:${index}`, d.signals[person] || [], d.signal_choices)}${this._datalist("sig", d.signal_choices)}
+          ${this._lab("ssids", this._t("ssids"))}<input data-f="ssids" value="${se((Array.isArray(d.ssids) ? d.ssids : [d.ssids]).join(", "))}">`;
+      return `<h2>${se(pname)}</h2>
+        <label>${se(this._t("wayQuestion").replace("{name}", pname))}</label><div class="ways">${cards}</div>
+        ${extra}${this._presenceTable(person, d, false)}
+        ${rule.mode === "all" ? this._weakPick(person, d) + this._geofencePick(person, d) : ""}`;
+    }
+    if (k === "measure") {
+      const off = d.was && !d.enabled;
+      return `<h2>${se(this._t("measureTitle"))}</h2><div class="muted">${se(this._t("measureIntro"))}</div>
+        ${this._chk("enabled", d.enabled, this._t("measureOn"))}
+        ${d.enabled ? `<label>${se(this._t("measureDays"))}</label>${this._select("days", String(d.days), d.choices.map((n) => [String(n), this._t("measureDaysN").replace("{d}", n)]))}` : ""}
+        <div class="muted">${se(this._t("measurePrivacy"))}</div>
+        ${off ? `<div class="warn">${se(this._t("measureOffWarn"))}</div>${this._chk("confirm", d.confirm, this._t("measureOffConfirm"))}${this._err("confirm")}` : ""}`;
     }
     if (k === "area") {
       return `<h2>${se(this.item ? this._t("area") : this._t("areaNew"))}</h2>
@@ -1236,10 +1313,14 @@ class HauswachtSystemEditor extends HTMLElement {
       if (el.value) d.profiles[el.dataset.rp] = el.value;
       else delete d.profiles[el.dataset.rp];
     });
-    if (this.kind === "homecoming" && typeof d.ssids === "string") {
+    const presence = this.kind === "homecoming" || this.kind === "person";
+    if (presence && typeof d.ssids === "string") {
       d.ssids = d.ssids.split(",").map((s) => s.trim()).filter(Boolean);
     }
-    if (this.kind === "homecoming") {
+    if (this.kind === "measure") {
+      d.days = Number(d.days) || 30;
+    }
+    if (presence) {
       d.proof_window = Number(d.proof_window) || 15;
       d.proof_weak_window = Number(d.proof_weak_window) || 5;
       root.querySelectorAll("[data-weak]").forEach((el) => {
@@ -1275,6 +1356,11 @@ class HauswachtSystemEditor extends HTMLElement {
         rule.leave_on = rule.leave_on.filter((x) => x !== id);
         if (el.checked) rule.leave_on.push(id);
       });
+      root.querySelectorAll("[data-pway]:checked").forEach((el) => {
+        const rule = this._presRule(el.dataset.pway, d);
+        rule.mode = el.value;
+        if (rule.mode === "ha" && !rule.trigger) rule.trigger = el.dataset.pway;
+      });
       root.querySelectorAll("[data-pmode]").forEach((el) => {
         const rule = this._presRule(el.dataset.pmode, d);
         rule.mode = el.value;
@@ -1305,13 +1391,16 @@ class HauswachtSystemEditor extends HTMLElement {
     }
   }
 
+  _persons(d) {
+    return [...new Set([...d.persons, ...(d.signal_persons || [])])];
+  }
+
   _list(where) {
     const d = this._draft;
     const [kind, index] = where.split(":");
     if (kind === "net") return d.entities;
     if (kind === "per") return d.persons;
-    const persons = [...new Set([...d.persons, ...d.signal_persons])];
-    const person = persons[Number(index)];
+    const person = this._persons(d)[Number(index)];
     d.signals[person] = d.signals[person] || [];
     return d.signals[person];
   }
@@ -1331,8 +1420,13 @@ class HauswachtSystemEditor extends HTMLElement {
         return ["silence_save", { hours: Number(d.hours) }];
       case "network":
         return ["network_save", { entities: d.entities }];
+      case "measure":
+        return ["measure_save", { enabled: !!d.enabled, days: Number(d.days) || 30, confirm: !!d.confirm }];
+      case "person":
+        if (!this._person) return null;
+      // eslint-disable-next-line no-fallthrough
       case "homecoming":
-        return ["homecoming_save", { observe: d.observe, persons: d.persons, ssids: d.ssids, signals: d.signals, proof_window: d.proof_window, proof_accuracy: d.proof_accuracy, proof_weak: d.proof_weak, proof_weak_window: d.proof_weak_window, proof_geofence: d.proof_geofence || [], presence: d.presence || {}, conflict_minutes: Number(d.conflict_minutes) || 10, conflict_notify: !!d.conflict_notify }];
+        return ["homecoming_save", { persons: d.persons, ssids: d.ssids, signals: d.signals, proof_window: d.proof_window, proof_accuracy: d.proof_accuracy, proof_weak: d.proof_weak, proof_weak_window: d.proof_weak_window, proof_geofence: d.proof_geofence || [], presence: d.presence || {}, conflict_minutes: Number(d.conflict_minutes) || 10, conflict_notify: !!d.conflict_notify }];
       case "area":
         return ["area_save", { id: this.item, name: d.name, icon: d.icon }];
       case "page":
@@ -1402,9 +1496,13 @@ class HauswachtSystemEditor extends HTMLElement {
       table.pt th:nth-child(4) { width: 5.6em; }
       table.pt th:nth-child(2), table.pt th:nth-child(3), table.pt td.c { text-align: center; }
       table.pt th { overflow-wrap: normal; hyphens: auto; }
-      details.more summary { cursor: pointer; color: var(--primary-color); }`;
+      details.more summary { cursor: pointer; color: var(--primary-color); }
+      .ways { display: grid; gap: 8px; margin: 6px 0 10px; }
+      label.way { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; cursor: pointer; margin: 0; font-weight: normal; }
+      label.way.on { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color) inset; }
+      label.way input { width: auto; margin: 3px 0 0; flex: none; }`;
     this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + style + (window.HauswachtAdvisor?.style || "")}</style><div class="sheet">${this._form()}
-      ${this.kind === "homecoming" ? `<div class="advice" data-advice></div>` : ""}
+      ${this.kind === "homecoming" || this.kind === "person" ? `<div class="advice" data-advice></div>` : ""}
       ${["restart", "area"].includes(this.kind) ? "" : this._err("base")}
       ${this.kind === "helper" ? ["upper", "lower", "hysteresis", "type", "target"].map((k) => this._err(k)).join("") : ""}
       <div class="bar">${canSave ? `<button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${se(this._busy ? this._t("saving") : this._t("save"))}</button>` : ""}
@@ -1413,7 +1511,7 @@ class HauswachtSystemEditor extends HTMLElement {
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
     window.HauswachtDocs?.decorate(this.shadowRoot, HELP[this.kind], this._lang);
     this._wire();
-    if (this.kind === "homecoming") {
+    if (this.kind === "homecoming" || this.kind === "person") {
       this._showAdvice();
       this._scheduleAdvice();
       this._wiFill();
@@ -1434,8 +1532,10 @@ class HauswachtSystemEditor extends HTMLElement {
     const advisor = window.HauswachtAdvisor;
     if (!advisor || !this.isConnected || !this.shadowRoot.querySelector("[data-advice]")) return;
     this._collect();
+    const payload = this._payload();
+    if (!payload) return;
     const seq = (this._adviceSeq = (this._adviceSeq || 0) + 1);
-    const [action, data] = this._payload();
+    const [action, data] = payload;
     const result = await advisor.check(this.hass, action, data, this._lang);
     if (seq !== this._adviceSeq) return;
     this._advice = (result.findings || []).filter((f) => PRESENCE_CODES.includes(f.code));
@@ -1531,7 +1631,7 @@ class HauswachtSystemEditor extends HTMLElement {
     );
     root.querySelectorAll("[data-weak]").forEach((el) => el.addEventListener("change", redraw));
     root
-      .querySelectorAll("[data-pa], [data-pl], [data-plon], [data-pmode], [data-pdoor], [data-ptrig], [data-ptaway], [data-ptinv], [data-pthome], [data-ptattr], [data-ptunk], [data-ptmin]")
+      .querySelectorAll("[data-pa], [data-pl], [data-plon], [data-pmode], [data-pway], [data-pdoor], [data-ptrig], [data-ptaway], [data-ptinv], [data-pthome], [data-ptattr], [data-ptunk], [data-ptmin]")
       .forEach((el) => el.addEventListener("change", redraw));
     root.querySelectorAll("[data-geo]").forEach((el) => el.addEventListener("change", () => this._scheduleAdvice?.()));
     root.querySelector('[data-f="proof_window"]')?.addEventListener("input", (ev) => {
@@ -1539,10 +1639,19 @@ class HauswachtSystemEditor extends HTMLElement {
       if (how) how.textContent = this._proofHow({ ...this._draft, proof_window: Number(ev.target.value) || this._draft.proof_window });
     });
     root.querySelector('[data-f="proof_accuracy"]')?.addEventListener("change", redraw);
+    // Neue Person (ADR 0025): auswählen, dann gleich ihr Blatt
+    root.querySelector("[data-newperson]")?.addEventListener("change", (ev) => {
+      const person = ev.target.value;
+      if (!person) return;
+      this._collect();
+      if (!this._draft.persons.includes(person)) this._draft.persons.push(person);
+      this._person = person;
+      this._render();
+    });
     // Auswahl, die andere Felder ein- oder ausblendet
     root.querySelectorAll('[data-f="behavior"], [data-f="action"], [data-b="enabled"]').forEach((el) => el.addEventListener("change", redraw));
     // „So verhält sich das:“ nach jeder Änderung neu (0.62)
-    if (["pinrules", "silence", "learn", "helper"].includes(this.kind)) {
+    if (["pinrules", "silence", "learn", "helper", "measure"].includes(this.kind)) {
       root.querySelectorAll("[data-b], [data-f]").forEach((el) => el.addEventListener("change", redraw));
     }
   }
