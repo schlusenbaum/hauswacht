@@ -645,5 +645,5 @@ def _advisor_errors(
             "text": f["text"],
             "where": (ADVISOR_WHERE if f["profile"] else ADVISOR_WHERE_SYSTEM)[language],
         }
-        for f in errors(check(hass, main, main.entry.options, language))
+        for f in errors(check(hass, main, main.entry.options, language, automations=False))
     ]

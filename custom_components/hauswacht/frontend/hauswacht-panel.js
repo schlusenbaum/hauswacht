@@ -228,6 +228,20 @@ const TEXTS = {
     presenceGeneral: "Allgemein",
     noPersons: "Noch keine Person – unten hinzufügen.",
     backup: "Sichern und wiederherstellen",
+    autoCard: "Automationen mit Hauswacht",
+    autoIntro: "Diese Automationen und Skripte benutzen Hauswacht. Hauswacht liest sie nur – ändern kannst du sie in Home Assistant. Entitäten, die nur über Umwege vorkommen (z. B. über eine Gruppe), erkennt Hauswacht nicht.",
+    autoNone: "Keine Automation und kein Skript nutzt Hauswacht. Beispiele stehen in der Doku unter „Beispiele“.",
+    autoOn: "an",
+    autoOff: "aus",
+    autoLast: "zuletzt {t}",
+    autoNever: "noch nie ausgeführt",
+    autoScript: "Skript",
+    autoEvent: "Ereignis hauswacht_event",
+    autoProfiles: "Profile: {p}",
+    autoUnknown: "⚠ Profil „{p}“ gibt es nicht",
+    autoMissing: "⚠ {e} gibt es nicht (mehr)",
+    autoOpen: "Öffnen",
+    autoYaml: "nur in YAML",
     backupText: "Einstellungen als Datei sichern und wieder einspielen – vor Experimenten, beim Umzug oder als Vorlage. Beim Einspielen wählst du Abschnitte und Profile, ordnest fehlende Entitäten zu und siehst vorher, was sich ändert.",
     backupExport: "Sicherung erstellen",
     backupImport: "Sicherung einspielen",
@@ -526,6 +540,20 @@ const TEXTS = {
     presenceGeneral: "General",
     noPersons: "No person yet – add one below.",
     backup: "Back up and restore",
+    autoCard: "Automations using Hauswacht",
+    autoIntro: "These automations and scripts use Hauswacht. Hauswacht only reads them – you change them in Home Assistant. Entities that only appear indirectly (e.g. via a group) are not detected.",
+    autoNone: "No automation or script uses Hauswacht. Examples are in the docs under “Examples”.",
+    autoOn: "on",
+    autoOff: "off",
+    autoLast: "last {t}",
+    autoNever: "never run",
+    autoScript: "Script",
+    autoEvent: "event hauswacht_event",
+    autoProfiles: "Profiles: {p}",
+    autoUnknown: "⚠ Profile “{p}” does not exist",
+    autoMissing: "⚠ {e} does not exist (any more)",
+    autoOpen: "Open",
+    autoYaml: "YAML only",
     backupText: "Save the settings to a file and restore them – before experiments, when moving or as a template. When restoring you choose sections and profiles, map missing entities and see beforehand what changes.",
     backupExport: "Create backup",
     backupImport: "Restore backup",
@@ -677,6 +705,7 @@ const PANEL_STYLE = `
   .sirentest { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
   .sirentest .warn { color: var(--error-color); margin-bottom: 6px; }
   .report .warn { color: var(--warning-color); }
+  .item .warn { color: var(--warning-color); }
   .sirentest .st-ok { display: block; margin: 6px 0; cursor: pointer; }
   .meas { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
   .meas > .n { font-weight: 500; margin-bottom: 4px; }
@@ -901,11 +930,12 @@ class HauswachtPanel extends HTMLElement {
     this._error = null;
     this._scenarios = undefined;
     try {
-      [this._data, this._settings, this._advice, this._backupStatus] = await Promise.all([
+      [this._data, this._settings, this._advice, this._backupStatus, this._automations] = await Promise.all([
         this._hass.callWS({ type: "hauswacht/overview" }),
         this._hass.callWS({ type: "hauswacht/settings/get" }).catch(() => null),
         this._fetchAdvice(),
         this._hass.callWS({ type: "hauswacht/backup/status" }).catch(() => null),
+        this._fetchAutomations(),
       ]);
     } catch (err) {
       this._data = null;
@@ -926,6 +956,7 @@ class HauswachtPanel extends HTMLElement {
         this._data = await this._hass.callWS({ type: "hauswacht/overview" });
         this._advice = await this._fetchAdvice();
         this._backupStatus = await this._hass.callWS({ type: "hauswacht/backup/status" }).catch(() => null);
+        this._automations = await this._fetchAutomations();
         this._scenarios = undefined;
         this._error = null;
         break;
@@ -1413,6 +1444,52 @@ class HauswachtPanel extends HTMLElement {
     }
   }
 
+  // --- Automationen mit Hauswacht (ADR 0026): nur lesen, Link in den Editor von HA ------------
+
+  async _fetchAutomations() {
+    try {
+      return await this._hass.callWS({ type: "hauswacht/automations/list" });
+    } catch (_err) {
+      return null; // ältere Version oder kein Zugriff – Karte entfällt
+    }
+  }
+
+  _automationsHtml(a) {
+    if (!a.items.length) return `<div class="muted">${escHtml(this._t("autoNone"))}</div>`;
+    const rows = a.items
+      .map((i) => {
+        const uses = [
+          ...i.entities.map((e) => (a.names || {})[e] || e),
+          ...(i.event ? [this._t("autoEvent")] : []),
+        ];
+        const when = i.last ? this._fmt("autoLast", { t: new Date(i.last).toLocaleString(this._lang) }) : this._t("autoNever");
+        const facts = [
+          i.kind === "script" ? this._t("autoScript") : null,
+          i.kind === "automation" ? this._t(i.on ? "autoOn" : "autoOff") : null,
+          i.kind === "automation" ? when : null,
+          uses.join(", "),
+          i.profiles.length ? this._fmt("autoProfiles", { p: i.profiles.join(", ") }) : null,
+        ].filter(Boolean).join(" · ");
+        const warn = [
+          ...(i.unknown_profiles || []).map((p) => this._fmt("autoUnknown", { p })),
+          ...(i.missing || []).map((e) => this._fmt("autoMissing", { e })),
+        ].map((w) => `<div class="warn">${escHtml(w)}</div>`).join("");
+        const url = i.edit_id ? `/config/${i.kind}/edit/${encodeURIComponent(i.edit_id)}` : "";
+        const open = url
+          ? `<button class="e" data-a="open-url" data-url="${escHtml(url)}">${escHtml(this._t("autoOpen"))}</button>`
+          : `<span class="muted" style="float:right">${escHtml(this._t("autoYaml"))}</span>`;
+        return `<div class="item">${open}<div class="n">${escHtml(i.name)}</div><div class="muted">${escHtml(facts)}</div>${warn}</div>`;
+      })
+      .join("");
+    return `<div class="muted">${escHtml(this._t("autoIntro"))}</div>${rows}`;
+  }
+
+  _openUrl(url) {
+    if (!url || !url.startsWith("/config/")) return;
+    window.history.pushState(null, "", url);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
   _systemTab(view) {
     const parts = view._parts();
     const sys = this._settings?.system;
@@ -1440,6 +1517,8 @@ class HauswachtPanel extends HTMLElement {
       // Anwesenheit je Person und Messwerte getrennt (ADR 0025)
       this._card(this._t("presenceCard"), this._presenceCardHtml(h), "homecoming") +
       this._card(this._t("measureCard"), `<div>${escHtml(sys.measure?.enabled ? this._fmt("measureOnText", { d: sys.measure.days }) : this._t("measureOffText"))}</div>${edit("measure")}${sys.measure?.enabled ? leaving : ""}`, "measurements") +
+      // Automationen mit Hauswacht (ADR 0026) – nur lesen
+      (this._automations ? this._card(this._t("autoCard"), this._automationsHtml(this._automations), "automations") : "") +
       this._card(this._t("areas"), areas + this._armedOr(`<div class="tool">${this._btn("sys:area:", "+ " + this._t("addArea"))}</div>`), "areas") +
       this._card(this._t("page"), `<div>${escHtml(this._t(sys.settings_page ? "pageOn" : "pageOff"))}</div>${edit("page")}`, "settingsPage") +
       // Sichern und wiederherstellen (ADR 0024)
@@ -1993,6 +2072,7 @@ class HauswachtPanel extends HTMLElement {
         else if (action === "export") this._downloadExport();
         else if (action === "backup-export" || action === "backup-import") this._openBackup(action.slice(7));
         else if (action === "backup-undo") this._undoBackup();
+        else if (action === "open-url") this._openUrl(button.dataset.url);
         else if (action.startsWith("reset-")) this._resetMeasurement(action.slice(6));
       })
     );

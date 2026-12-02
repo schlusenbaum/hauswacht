@@ -294,6 +294,10 @@ unlocks when someone disarms briefly at night (letting the dog out) or after an 
 still want it, build it deliberately yourself – and preferably only unlock on disarming **by the
 time**, not on every disarm.
 
+Afterwards the automation shows up under **System → Automations using Hauswacht**; the check-up
+warns if you rename a profile it still asks for by the old name
+([more](automations.md#which-automations-use-hauswacht)).
+
 ### Heating and camera while away
 
 With "Away" or "Holiday": heating to away, indoor cameras record. Back again after disarming.

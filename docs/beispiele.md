@@ -298,6 +298,10 @@ oder nach einem Alarm unscharf geschaltet wird. Wer das trotzdem will, baut es b
 und schließt dann am besten nur bei Unscharf **durch die Uhrzeit** auf, nicht bei jedem
 Unscharfschalten.
 
+Danach steht die Automation unter **System → Automationen mit Hauswacht**; der Check-up warnt,
+wenn du ein Profil umbenennst, das sie noch mit dem alten Namen abfragt
+([mehr](automationen.md#welche-automationen-nutzen-hauswacht)).
+
 ### Heizung und Kamera bei Abwesenheit
 
 Bei „Abwesend“ oder „Urlaub“: Heizung auf Abwesend, Innenkameras zeichnen auf. Nach dem
