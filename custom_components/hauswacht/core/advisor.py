@@ -37,6 +37,7 @@ from typing import Any
 from .automation import MAX_AWAY_DELAY, parse_automation
 from .away_proof import parse_proof_settings
 from .exit_detection import parse_exit
+from .homecoming import measuring
 from .presence_rules import (
     MODE_ALL,
     MODE_HA,
@@ -921,7 +922,7 @@ def person_uses(options: Mapping[str, Any], person: str) -> list[tuple[str, str 
         if back.active and person in back.persons:
             uses.append((USE_RETURN, pid))
     observed = options.get("homecoming_persons", [])
-    if options.get("homecoming_observe") and isinstance(observed, list) and person in observed:
+    if measuring(options) and isinstance(observed, list) and person in observed:
         uses.append((USE_OBSERVE, None))
     return uses
 

@@ -25,6 +25,8 @@ MAIN_ONLY_KEYS = (
     "always_active",
     "homecoming_observe",
     "homecoming_persons",
+    "measure_enabled",
+    "measure_days",
     "reminder_persons",
     "reminder_profile",
 )

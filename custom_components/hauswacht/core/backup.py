@@ -92,6 +92,7 @@ PREFIXES: tuple[tuple[str, str], ...] = (
     ("presence_", "presence"),
     ("away_proof_", "presence"),
     ("homecoming_", "presence"),
+    ("measure_", "presence"),
     ("reminder_", "notifications"),
 )
 # Nur mit Bestätigung auf diesem System – nie aus einer Datei (Sicherheitsregeln)
