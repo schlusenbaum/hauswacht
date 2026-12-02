@@ -85,6 +85,18 @@ es nicht mehr in der Auswahl und auf keinem Knopf, bis es wieder gebraucht wird.
 
 Im Profil, aufklappbar unter **Automatik**. Alle Felder sind optional – leer heißt: aus.
 
+**Entweder Uhrzeit oder Anwesenheit** (*ab 0.68*): Oben wählst du, wie das Profil automatisch
+scharf wird – **nicht automatisch**, **nach Uhrzeit oder Zeitplan** oder **wenn alle weg sind**.
+Beides in einem Profil geht nicht mehr. Für beides legst du zwei Profile an:
+
+- *Beispiel:* „Nacht“ schaltet nach Uhrzeit (22:00–07:00), „Abwesend“ schaltet, wenn Anna und Ben
+  weg sind. Fahren beide um 06:30 los, bleibt „Nacht“ bis 07:00 scharf; danach wird „Abwesend“
+  scharf (siehe Sicherheitsregeln unten).
+- Ein Profil von vor 0.68 mit beidem läuft weiter wie bisher. Der [Check-up](assistent.md) warnt,
+  und beim nächsten Speichern musst du eine Art wählen – die Einstellungen der anderen werden
+  dann entfernt.
+- **Bei Rückkehr** ist davon unabhängig und geht in jedem Profil.
+
 | Einstellung | Wirkung |
 |---|---|
 | Scharf um / Unscharf um | Uhrzeit, zu der das Profil scharf bzw. unscharf geschaltet wird |
@@ -96,6 +108,14 @@ Im Profil, aufklappbar unter **Automatik**. Alle Felder sind optional – leer h
 Sicherheitsregeln:
 
 - Automatisch scharf nur, wenn die Anlage unscharf ist – nie über ein anderes Profil hinweg.
+  *Ab 0.68:* Sind alle weg, während ein anderes Profil scharf ist (z. B. „Nacht“ bis 07:30),
+  wartet „Scharf, wenn alle weg“. Endet das andere Profil **von selbst** (Uhrzeit, Zeitplan),
+  prüft Hauswacht neu und schaltet scharf. *Beispiel:* Anna und Ben fahren um 06:45 los; um
+  07:30 endet „Nacht“, „Abwesend“ wird scharf.
+- Wer **von Hand unscharf** schaltet (App, Dashboard, Keypad, egal wo), entscheidet bewusst: Sind
+  dabei alle weg, schaltet die Automatik nicht von selbst wieder scharf – erst, wenn jemand
+  heimkommt und danach wieder alle gehen. *Beispiel:* Anna schaltet im Urlaub per App unscharf,
+  damit Carla die Blumen gießen kann – es bleibt unscharf.
 - Offene oder ausgefallene Melder werden automatisch **nie** bestätigt (außer das Profil
   überbrückt sie ohnehin automatisch). Klappt das
   Scharfschalten deshalb nicht, kommt eine Systemmeldung.
@@ -104,8 +124,13 @@ Sicherheitsregeln:
   Scharfschalten von Hand“ oder „Reinlassen“).
 - Eine Person mit unbekanntem oder nicht verfügbarem Aufenthalt gilt **nicht** als weg.
 - Nach einem Neustart gilt das [Verhalten nach Neustart](installation.md#verhalten-nach-einem-neustart)
-  (Standard: vorheriger Zustand); die Anwesenheits-Automatik greift erst beim nächsten Wechsel
-  einer Person.
+  (Standard: vorheriger Zustand). *Ab 0.68* merkt sich Hauswacht über Neustart und Neuladen,
+  **seit wann** eine Person weg ist und ob „alle weg“ für diesmal schon erledigt ist (z. B. nach
+  Unscharf von Hand). Mindestdauer und Rückkehr-Mindestzeit laufen deshalb weiter, statt neu
+  zu beginnen; sind nach dem Start alle schon weg, wird gleich scharf geschaltet – außer „erledigt“
+  ist gespeichert. Gespeichert werden nur Entitäten, Profile und Uhrzeiten, keine Orte.
+  *Beispiel:* Anna ist seit 10 Minuten weg, Home Assistant startet neu. Kommt sie danach heim,
+  zählt sie als „10 Minuten und mehr weg“ – nicht als „gerade erst gegangen“.
 
 Handys, die nur über das WLAN erkannt werden (Ping am Router), melden im Standby manchmal kurz
 „weg“. Davor schützen der Beleg (bei „Hauswacht bestätigt“) bzw. die Mindestdauer (bei „Home
@@ -248,19 +273,22 @@ Es gelten dieselben Regeln wie für die Uhrzeiten:
 
 *Ab 0.67* ([ADR 0022](entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)). Unter
 **Einstellungsseite → System → Anwesenheit** wählst du im Kasten jeder Person, **wie** Hauswacht
-entscheidet. Alle drei Wege sind gleichwertig:
+entscheidet. *Ab 0.68* heißen die Wege **Einfach**, **Erweitert** und **Spezial** – die Logik ist
+dieselbe wie in 0.67. Fang mit **Einfach** an; die anderen beiden brauchst du nur, wenn Hauswacht
+selbst nachprüfen soll:
 
 | Weg | Weg, wenn … | Zuhause, wenn … | Gut für |
 |---|---|---|---|
-| **Home Assistant entscheidet** | die gewählte Entität einen „weg“-Wert zeigt – mindestens die **Mindestdauer** lang | die Entität einen „zuhause“-Wert zeigt | eine Anwesenheitserkennung, die schon zuverlässig läuft (Person, Geofence, eigene Automation) |
-| **Hauswacht bestätigt** | **alle** Weggehen-Signale „weg“ sagen **und** es einen [Beleg](#weg-nur-mit-beleg) gibt | ein Ankommen-Signal „zuhause“ sagt | mehrere Signale, die sich einzeln manchmal irren (WLAN, Ping, Ortung) |
-| **Eines reicht (nach Tür)** | eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ | ein Ankommen-Signal „zuhause“ sagt | schnelle, zuverlässige Signale (z. B. WLAN-Sensor der App) |
+| **Einfach – Home Assistant entscheidet** | die gewählte Entität einen „weg“-Wert zeigt – mindestens die **Mindestdauer** lang | die Entität einen „zuhause“-Wert zeigt | eine Anwesenheitserkennung, die schon zuverlässig läuft (Person, Geofence, eigene Automation) |
+| **Erweitert – Hauswacht bestätigt** | **alle** Weggehen-Signale „weg“ sagen **und** es einen [Beleg](#weg-nur-mit-beleg) gibt | ein Ankommen-Signal „zuhause“ sagt | mehrere Signale, die sich einzeln manchmal irren (WLAN, Ping, Ortung) |
+| **Spezial – eines reicht nach Tür** | eine Eingangstür war auf, danach sagt eines der Weggehen-Signale „weg“ | ein Ankommen-Signal „zuhause“ sagt | schnelle, zuverlässige Signale (z. B. WLAN-Sensor der App) |
 
 **Standard:** Bei **neuen Installationen** ist es „Home Assistant entscheidet“ mit der Person
 selbst. **Bestehende Installationen** behalten beim Update ihr Verhalten (meist „Hauswacht
 bestätigt“). Der [Check-up](assistent.md) schlägt „Home Assistant entscheidet“ vor, wenn eine
 Person einen Geofence- oder Vorlagen-Tracker hat – dort liefert „Hauswacht bestätigt“ oft keinen
-Beleg.
+Beleg. *Ab 0.68* weist der Check-up außerdem auf Personen hin, für die gar nichts gewählt ist –
+sie laufen bei älteren Installationen still über „Erweitert“.
 
 ##### „Home Assistant entscheidet“
 
@@ -270,6 +298,7 @@ Genauigkeit, keine eingefrorene Ortung. Du weißt, was du tust.
 | Einstellung | Bedeutung | Standard |
 |---|---|---|
 | Entität | Person, Tracker, Sensor, Binärsensor, Helfer (`input_boolean`, `input_select` …) oder eine Vorlage | die Person selbst |
+| Werte umkehren (an = weg) | *ab 0.68*, nur bei Binärsensor, `input_boolean` und Schalter: Haken setzen, wenn die Entität bei Abwesenheit **an** ist (z. B. ein Helfer „Ben weg“). Das trägt `on` als „weg“-Wert ein | aus (an = zuhause) |
 | Diese Werte heißen „weg“ | einer oder mehrere, mit Komma getrennt. Alle anderen Werte heißen **zuhause** | leer = Standard je Art (siehe unten) |
 | Mindestdauer „weg“ | so lange muss „weg“ stabil sein, bevor die Person als weg gilt (0 bis 1800 Sekunden). Fängt einen einzelnen Ausreißer ab. Zuhause gilt sofort | 60 Sekunden |
 | *Experte:* Attribut statt Zustand | z. B. `in_zones` oder ein eigenes Attribut. Eine Liste passt, wenn eines der Elemente passt | leer = Zustand |
@@ -694,8 +723,8 @@ Tablet) klappt sie auf. Unter der Auswahl steht in einem Satz **„So verhält s
 | **Nichts** | Hauswacht tut nichts. Unscharf nur per PIN, Karte, Keypad oder App | – | Urlaub |
 | **Unscharf, nur wenn automatisch scharf** | Eine der Personen kommt heim → unscharf. Nur wenn Hauswacht das Profil **selbst** scharf geschaltet hat (z. B. „alle weg“) und noch keine Tür aufging | Kopplung an die Automatik: von Hand scharf bleibt scharf | wie bis 0.60 „Wie bisher“ |
 | **Unscharf mit Türbeleg** | Eine der Personen kommt heim **und** eine Eingangstür geht auf – beides innerhalb des Zeitfensters, egal in welcher Reihenfolge. Auch in der Eingangsverzögerung, egal wie scharf geschaltet wurde | zwei Belege: Ortung **und** Tür | „Abwesend“ – die **Empfehlung** für die meisten Häuser |
-| **Unscharf, auch nach Scharfschalten von Hand** | Eine der Personen kommt heim (vorher mindestens 5 Minuten weg) → sofort unscharf, egal wie scharf geschaltet wurde. Keine Tür nötig | nur die Ortung – deshalb die Warnung im Formular | wenn du bequem willst und das Risiko kennst |
-| **Reinlassen (Durchgang)** | Eine Eingangstür geht auf und das Handy einer Person meldet bis zum Zeitfenster davor oder noch in der Eingangsverzögerung „zuhause“ (vorher mindestens 5 Minuten weg) → Hauswacht lässt sie **ohne PIN herein, das Profil bleibt scharf** | Ortung **und** Tür; der Rest im Haus bleibt scharf | „Nacht“: die anderen schlafen, die Anlage bleibt an. Einzelheiten unter [Reinlassen per Handy](durchgang.md#reinlassen-per-handy) |
+| **Unscharf, auch nach Scharfschalten von Hand** | Eine der Personen kommt heim (vorher mindestens die **Rückkehr-Mindestzeit** weg, Standard 5 Minuten) → sofort unscharf, egal wie scharf geschaltet wurde. Keine Tür nötig | nur die Ortung – deshalb die Warnung im Formular | wenn du bequem willst und das Risiko kennst |
+| **Reinlassen (Durchgang)** | Eine Eingangstür geht auf und das Handy einer Person meldet bis zum Zeitfenster davor oder noch in der Eingangsverzögerung „zuhause“ (vorher mindestens die Rückkehr-Mindestzeit weg) → Hauswacht lässt sie **ohne PIN herein, das Profil bleibt scharf** | Ortung **und** Tür; der Rest im Haus bleibt scharf | „Nacht“: die anderen schlafen, die Anlage bleibt an. Einzelheiten unter [Reinlassen per Handy](durchgang.md#reinlassen-per-handy) |
 
 **Beispiel „Nacht“ mit Reinlassen:** Ben und Anna schlafen, die Anlage steht auf „Nacht“.
 Leo kommt um 1 Uhr heim. Sein Handy meldet in der Einfahrt „zuhause“, eine Minute später
@@ -710,6 +739,21 @@ sofort unscharf.
 > das Handy allein. Wer das Handy einer Person hat – oder ein gefundenes Handy –, kommt heim und
 > die Anlage ist aus. Bei „Unscharf mit Türbeleg“ muss zusätzlich eine Tür aufgehen, und erst
 > dann zählt die Heimkehr.
+
+#### Rückkehr-Mindestzeit
+
+*Ab 0.68, bei „Unscharf, auch nach Scharfschalten von Hand“ und „Reinlassen“.*
+
+So lange muss eine Person **vorher sicher weg** gewesen sein, damit ihre Rückkehr zählt:
+0 bis 15 Minuten, **Standard und Empfehlung 5 Minuten** (bis 0.67 fest 5 Minuten). Kürzere
+„weg“-Phasen sind oft nur ein Ortungs-Sprung – das GPS springt kurz aus dem Zuhause-Bereich.
+
+- *Beispiel:* Anna stellt die Mülltonne raus und ist nach 3 Minuten zurück. Mit 5 Minuten
+  passiert nichts – die Anlage bleibt, wie sie ist.
+- Mit **0** zählt jede Rückkehr, auch nach einem kurzen Sprung. Unter 2 Minuten zeigt das
+  Formular einen Hinweis.
+- Schaltet eine Rückkehr deswegen nicht unscharf, steht das in der Testkarte, z. B. „Ben ist
+  zurück, war aber nur 4 Minuten weg (mindestens 5)“ – und als Ereignis `ReturnTooShort`.
 
 **Nach dem Update auf 0.61** übernimmt Hauswacht deine bisherigen Einstellungen:
 „Unscharf bei Rückkehr“ (Wie bisher / Mit Türbeleg) mit den Personen aus „Scharf, wenn alle weg“

@@ -450,6 +450,7 @@ async def test_migration_passage_wins_and_explains(hass: HomeAssistant) -> None:
         "window": 4,
         "approach_delay": 0,
         "approach_valid": 15,
+        "min_away": 5,
     }
     from homeassistant.components.persistent_notification import (  # noqa: PLC0415
         _async_get_or_create_notifications,

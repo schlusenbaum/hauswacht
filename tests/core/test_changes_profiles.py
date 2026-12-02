@@ -151,6 +151,7 @@ def test_return_saved_from_form_and_dialog_keeps_it() -> None:
         "window": 7,
         "approach_delay": 0,
         "approach_valid": 15,
+        "min_away": 5,
     }
     # Der Dialog kennt „Bei Rückkehr“ nicht – die Einstellung bleibt
     again = save_profile(change.options, "night", _form(name="Nacht"))
@@ -168,14 +169,30 @@ def test_delete_profile() -> None:
 
 def test_partial_schedule_keeps_other_automation() -> None:
     options = _options()
-    options["profiles"]["night"]["auto_away_persons"] = ["person.anna"]
+    options["profiles"]["night"]["auto_weekdays"] = ["mon"]
     change = save_profile(
         options, "night", {"name": "Nacht", "auto_schedule": "schedule.nacht"}, partial=True
     )
     assert change.options is not None
     stored = change.options["profiles"]["night"]
     assert stored["auto_schedule"] == "schedule.nacht"
-    assert stored["auto_away_persons"] == ["person.anna"]
+    assert stored["auto_weekdays"] == ["mon"]
+
+
+def test_time_and_away_in_one_profile_refused() -> None:
+    """ADR 0022, Nachtrag 0.68: entweder nach Uhrzeit oder wenn alle weg sind."""
+    options = _options()
+    options["profiles"]["night"]["auto_away_persons"] = ["person.anna"]
+    change = save_profile(
+        options, "night", {"name": "Nacht", "auto_schedule": "schedule.nacht"}, partial=True
+    )
+    assert change.errors == {"automation": "automation_time_or_away"}
+    both = _form(automation={"auto_arm_time": "22:00", "auto_away_persons": ["person.anna"]})
+    assert save_profile(_options(), None, both).errors == {"automation": "automation_time_or_away"}
+    # Älteres Profil mit beidem: unbeteiligte Änderungen gehen nicht durch, bis entschieden ist
+    options["profiles"]["night"]["auto_arm_time"] = "22:00"
+    change = save_profile(options, "night", {"name": "Nacht", "exit_delay": 10}, partial=True)
+    assert change.errors == {"automation": "automation_time_or_away"}
 
 
 def test_full_form_stores_schedule() -> None:

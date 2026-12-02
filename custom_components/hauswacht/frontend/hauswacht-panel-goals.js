@@ -50,6 +50,7 @@ const GOALS_TEXT = {
     garageLabel: "über ein Label in einer Gruppe – hier nicht verschiebbar",
     garageMove: "kommt aus der Gruppe „{g}“ – das Haus überwacht ihn weiter",
     garageAway: "Garage automatisch scharf, wenn alle weg sind (dieselben Personen wie im Haus)",
+    garageEither: "Dann ohne feste Uhrzeit: Ein Profil schaltet entweder nach Uhrzeit oder wenn alle weg sind.",
     smoke: "Rauchmelder – als Einbruchsirene nur mit Einbruchton, bei Brand gesperrt",
     targetNew: "legt das Profil „{p}“ neu an",
     targetChange: "ergänzt das Profil „{p}“",
@@ -137,6 +138,7 @@ const GOALS_TEXT = {
     garageLabel: "in a group via a label – cannot be moved here",
     garageMove: "moves from the group “{g}” – the house keeps monitoring it",
     garageAway: "Arm the garage automatically when everyone is away (same persons as the house)",
+    garageEither: "Then without fixed times: a profile arms either by time or when everyone is away.",
     smoke: "smoke detector – as a burglar siren only with the burglar tone, locked during a fire",
     targetNew: "creates the profile “{p}”",
     targetChange: "extends the profile “{p}”",
@@ -373,8 +375,8 @@ class HauswachtGoalsSheet extends HTMLElement {
       parts.push(`<div class="sec">${ge(this._t("goal").garage[0])}</div>
         <label>${ge(this._t("garageSensors"))}</label>${this._byPlace(info.sensors, "data-garage", a.garage.sensors, extra, (x) => x.via_label)}
         <label class="chk"><input type="checkbox" data-garage-away ${a.garage.away ? "checked" : ""}> ${ge(this._t("garageAway"))}</label>
-        <div class="two"><div><label>${ge(this._t("armTime"))}</label><input type="time" data-v="garage.arm_time" value="${ge(a.garage.arm_time || "")}"></div>
-        <div><label>${ge(this._t("disarmTime"))}</label><input type="time" data-v="garage.disarm_time" value="${ge(a.garage.disarm_time || "")}"></div></div>`);
+        ${a.garage.away ? `<div class="muted">${ge(this._t("garageEither"))}</div>` : `<div class="two"><div><label>${ge(this._t("armTime"))}</label><input type="time" data-v="garage.arm_time" value="${ge(a.garage.arm_time || "")}"></div>
+        <div><label>${ge(this._t("disarmTime"))}</label><input type="time" data-v="garage.disarm_time" value="${ge(a.garage.disarm_time || "")}"></div></div>`}`);
     }
     return parts.join("");
   }
@@ -541,7 +543,7 @@ class HauswachtGoalsSheet extends HTMLElement {
       })
     );
     // Ziele an/aus: „Weiter“ gleich freigeben bzw. sperren; freie Melder ändern die Eingangstüren
-    root.querySelectorAll("[data-goal], [data-add], [data-grp]").forEach((el) =>
+    root.querySelectorAll("[data-goal], [data-add], [data-grp], [data-garage-away]").forEach((el) =>
       el.addEventListener("change", () => {
         this._collect();
         this._render();

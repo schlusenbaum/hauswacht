@@ -686,6 +686,7 @@ class HauswachtRuntime:
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
         self.automation.conflicts.load(data.get("presence_conflicts"))
+        self.automation.load_memory(data.get("presence_memory"))
         selected = data.get("selected_profile")
         self._selected_profile = selected if isinstance(selected, str) else None
         edit = data.get("edit_profile")
@@ -2794,7 +2795,27 @@ class HauswachtRuntime:
                 else:
                     names = [display_name(self.hass, e) for e in by]
                 row["reason"] = {**row["reason"], "by": names}
-        return {"persons": persons, "profiles": profiles, "test_mode": self.main.ctx.test_mode}
+        return {
+            "persons": persons,
+            "profiles": profiles,
+            "test_mode": self.main.ctx.test_mode,
+            "decisions": self.automation_decisions(10),
+        }
+
+    def automation_decisions(self, limit: int = 50) -> list[dict[str, Any]]:
+        """Letzte Entscheidungen der Automatik aller Bereiche, neueste zuerst – mit Namen."""
+        rows: list[dict[str, Any]] = []
+        for area in self.main.areas.values():
+            for row in area.automation.decisions:
+                item = dict(row)
+                item["profile_name"] = area.profile_name(row["profile"])
+                if isinstance(row.get("other"), str):
+                    item["other_name"] = area.profile_name(row["other"])
+                if isinstance(row.get("persons"), list):
+                    item["person_names"] = [display_name(self.hass, p) for p in row["persons"]]
+                rows.append(item)
+        rows.sort(key=lambda r: r["at"], reverse=True)
+        return rows[:limit]
 
     def _raw_state(self, entity_id: str) -> str:
         state = self.hass.states.get(entity_id)
@@ -3352,6 +3373,8 @@ class HauswachtRuntime:
             "edit_profile": self._edit_profile,
             # Hinweis bei Widerspruch: Rückblick der letzten 14 Tage (ADR 0022, ohne Orte)
             "presence_conflicts": self.automation.conflicts.dump(),
+            # Seit wann weg, „alle weg“ erledigt (ADR 0022, Nachtrag 0.68 – ohne Orte)
+            "presence_memory": self.automation.memory(),
         }
 
     @callback

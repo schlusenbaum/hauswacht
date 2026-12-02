@@ -24,6 +24,9 @@ TAMPER = "binary_sensor.kontakt_tamper"
 DEVICE_CLASSES = {DOOR: "door", WINDOW: "window", MOTION: "occupancy", TAMPER: "tamper"}
 
 ZONE_OPTIONS: dict[str, Any] = {
+    # Wie eine ältere Installation („Hauswacht bestätigt“), aber ausdrücklich gewählt – sonst
+    # käme bei jeder Person der Tipp „kein Weg gewählt“ (Nachtrag 0.68)
+    "presence_default_way": "all",
     "zones": {
         "aussen": {"name": "Außen", "entities": [DOOR, WINDOW, TAMPER], "label": None},
         "keller": {"name": "Keller", "entities": [MOTION], "label": None},

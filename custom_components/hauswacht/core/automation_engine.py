@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .automation import AutoConfig, all_away_values, door_proof_ok
-from .returning import RETURN_ALWAYS, RETURN_AUTO_ONLY, ReturnConfig
+from .returning import MAX_MIN_AWAY, RETURN_ALWAYS, RETURN_AUTO_ONLY, ReturnConfig
 from .state_machine import AlarmState
 
 REASON_TIME = "Uhrzeit"
@@ -43,9 +43,8 @@ REASON_SCHEDULE = "Zeitplan"
 
 # Türbeleg und Reinlassen wirken, solange das Profil scharf ist oder die Eingangsverzögerung läuft
 PROOF_STATES = (AlarmState.ARMED, AlarmState.PENDING)
-# Handy-Reinlassen und „Unscharf, auch nach Scharfschalten von Hand“: so lange muss die Person
-# vorher sicher weg gewesen sein
-MIN_AWAY_FOR_PASSAGE = 5 * 60
+# Testmodus: eine simulierte Abwesenheit gilt sofort als lang genug (höchste Rückkehr-Mindestzeit)
+MIN_AWAY_FOR_PASSAGE = MAX_MIN_AWAY * 60
 
 
 @dataclass(frozen=True)
@@ -151,6 +150,11 @@ class AutomationEngine:
         self.away_done: set[str] = (
             set()
         )  # Profile: „alle weg“ schon entschieden (bis wer heimkommt)
+        # Profile: alle weg, aber ein anderes Profil war scharf – nach dessen automatischem Ende
+        # neu prüfen (ADR 0022, Nachtrag 0.68). Unscharf von Hand löscht das: bewusst unscharf.
+        self.away_blocked: set[str] = set()
+        # Gespeichert vor Neustart/Neuladen (ADR 0022, Nachtrag 0.68): seit wann sicher weg
+        self.restored_since: dict[str, float] = {}
         self.arrival_at: dict[str, float] = {}  # Profil -> letzte Rückkehr (Türbeleg)
         self.door_at: dict[str, float] = {}  # Profil -> letzte Türöffnung (Türbeleg)
         self.phone_arrival: dict[str, tuple[float, str]] = {}  # Profil -> (Zeit, Person)
@@ -181,16 +185,54 @@ class AutomationEngine:
             persons.update(back.persons)
         return persons
 
+    def restore(
+        self,
+        since: Mapping[str, float],
+        done: Iterable[str],
+        blocked: Iterable[str],
+        now: float,
+    ) -> None:
+        """Vor ``begin``: den gespeicherten Stand übernehmen (Neustart, Neuladen – Nachtrag 0.68).
+
+        ``since``: seit wann eine Person sicher weg war – gilt, solange sie seitdem nicht als
+        zuhause galt. ``done``/``blocked``: „alle weg“ für diesmal erledigt bzw. wartet auf das
+        Ende eines anderen Profils.
+        """
+        self.restored_since = {p: min(t, now) for p, t in since.items()}
+        self.away_done |= {pid for pid in done if pid in self.configs}
+        self.away_blocked |= {pid for pid in blocked if pid in self.configs}
+
     def begin(self, current: Mapping[str, bool | None], now: float) -> None:
-        """Start: aktuelle Anwesenheit übernehmen. Wer schon weg ist, zählt ab jetzt als weg."""
+        """Start: aktuelle Anwesenheit übernehmen. Wer schon weg ist, zählt seit der gespeicherten
+        Zeit als weg (sonst ab jetzt)."""
         self.home = dict(current)
-        self.away_since = {p: now for p, home in self.home.items() if home is False}
+        self.away_since = {
+            p: self.restored_since.pop(p, now) for p, home in self.home.items() if home is False
+        }
+        for person, home in self.home.items():
+            if home is True:
+                self.restored_since.pop(person, None)
+        # Ist inzwischen jemand zuhause, gilt „erledigt“ nicht mehr
+        for pid in list(self.away_done):
+            cfg = self.configs.get(pid)
+            if cfg is None or any(self.home.get(p) is True for p in cfg.away_sources):
+                self.away_done.discard(pid)
+                self.away_blocked.discard(pid)
 
     def stop(self) -> None:
         self.away_due.clear()
         self.away_done.clear()
 
+    def release_blocked(self) -> set[str]:
+        """Ein Profil endet automatisch (Uhrzeit, Zeitplan): wer wegen ihm warten musste, darf
+        neu entscheiden. Zurück kommen diese Profile (danach neu bewerten)."""
+        released = set(self.away_blocked)
+        self.away_done -= released
+        self.away_blocked.clear()
+        return released
+
     def on_disarmed(self) -> None:
+        self.away_blocked.clear()
         self.auto_armed_by = None
         self.arrival_at.clear()
         self.door_at.clear()
@@ -218,19 +260,19 @@ class AutomationEngine:
         ``current``: Bewertung jeder Person (zuhause, sicher weg, unbekannt) in diesem Moment.
         """
         actions: list[Action] = []
-        arrived: list[str] = []
-        long_away: list[str] = []  # Heimkehr nach mindestens 5 Minuten sicher weg
+        arrived: dict[str, float] = {}  # Heimgekehrt -> wie lange sicher weg (Sekunden)
         for person in list(self.home):
             new = current.get(person)
             if self.home[person] is False and new is True:
-                arrived.append(person)
-                if now - self.away_since.get(person, now) >= MIN_AWAY_FOR_PASSAGE:
-                    long_away.append(person)
+                arrived[person] = max(0.0, now - self.away_since.get(person, now))
             if new is False and self.home[person] is not False:
-                self.away_since[person] = now
+                # Nach einem Neustart: die gespeicherte Zeit, wenn sie seitdem nicht zuhause war
+                self.away_since[person] = self.restored_since.pop(person, now)
+            elif new is True:
+                self.restored_since.pop(person, None)
             if new is not None:
                 self.home[person] = new
-        actions += self._returned(now, arrived, long_away, alarm)
+        actions += self._returned(now, arrived, alarm)
         first = first_left or {}
         for pid in self.configs:
             actions += self._away_profile(pid, current, first, now=now, alarm=alarm)
@@ -260,7 +302,14 @@ class AutomationEngine:
             # Nur solange unscharf, und nur einmal, bis wieder jemand zuhause ist.
             if self.away_due.pop(pid, None) is not None:
                 actions.append(CancelTimer(pid))
-            if alarm.state is not AlarmState.DISARMED or pid in self.away_done:
+            if pid in self.away_done:
+                return actions
+            if alarm.state is not AlarmState.DISARMED:
+                if alarm.profile_id != pid:
+                    # Ein anderes Profil ist scharf (z. B. „Nacht“): warten, bis es endet
+                    self.away_blocked.add(pid)
+                    actions.append(Note("AutoArmWaiting", pid, {"other": alarm.profile_id}))
+                self.away_done.add(pid)
                 return actions
             self.away_done.add(pid)
             if not proof:
@@ -280,6 +329,7 @@ class AutomationEngine:
             return actions
         if any(current.get(p) is True for p in cfg.away_sources):
             self.away_done.discard(pid)  # jemand zuhause: beim nächsten Weggehen neu
+            self.away_blocked.discard(pid)
         until = self._window_until(cfg, current, first, window)
         if until is not None and alarm.state is AlarmState.DISARMED and pid not in self.away_done:
             if until > now:
@@ -417,34 +467,53 @@ class AutomationEngine:
 
     # --- intern ----------------------------------------------------------------
 
-    def _returned(
-        self, now: float, arrived: list[str], long_away: list[str], alarm: AlarmView
-    ) -> list[Action]:
-        """„Bei Rückkehr“: jemand aus der Liste eines Profils ist heimgekommen."""
+    def _returned(self, now: float, arrived: Mapping[str, float], alarm: AlarmView) -> list[Action]:
+        """„Bei Rückkehr“: jemand aus der Liste eines Profils ist heimgekommen.
+
+        ``arrived``: wer heimgekommen ist und wie lange (Sekunden) er vorher sicher weg war.
+        """
         actions: list[Action] = []
         for pid, back in self.returns.items():
             coming = [p for p in arrived if p in back.persons]
             if not coming:
                 continue
+            # Rückkehr-Mindestzeit (ADR 0022, Nachtrag 0.68): nur nach echter Abwesenheit
+            long_away = [p for p in coming if arrived[p] >= back.min_away * 60]
             if back.mode == RETURN_AUTO_ONLY:
                 actions.append(Disarm(pid, REASON_ARRIVAL, only_if_auto=True))
             elif back.mode == RETURN_ALWAYS:
-                # Ohne Tür – nur nach echter Abwesenheit (mindestens 5 Minuten sicher weg)
-                if any(p in long_away for p in coming):
+                # Ohne Tür – nur nach echter Abwesenheit (Rückkehr-Mindestzeit)
+                if long_away:
                     actions.append(Disarm(pid, REASON_ARRIVAL_ALWAYS, allow_entry=True))
+                elif alarm.profile_id == pid and alarm.state is not AlarmState.DISARMED:
+                    actions.append(self._too_short(pid, coming, arrived, back))
             elif back.door_proof and self.proof_active(pid, alarm):
                 self.arrival_at[pid] = now
                 actions.append(Note("ArrivalNoted", pid, {"persons": coming}))
                 actions += self._check_door_proof(pid, back)
                 actions.append(REFRESH)
             elif back.lets_in and self.proof_active(pid, alarm):
-                far = [p for p in coming if p in long_away]
+                far = long_away
+                if not far:
+                    actions.append(self._too_short(pid, coming, arrived, back))
                 if far:
                     self.phone_arrival[pid] = (now, far[0])
                     actions.append(Note("PhoneArrivalNoted", pid, {"persons": far}))
                     actions += self._check_phone(pid, back, alarm)
                     actions.append(REFRESH)
         return actions
+
+    @staticmethod
+    def _too_short(
+        pid: str, coming: list[str], arrived: Mapping[str, float], back: ReturnConfig
+    ) -> Note:
+        """Zurück, aber nicht lange genug weg – nichts geschaltet (Hinweis für Testkarte)."""
+        longest = max(arrived[p] for p in coming)
+        return Note(
+            "ReturnTooShort",
+            pid,
+            {"persons": coming, "minutes": int(longest // 60), "need": back.min_away},
+        )
 
     def _check_phone(self, profile_id: str, back: ReturnConfig, alarm: AlarmView) -> list[Action]:
         """Handy-Reinlassen: Heimkehr und Türöffnung passen zusammen -> reinlassen.

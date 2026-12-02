@@ -52,6 +52,7 @@ from .core.reactions import DEFAULT_TONE, DEFAULT_VOLUME, parse_reaction
 from .core.returning import (
     MAX_APPROACH_DELAY,
     MAX_APPROACH_VALID,
+    MAX_MIN_AWAY,
     RETURN_MODES,
     ReturnConfig,
     parse_return,
@@ -318,6 +319,7 @@ def build_profile_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
             "exit_wait": MAX_WAIT,
             "exit_wait_expert": MAX_WAIT_EXPERT,
             "approach_valid": MAX_APPROACH_VALID,
+            "min_away": MAX_MIN_AWAY,
             "settle": MAX_SETTLE,
             "passage_duration": PASSAGE_MAX_DURATION,
             "passage_after": PASSAGE_MAX_AFTER,

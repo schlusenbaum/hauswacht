@@ -263,6 +263,13 @@ Messwert („Unter 5 meldet der Melder „Problem“, wieder normal über 6.“)
 | **Einstellungsseite** | **In der Seitenleiste zeigen** an/aus. Ausgeblendet verschwindet nur der Eintrag in der Seitenleiste – die Seite bleibt über die Geräteseite, „Konfigurieren“ bei der Integration und `/hauswacht-settings` erreichbar |
 | **Konfiguration herunterladen** | Eine Datei (JSON) für die Fehlersuche, mit Platzhaltern statt Namen und Geheimnissen – siehe [Konfiguration herunterladen](#konfiguration-herunterladen) (ab 0.65.0b8) |
 
+## Sichern und wiederherstellen
+
+*Ab 0.68.* Unter **System → Sichern und wiederherstellen** sicherst du die Einstellungen als
+Datei und spielst sie wieder ein – ganz oder teilweise, mit Zuordnen fehlender Entitäten,
+Vorschau und „Import rückgängig machen“. Alles dazu: [Sichern und
+wiederherstellen](sichern-und-wiederherstellen.md).
+
 ## Konfiguration herunterladen
 
 *Ab 0.65.0b8.* Im Reiter **System** steht ganz unten die Karte **„Konfiguration herunterladen“**.
@@ -279,6 +286,7 @@ um es nachzuvollziehen – ohne zehnmal nachzufragen. Anhängen z. B. an ein
 | `options` | alle Einstellungen, genau wie gespeichert |
 | `overview` | die [Anlagenübersicht](uebersicht.md) mit Prüfhinweisen |
 | `presence` | **„Wer gilt gerade als zuhause?“** – je Person mit Grund, je Profil, was die Automatik macht |
+| `decisions` | *ab 0.68:* die **letzten 50 Entscheidungen der Automatik**, neueste zuerst – auch Nicht-Taten wie „alle weg, aber ‚Nacht‘ ist scharf – wartet“ oder „zurück, aber nur 4 min weg (mindestens 5)“. Mit Uhrzeit (UTC-Zeitstempel), Profil und Grund, ohne Orte. Die letzten 10 zeigt auch die [Testkarte](testmodus.md) |
 | `facts` | was Hauswacht aus Home Assistant weiß: wer geortet werden kann, wer ein Richtungs-Signal hat, eingefrorene Ortungen, Eingangstüren und Fenster je Profil |
 | `measurements` | die [Messungen](beobachtung.md#messungen-auf-der-einstellungsseite) (Heimkehr, Weggehen, Eingänge) |
 | `findings` | das Ergebnis des [Check-ups](assistent.md) |

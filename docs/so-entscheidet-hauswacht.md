@@ -89,7 +89,7 @@ flowchart TD
     WT --> Q{"Im Fenster alle<br/>sicher weg?"}
     Q -- "nein, Fenster verfallen<br/>oder jemand zurück" --> N1["nicht scharf<br/>(Meldung bei verfallen)"]
     Q -- "ja – sofort" --> A
-    A -- "nein, ein Profil<br/>ist schon scharf" --> N2["nichts – nie über<br/>ein anderes Profil"]
+    A -- "nein, ein Profil<br/>ist schon scharf" --> N2["wartet – endet das andere<br/>Profil von selbst, neu prüfen"]
     A -- ja --> GM{"Gastmodus an?"}
     GM -- ja --> N3["nicht scharf<br/>Nachricht"]
     GM -- nein --> ARM["scharf schalten<br/>wie von Hand"]
@@ -231,7 +231,11 @@ Egal, wie die Einstellungen stehen:
 - **Ein laufender Alarm wird nie automatisch beendet** – weder von „Bei Rückkehr“ noch von der
   Uhrzeit. Das geht nur mit PIN, Karte, Keypad oder dem Knopf „Alarm beenden“.
 - **Die Automatik schaltet nie über ein anderes Profil hinweg.** Ist „Nacht“ scharf, wird
-  „Abwesend“ nicht automatisch scharf – auch wenn alle weg sind.
+  „Abwesend“ nicht automatisch scharf – auch wenn alle weg sind. *Ab 0.68:* Endet „Nacht“ von
+  selbst (Uhrzeit, Zeitplan) und sind dann alle weg, wird „Abwesend“ scharf.
+- **Wer von Hand unscharf schaltet, entscheidet bewusst** (*ab 0.68*). Sind dabei alle weg,
+  schaltet die Automatik nicht von selbst wieder scharf – erst, wenn jemand heimkommt und danach
+  wieder alle gehen.
 - **Im Gastmodus schaltet die Automatik nie scharf.** Von Hand geht es weiter, und „Bei
   Rückkehr“ funktioniert normal.
 - **Die Annäherung schaltet nie unscharf** und lässt nie herein.

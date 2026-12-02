@@ -422,6 +422,15 @@ class AwayTracker:
             self._kind[person] = (PROOF_TRIGGER, now)
         return False
 
+    def ha_since(self) -> dict[str, float]:
+        """„Home Assistant entscheidet“: seit wann „weg“ (zum Speichern, Nachtrag 0.68)."""
+        return dict(self._ha_since)
+
+    def seed_ha_since(self, key: str, since: float) -> None:
+        """Vor der ersten Bewertung: seit wann die Entität schon „weg“ sagt (gespeichert oder
+        letzte Änderung in Home Assistant). Sagt sie „zuhause“, verwirft ``judge_trigger`` das."""
+        self._ha_since.setdefault(key, since)
+
     def waiting_until(self, person: str, minimum: float) -> float | None:
         """„Home Assistant entscheidet“: bis wann die Mindestdauer noch läuft (sonst None)."""
         since = self._ha_since.get(person)

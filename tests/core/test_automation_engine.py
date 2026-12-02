@@ -142,10 +142,35 @@ def test_return_auto_only() -> None:
 def test_return_always_needs_five_minutes_away() -> None:
     e = engine(back=ReturnConfig(mode="always", persons=(A,)))
     e.presence({A: False, B: True}, 0, ARMED)
-    assert not [a for a in e.presence({A: True, B: True}, 60, ARMED) if isinstance(a, Disarm)]
-    e.presence({A: False, B: True}, 100, ARMED)
-    actions = e.presence({A: True, B: True}, 100 + MIN_AWAY_FOR_PASSAGE, ARMED)
+    actions = e.presence({A: True, B: True}, 4 * 60 + 30, ARMED)
+    assert not [a for a in actions if isinstance(a, Disarm)]
+    # Hinweis für die Testkarte: zurück, aber nur 4 Minuten weg (mindestens 5)
+    assert Note("ReturnTooShort", "away", {"persons": [A], "minutes": 4, "need": 5}) in actions
+    e.presence({A: False, B: True}, 1000, ARMED)
+    actions = e.presence({A: True, B: True}, 1000 + 5 * 60, ARMED)
     assert next(a for a in actions if isinstance(a, Disarm)).allow_entry
+
+
+def test_return_min_away_adjustable() -> None:
+    """Rückkehr-Mindestzeit je Profil (ADR 0022, Nachtrag 0.68): 0 schaltet jede Rückkehr."""
+    e = engine(back=ReturnConfig(mode="always", persons=(A,), min_away=0))
+    e.presence({A: False, B: True}, 0, ARMED)
+    assert [a for a in e.presence({A: True, B: True}, 1, ARMED) if isinstance(a, Disarm)]
+    e = engine(back=ReturnConfig(mode="always", persons=(A,), min_away=15))
+    e.presence({A: False, B: True}, 0, ARMED)
+    actions = e.presence({A: True, B: True}, 14 * 60, ARMED)
+    assert not [a for a in actions if isinstance(a, Disarm)]
+    e.presence({A: False, B: True}, 1000, ARMED)
+    actions = e.presence({A: True, B: True}, 1000 + 15 * 60, ARMED)
+    assert [a for a in actions if isinstance(a, Disarm)]
+
+
+def test_return_too_short_only_when_profile_armed() -> None:
+    """Kein Hinweis, wenn das Profil gar nicht scharf ist – dann gab es nichts zu schalten."""
+    e = engine(back=ReturnConfig(mode="always", persons=(A,)))
+    e.presence({A: False, B: True}, 0, DISARMED)
+    actions = e.presence({A: True, B: True}, 60, DISARMED)
+    assert not [a for a in actions if isinstance(a, Note) and a.kind == "ReturnTooShort"]
 
 
 def test_door_proof_arrival_then_door() -> None:
@@ -278,3 +303,79 @@ def test_own_trigger_replaces_persons() -> None:
     assert set(e.persons) == {"input_boolean.alle_weg"}
     actions = e.presence({"input_boolean.alle_weg": False}, 0, DISARMED)
     assert Arm("away", REASON_AWAY) in actions
+
+
+NIGHT = AlarmView("night", AlarmState.ARMED)
+
+
+def test_all_away_while_other_profile_armed_waits_and_is_released() -> None:
+    """„Nacht“ ist scharf, alle fahren los: „Abwesend“ wartet; endet „Nacht“ von selbst, wird
+    neu geprüft (ADR 0022, Nachtrag 0.68)."""
+    e = engine(direct=(A, B))
+    e.presence({A: False, B: True}, 10, NIGHT)
+    actions = e.presence({A: False, B: False}, 20, NIGHT)
+    assert actions == [Note("AutoArmWaiting", "away", {"other": "night"})]
+    assert e.presence({A: False, B: False}, 30, NIGHT) == []
+    assert e.release_blocked() == {"away"}
+    assert e.presence({A: False, B: False}, 40, DISARMED) == [Arm("away", REASON_AWAY)]
+
+
+def test_manual_disarm_of_other_profile_stays_disarmed() -> None:
+    """„Nacht“ wird von Hand unscharf geschaltet, während alle weg sind: bleibt unscharf, bis
+    jemand zurückkommt."""
+    e = engine(direct=(A, B))
+    e.presence({A: False, B: False}, 20, NIGHT)
+    e.on_disarmed()  # von Hand
+    assert e.release_blocked() == set()
+    assert e.presence({A: False, B: False}, 40, DISARMED) == []
+    # Anna kommt zurück und geht wieder: jetzt wie gewohnt
+    e.presence({A: True, B: False}, 50, DISARMED)
+    assert e.presence({A: False, B: False}, 60, DISARMED) == [Arm("away", REASON_AWAY)]
+
+
+def test_manual_disarm_of_auto_armed_profile_stays_disarmed() -> None:
+    e = engine(direct=(A, B))
+    assert e.presence({A: False, B: False}, 20, DISARMED) == [Arm("away", REASON_AWAY)]
+    e.on_disarmed()
+    assert e.presence({A: False, B: False}, 40, DISARMED) == []
+
+
+def test_restore_keeps_away_since_over_restart() -> None:
+    """Neustart (Nachtrag 0.68): Wer weg war und weg ist, zählt seit der gespeicherten Zeit."""
+    e = AutomationEngine()
+    e.configure(
+        {"away": AutoConfig(away_persons=(A, B), away_delay=15)},
+        {"away": ReturnConfig(mode="always", persons=(A,))},
+        (A, B),
+    )
+    e.restore({A: 100.0}, [], [], 1000.0)
+    e.begin({A: False, B: True}, 1000.0)
+    assert e.away_since[A] == 100.0
+    # Rückkehr nach 6 Minuten insgesamt (davon nur 1 nach dem Neustart): zählt
+    actions = e.presence({A: True, B: True}, 100.0 + 6 * 60, ARMED)
+    assert [a for a in actions if isinstance(a, Disarm)]
+
+
+def test_restore_done_survives_but_not_if_someone_home() -> None:
+    e = AutomationEngine()
+    e.configure({"away": AutoConfig(away_persons=(A, B), away_delay=15)}, {}, (A, B))
+    e.restore({}, ["away", "gone"], ["away"], 0.0)
+    e.begin({A: False, B: False}, 0.0)
+    assert e.away_done == {"away"}  # unbekanntes Profil fällt weg
+    assert e.presence({A: False, B: False}, 10, DISARMED) == []  # bleibt unscharf
+    e2 = AutomationEngine()
+    e2.configure({"away": AutoConfig(away_persons=(A, B), away_delay=15)}, {}, (A, B))
+    e2.restore({}, ["away"], [], 0.0)
+    e2.begin({A: True, B: False}, 0.0)
+    assert e2.away_done == set()
+    assert e2.presence({A: False, B: False}, 10, DISARMED) == [Arm("away", REASON_AWAY)]
+
+
+def test_restored_since_used_when_proof_comes_later() -> None:
+    """Mit Beleg: nach dem Neustart erst „unklar“, dann wieder weg – die alte Zeit gilt."""
+    e = AutomationEngine()
+    e.configure({}, {"away": ReturnConfig(mode="always", persons=(A,))})
+    e.restore({A: 50.0}, [], [], 1000.0)
+    e.begin({A: None}, 1000.0)
+    e.presence({A: False}, 1010, ARMED)
+    assert e.away_since[A] == 50.0

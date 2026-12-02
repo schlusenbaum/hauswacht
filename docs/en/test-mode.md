@@ -124,7 +124,23 @@ Above that, **for each profile with automation or "On return"**, one line about 
 | **Away** – is armed. On return: disarm with door proof – homecoming seen, waiting for the door (4:30 left) | Someone came home. If an entry door opens within that time, the system disarms. |
 | **Away** – entry delay running. On return: … – door seen, waiting for a homecoming (4:50 left) | The door opened. If someone from the list comes home within that time, the system disarms. |
 | **Away** – is armed. On return: disarm, only if armed automatically – does not apply now, because armed by hand | With this setting a homecoming only disarms if the automation armed the system. |
-| **Away** – not needed, "Night" is armed | Another profile is armed. The automation never switches over another profile. |
+| **Away** – not needed, "Night" is armed | Another profile is armed. The automation never switches over another profile. *From 0.68:* if "Night" ends by itself, it is checked again. |
+
+### Latest decisions
+
+*From 0.68.* Below the persons the card shows the **latest 10 decisions of the automation**,
+newest first – including what it did **not** do, with the reason. This lets you find out
+afterwards why the system was not armed or not disarmed. Examples:
+
+| Display | Meaning |
+|---|---|
+| 07:30 · **Away** – another profile ended – “everyone away” checked again | "Night" ended at 07:30, everyone was already away. |
+| 06:46 · **Away** – everyone away, but “Night” is armed – waiting until it ends | Anna and Ben left at 06:45, "Night" was still armed. |
+| 17:12 · **Away** – Ben is back, but was only away for 4 min (at least 5) – nothing switched | The [minimum time away](profiles.md#minimum-time-away) was not reached. |
+| 08:05 · **Away** – armed (everyone away) 🧪 | 🧪 = in test mode. |
+
+All latest 50 decisions are in [download configuration](settings-page.md#download-configuration)
+(section `decisions`).
 
 You find the same state on the settings page under **System → Presence** ("Who counts as home
 right now?"). There it is the state when the page was opened.

@@ -47,6 +47,22 @@ const TEXT = {
       states: { home: "zuhause", away: "weg", unknown: "unbekannt" },
       approaching: "nähert sich",
       buttons: { home: "Zuhause", away: "Weg", away_no_proof: "Weg ohne Beleg", approaching: "Nähert sich", real: "Echt" },
+      decisionsTitle: "Letzte Entscheidungen der Automatik",
+      decisions: {
+        AutoArmed: "scharf geschaltet ({reason})",
+        AutoArmSkipped: "nicht scharf geschaltet ({reason}) – {why}",
+        AutoArmFailed: "Scharfschalten ging nicht ({reason}) – etwas ist offen oder ausgefallen",
+        AutoDisarmed: "unscharf geschaltet ({reason})",
+        AutoDisarmSkipped: "nicht unscharf geschaltet ({reason}) – ein Alarm läuft",
+        AutoArmScheduled: "Bestätigungsfenster offen ({minutes} min)",
+        AutoArmConfirmed: "alle sicher weg",
+        AutoArmExpired: "Bestätigungsfenster verfallen ({minutes} min) – nicht scharf",
+        AutoArmCancelled: "abgebrochen – jemand ist zurück",
+        AutoArmWaiting: "alle weg, aber „{other}“ ist scharf – wartet, bis es endet",
+        AutoArmRecheck: "ein anderes Profil hat geendet – „alle weg“ neu geprüft",
+        ReturnTooShort: "{persons} ist zurück, war aber nur {minutes} min weg (mindestens {need}) – nicht geschaltet",
+      },
+      skipWhy: { guest: "Gastmodus", other: "die Anlage war nicht unscharf" },
       reasonSim: "simuliert (nur für Hauswacht)",
       reasonHome: "zuhause laut: {by}",
       reasonNoProof: "alle Signale „weg“, aber kein Beleg – zählt nicht als weg",
@@ -156,6 +172,23 @@ const TEXT = {
       states: { home: "home", away: "away", unknown: "unknown" },
       approaching: "approaching",
       buttons: { home: "Home", away: "Away", away_no_proof: "Away without proof", approaching: "Approaching", real: "Real" },
+      decisionsTitle: "Latest decisions of the automation",
+      decisions: {
+        AutoArmed: "armed ({reason})",
+        AutoArmSkipped: "not armed ({reason}) – {why}",
+        AutoArmFailed: "arming failed ({reason}) – something is open or unavailable",
+        AutoDisarmed: "disarmed ({reason})",
+        AutoDisarmSkipped: "not disarmed ({reason}) – an alarm is running",
+        AutoArmScheduled: "confirmation window open ({minutes} min)",
+        AutoArmConfirmed: "everyone surely away",
+        AutoArmExpired: "confirmation window expired ({minutes} min) – not armed",
+        AutoArmCancelled: "cancelled – someone is back",
+        AutoArmWaiting: "everyone away, but “{other}” is armed – waiting until it ends",
+        AutoArmRecheck: "another profile ended – “everyone away” checked again",
+        ReturnTooShort: "{persons} is back, but was only away for {minutes} min (at least {need}) – nothing switched",
+      },
+      skipWhy: { guest: "guest mode", other: "the system was not disarmed" },
+      reasons: { "Uhrzeit": "time", "alle weg": "everyone away", "Rückkehr": "return", "Rückkehr mit Türbeleg": "return with door proof", "Neustart": "restart", "Zeitplan": "schedule" },
       reasonSim: "simulated (for Hauswacht only)",
       reasonHome: "home according to: {by}",
       reasonNoProof: "all signals “away”, but no proof – does not count as away",
@@ -814,7 +847,7 @@ class HauswachtTestCard extends HTMLElement {
     const profiles = (data && data.profiles) || [];
     // Sekundentakt nur, wenn ein Countdown läuft – sonst nicht ständig neu zeichnen
     const ticking = profiles.some((p) => p.due || (p["return"] && (p["return"].arrival_until || p["return"].door_until)));
-    const signature = JSON.stringify([testMode, persons, profiles, ticking ? Math.floor(Date.now() / 1000) : 0]);
+    const signature = JSON.stringify([testMode, persons, profiles, data && data.decisions, ticking ? Math.floor(Date.now() / 1000) : 0]);
     if (signature === this._presenceSig) return ticking;
     this._presenceSig = signature;
     const t = this._t("presence");
@@ -842,8 +875,26 @@ class HauswachtTestCard extends HTMLElement {
       .map((p) => `<div class="rule"><span><b>${esc(p.name)}</b> – ${esc(hauswachtProfileLine(p, t.line, now))}</span></div>`)
       .join("");
     const anyDue = profiles.some((p) => p.due);
+    const decisions = (data && data.decisions) || [];
+    const fmt = (d) => {
+      const tpl = (t.decisions || {})[d.type] || d.type;
+      const reason = (t.reasons || {})[d.reason] || d.reason || "";
+      return tpl
+        .replace("{reason}", reason)
+        .replace("{why}", d.guest_mode ? t.skipWhy.guest : t.skipWhy.other)
+        .replace("{minutes}", d.minutes ?? "–")
+        .replace("{need}", d.need ?? "–")
+        .replace("{other}", d.other_name || d.other || "–")
+        .replace("{persons}", (d.person_names || []).join(", "));
+    };
+    const hhmm = (at) => new Date(at * 1000).toLocaleTimeString(this._hass.language || undefined, { hour: "2-digit", minute: "2-digit" });
+    const log = decisions.length
+      ? `<div class="rules"><div class="head">${esc(t.decisionsTitle)}</div>${decisions
+          .map((d) => `<div class="rule"><span>${esc(hhmm(d.at))} · <b>${esc(d.profile_name)}</b> – ${esc(fmt(d))}${d.test ? " 🧪" : ""}</span></div>`)
+          .join("")}</div>`
+      : "";
     box.innerHTML = `<div class="rules"><div class="head">${esc(t.title)}</div>${plan}
-      ${anyDue ? `<button class="skip" ${testMode ? "" : "disabled"}>${esc(t.skip)}</button>` : ""}</div>${rows}`;
+      ${anyDue ? `<button class="skip" ${testMode ? "" : "disabled"}>${esc(t.skip)}</button>` : ""}</div>${rows}${log}`;
     box.querySelectorAll("button[data-person]").forEach((btn) =>
       btn.addEventListener("click", () =>
         this._call(DOMAIN, "simulate_presence", { entity_id: this._ids.panel, person: btn.dataset.person, state: btn.dataset.state })

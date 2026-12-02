@@ -83,6 +83,7 @@ def test_migrate_keeps_old_keys_and_reports_both() -> None:
         "window": 5,
         "approach_delay": 0,
         "approach_valid": 15,
+        "min_away": 5,
     }
     assert new["profiles"]["night"]["auto_arrival_mode"] == "auto_only"  # bleibt für ältere
     assert new["profiles"]["away"]["return"]["mode"] == "door"
@@ -97,6 +98,7 @@ def test_from_input() -> None:
         "window": 4,
         "approach_delay": 0,
         "approach_valid": 15,
+        "min_away": 5,
     }
     assert return_from_input({"mode": "nonsense"})["mode"] == RETURN_OFF
 

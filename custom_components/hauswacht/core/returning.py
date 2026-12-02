@@ -14,6 +14,9 @@ Rein und ohne Home Assistant. Gespeichert unter ``profiles.<id>.return``:
   genähert hat (Richtung „nähert sich“); 0 = aus. Nur für ``door`` und ``passage`` – dort
   entscheidet das Handy-Signal nach der Tür. Gilt nur, wenn länger als die normale.
 - ``approach_valid``: so lange (Minuten) gilt eine Annäherung
+- ``min_away``: Rückkehr-Mindestzeit (Minuten, 0–15, Standard 5): so lange muss eine Person
+  sicher weg gewesen sein, damit ihre Rückkehr bei ``always`` unscharf schaltet bzw. bei
+  ``passage`` reinlässt. Schützt vor kurzen Ortungs-Sprüngen (bis 0.67 fest 5 Minuten).
 
 Bis 0.60 stand das an zwei Stellen: „Unscharf bei Rückkehr“ in der Automatik (mit den Personen
 von „Scharf, wenn alle weg“) und Handy-Reinlassen im Durchgang. ``legacy_return`` rechnet das um;
@@ -48,6 +51,8 @@ MAX_WINDOW = 30
 MAX_APPROACH_DELAY = 600  # Sekunden
 DEFAULT_APPROACH_VALID = 15  # Minuten
 MAX_APPROACH_VALID = 60
+DEFAULT_MIN_AWAY = 5  # Minuten (Rückkehr-Mindestzeit, bis 0.67 fest)
+MAX_MIN_AWAY = 15
 KEY = "return"
 
 
@@ -58,6 +63,7 @@ class ReturnConfig:
     window: int = DEFAULT_WINDOW  # Minuten
     approach_delay: int = 0  # Sekunden, 0 = aus
     approach_valid: int = DEFAULT_APPROACH_VALID  # Minuten
+    min_away: int = DEFAULT_MIN_AWAY  # Minuten (Rückkehr-Mindestzeit)
 
     @property
     def extends(self) -> bool:
@@ -152,6 +158,7 @@ def _from_raw(raw: Mapping[str, Any]) -> ReturnConfig:
         persons=_strings(raw.get("persons")),
         window=_window(raw.get("window")),
         **_approach(raw),
+        min_away=_int_in(raw.get("min_away"), DEFAULT_MIN_AWAY, 0, MAX_MIN_AWAY),
     )
 
 
@@ -171,6 +178,7 @@ def return_to_storage(config: ReturnConfig) -> dict[str, Any]:
         "window": config.window,
         "approach_delay": config.approach_delay,
         "approach_valid": config.approach_valid,
+        "min_away": config.min_away,
     }
 
 

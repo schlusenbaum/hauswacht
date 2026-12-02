@@ -232,6 +232,8 @@ proof), `Neustart` (restart).
 | `type` | When | Fields |
 |---|---|---|
 | `AutoArmScheduled` | Confirmation window opened: the last person has a first “away”, the confirmation is still missing (*from 0.67*; until 0.66: arming after the waiting time planned). Only while the system is disarmed | `profile_id`, `minutes` (length of the window) |
+| `AutoArmWaiting` | Everyone away, but another profile is armed (e.g. “Night”) – the profile waits until it ends (*from 0.68*) | `profile_id`, `other` (the armed profile) |
+| `AutoArmRecheck` | The other profile ended by itself (time, schedule) – “everyone away” is checked again (*from 0.68*). Not after disarming by hand | `profile_id` |
 | `AutoArmCancelled` | Confirmation window cancelled (someone home again) | `profile_id` |
 | `AutoArmConfirmed` | *From 0.67:* everyone confirmed away within the window – arming at once | `profile_id`, `seconds` (from the last person's first “away” to the confirmation) |
 | `AutoArmExpired` | *From 0.67:* confirmation window expired – not armed (with a system message) | `profile_id`, `minutes` |
@@ -242,7 +244,8 @@ proof), `Neustart` (restart).
 | `AutoDisarmed` | Disarmed automatically | `profile_id`, `reason` |
 | `AutoDisarmSkipped` | Not disarmed (e.g. alarm running, another profile armed) | `profile_id`, `reason` |
 | `ArrivalNoted` | "Disarm with door proof": arrival detected, profile armed | `profile_id`, `persons` |
-| `PhoneArrivalNoted` | [On return: let in](passage.md#let-in-by-phone): arrival detected (away for at least 5 minutes before), profile armed | `profile_id`, `persons` |
+| `PhoneArrivalNoted` | [On return: let in](passage.md#let-in-by-phone): arrival detected (away for at least the minimum time away before), profile armed | `profile_id`, `persons` |
+| `ReturnTooShort` | [On return](profiles.md#on-return) “always” or “let in”: the person is back but was away for less than the minimum time away – nothing switched, profile stays armed | `profile_id`, `persons`, `minutes` (time away), `need` (minimum) |
 | `DoorNoted` | "Disarm with door proof": entry door detected | `profile_id`, `door` |
 | `EntryDelayExtended` | [Approach](profiles.md#approach-extends-the-entry-delay): entry delay extended because a person from "On return" approached | `profile_id`, `seconds`, `normal`, `persons` |
 | `ExitWaitStarted` | [Exit detection](passage.md#detect-going-out-without-a-pin-exit-detection): silent waiting time instead of the entry delay, because someone was verifiably home | `profile_id`, `door`, `seconds`, `persons` |

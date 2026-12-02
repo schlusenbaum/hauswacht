@@ -83,6 +83,18 @@ in the selection and on no button until it is needed again.
 
 In the profile, expandable under **Automation**. All fields are optional – empty means: off.
 
+**Either time or presence** (*from 0.68*): at the top you choose how the profile is armed
+automatically – **not automatically**, **by time or schedule** or **when everyone is away**.
+Both in one profile is no longer possible. For both, create two profiles:
+
+- *Example:* "Night" arms by time (22:00–07:00), "Away" arms when Anna and Ben are away. If both
+  leave at 06:30, "Night" stays armed until 07:00; afterwards "Away" is armed (see the safety
+  rules below).
+- A profile from before 0.68 with both keeps working as before. The [check-up](setup-wizard.md)
+  warns, and the next time you save you must choose one kind – the settings of the other are
+  then removed.
+- **On return** is independent of this and works in every profile.
+
 | Setting | Effect |
 |---|---|
 | Arm at / Disarm at | Time at which the profile is armed or disarmed |
@@ -94,6 +106,14 @@ In the profile, expandable under **Automation**. All fields are optional – emp
 Safety rules:
 
 - Automatic arming only while the system is disarmed – never on top of another profile.
+  *From 0.68:* If everyone is away while another profile is armed (e.g. "Night" until 07:30),
+  "Arm when everyone is away" waits. If the other profile ends **by itself** (time, schedule),
+  Hauswacht checks again and arms. *Example:* Anna and Ben leave at 06:45; at 07:30 "Night"
+  ends, "Away" is armed.
+- Whoever **disarms by hand** (app, dashboard, keypad, anywhere) decides deliberately: if
+  everyone is away at that moment, the automation does not arm again by itself – only after
+  someone comes home and then everyone leaves again. *Example:* On holiday Anna disarms via the
+  app so that Carla can water the plants – it stays disarmed.
 - Open or failed sensors are **never** confirmed automatically (unless the profile bypasses them
   automatically anyway). If arming fails because of this,
   you get a system message.
@@ -101,8 +121,13 @@ Safety rules:
   [On return](#on-return) ("Disarm with door proof", "Disarm, also after arming by hand" or "Let in").
 - A person whose location is unknown or unavailable does **not** count as away.
 - After a restart, the [behaviour after restart](installation.md#behaviour-after-a-restart)
-  applies (default: previous state); the presence automation only acts on the next change of a
-  person.
+  applies (default: previous state). *From 0.68* Hauswacht remembers over restart and reload
+  **since when** a person has been away and whether “everyone away” has already been handled
+  this time (e.g. after disarming by hand). Minimum duration and minimum time away therefore
+  continue instead of starting over; if everyone is already away after the start, the system is
+  armed right away – unless “handled” was saved. Only entities, profiles and times are stored,
+  no locations. *Example:* Anna has been away for 10 minutes, Home Assistant restarts. When she
+  comes home afterwards, she counts as “away for 10 minutes and more” – not as “just left”.
 
 Phones that are only detected via Wi-Fi (ping by the router) sometimes briefly report "away" in
 standby. The proof (with "Hauswacht confirms") or the minimum duration (with "Home Assistant
@@ -241,18 +266,22 @@ The same rules apply as for the times:
 
 *From 0.67* ([ADR 0022](../entwicklung/adr/0022-anwesenheit-ueberarbeitet.md), German). Under
 **settings page → System → Presence** you choose in each person's box **how** Hauswacht decides.
-All three ways are equal:
+*From 0.68* the ways are called **Simple**, **Advanced** and **Special** – the logic is the
+same as in 0.67. Start with **Simple**; you only need the other two if Hauswacht should check
+for itself:
 
 | Way | Away when … | Home when … | Good for |
 |---|---|---|---|
-| **Home Assistant decides** | the chosen entity shows an "away" value – for at least the **minimum duration** | the entity shows a "home" value | presence detection that already works reliably (person, geofence, own automation) |
-| **Hauswacht confirms** | **all** leaving signals say "away" **and** there is [proof](#away-only-with-proof) | an arriving signal says "home" | several signals that are sometimes wrong on their own (Wi-Fi, ping, location) |
-| **One is enough (after a door)** | an entry door was open, afterwards one of the leaving signals says "away" | an arriving signal says "home" | fast, reliable signals (e.g. the app's Wi-Fi sensor) |
+| **Simple – Home Assistant decides** | the chosen entity shows an "away" value – for at least the **minimum duration** | the entity shows a "home" value | presence detection that already works reliably (person, geofence, own automation) |
+| **Advanced – Hauswacht confirms** | **all** leaving signals say "away" **and** there is [proof](#away-only-with-proof) | an arriving signal says "home" | several signals that are sometimes wrong on their own (Wi-Fi, ping, location) |
+| **Special – one is enough after a door** | an entry door was open, afterwards one of the leaving signals says "away" | an arriving signal says "home" | fast, reliable signals (e.g. the app's Wi-Fi sensor) |
 
 **Default:** for **new installations** it is "Home Assistant decides" with the person itself.
 **Existing installations** keep their behaviour on update (mostly "Hauswacht confirms"). The
 [check-up](setup-wizard.md) suggests "Home Assistant decides" if a person has a geofence or
-template tracker – there "Hauswacht confirms" often gets no proof.
+template tracker – there "Hauswacht confirms" often gets no proof. *From 0.68* the check-up also
+points out persons for whom nothing is chosen – in older installations they silently use
+"Advanced".
 
 ##### "Home Assistant decides"
 
@@ -262,6 +291,7 @@ accuracy, no frozen location. You know what you are doing.
 | Setting | Meaning | Default |
 |---|---|---|
 | Entity | person, tracker, sensor, binary sensor, helper (`input_boolean`, `input_select` …) or a template | the person itself |
+| Invert values (on = away) | *from 0.68*, only for binary sensor, `input_boolean` and switch: tick it if the entity is **on** when the person is away (e.g. a helper "Ben away"). This enters `on` as the "away" value | off (on = home) |
 | These values mean "away" | one or more, separated by commas. All other values mean **home** | empty = default per kind (see below) |
 | Minimum duration "away" | "away" must stay stable this long before the person counts as away (0 to 1800 seconds). Catches a single outlier. Home applies at once | 60 seconds |
 | *Expert:* attribute instead of state | e.g. `in_zones` or an attribute of your own. A list matches if one of its elements matches | empty = state |
@@ -663,8 +693,8 @@ right away with the level and the time window.
 | **Nothing** | Hauswacht does nothing. Disarm only by PIN, card, keypad or app | – | Vacation |
 | **Disarm, only if armed automatically** | One of the persons comes home → disarmed. Only if Hauswacht armed the profile **itself** (e.g. "everyone away") and no door has opened yet | coupling to the automation: armed by hand stays armed | like "As before" up to 0.60 |
 | **Disarm with door proof** | One of the persons comes home **and** an entry door opens – both within the time window, in any order. Also during the entry delay, no matter how it was armed | two proofs: location **and** door | "Away" – the **recommendation** for most homes |
-| **Disarm, also after arming by hand** | One of the persons comes home (away for at least 5 minutes before) → disarmed at once, no matter how it was armed. No door needed | only the location – hence the warning in the form | if you want convenience and know the risk |
-| **Let in (passage)** | An entry door opens and a person's phone reports "home" up to the time window before or while the entry delay is running (away for at least 5 minutes before) → Hauswacht lets them in **without PIN, the profile stays armed** | location **and** door; the rest of the house stays armed | "Night": the others sleep, the system stays on. Details at [let in by phone](passage.md#let-in-by-phone) |
+| **Disarm, also after arming by hand** | One of the persons comes home (away for at least the **minimum time away** before, default 5 minutes) → disarmed at once, no matter how it was armed. No door needed | only the location – hence the warning in the form | if you want convenience and know the risk |
+| **Let in (passage)** | An entry door opens and a person's phone reports "home" up to the time window before or while the entry delay is running (away for at least the minimum time away before) → Hauswacht lets them in **without PIN, the profile stays armed** | location **and** door; the rest of the house stays armed | "Night": the others sleep, the system stays on. Details at [let in by phone](passage.md#let-in-by-phone) |
 
 **Example "Night" with let in:** Ben and Anna are asleep, the system is on "Night". Leo
 comes home at 1 am. His phone reports "home" in the driveway, a minute later he unlocks the front
@@ -678,6 +708,21 @@ back from shopping, her phone reports "home", she opens the front door → disar
 > enough. Whoever has a person's phone – or a found phone – comes home and the system is off.
 > With "Disarm with door proof" a door has to open as well, and only then does the homecoming
 > count.
+
+#### Minimum time away
+
+*From 0.68, for "Disarm, also after arming by hand" and "Let in".*
+
+A person must have been **surely away** for this long before their return counts: 0 to 15
+minutes, **default and recommendation 5 minutes** (up to 0.67 fixed at 5 minutes). Shorter
+"away" phases are often just a location jump – the GPS briefly leaves the home area.
+
+- *Example:* Anna puts out the bin and is back after 3 minutes. With 5 minutes nothing
+  happens – the system stays as it is.
+- With **0** every return counts, even after a short jump. Below 2 minutes the form shows a
+  hint.
+- If a return does not disarm because of this, the test card says so, e.g. "Ben is back, but
+  was only away for 4 minutes (at least 5)" – and the event `ReturnTooShort` is fired.
 
 **After the update to 0.61** Hauswacht takes over your previous settings: "Disarm on arrival"
 (As before / With door proof) with the persons from "Arm when all away", and letting in by phone

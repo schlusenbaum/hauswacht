@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Werkzeuge installieren
-        run: pip install ruff mypy pytest
+        run: pip install ruff mypy pytest cryptography
       - name: Ruff (Lint)
         run: ruff check .
       - name: Ruff (Format)

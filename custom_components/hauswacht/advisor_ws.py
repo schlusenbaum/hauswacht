@@ -37,12 +37,13 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .core.advisor import Facts, Measured, advise, find_fix, patch
-from .core.automation import parse_automation
+from .core.automation import parse_automation, person_value
 from .core.away_proof import parse_proof_settings
 from .core.changes import Change
 from .core.conflicts import conflict_minutes, summary
 from .core.homecoming import DIRECTION_AWAY, DIRECTION_HOME, DIRECTION_NEUTRAL, door_proof_advice
 from .core.homecoming import entry_stats as entry_stats_of
+from .core.presence_rules import ha_value, parse_presence_rules
 from .core.profiles import active_options, profile_behaviour, profile_ids
 from .core.returning import parse_return
 from .core.scenarios import scenarios
@@ -50,7 +51,10 @@ from .core.sensor_types import SensorType, default_type, excluded_sensors
 from .core.sensors import parse_zones, resolve_zones
 from .core.tilt import effective_types
 from .names import plain_name
-from .presence_proof import frozen_locations, locatable
+from .presence_proof import frozen_locations, ha_raw, locatable
+
+# So lange muss die an/aus-Entität der Person widersprechen, bis „Werte verdreht?“ kommt
+INVERTED_AFTER = 10 * 60
 
 WS_CHECK = f"{DOMAIN}/advisor/check"
 WS_APPLY_FIX = f"{DOMAIN}/advisor/apply"
@@ -151,7 +155,40 @@ def build_facts(
         conflicts=_conflict_summary(main, options),
         conflict_minutes=conflict_minutes(options),
         leave_needed=_leave_needed(main),
+        inverted=_inverted(hass, options),
+        persons=tuple(_automation_persons(options)),
     )
+
+
+def _automation_persons(options: Mapping[str, Any]) -> list[str]:
+    found: list[str] = []
+    for pid in profile_ids(options):
+        found.extend(parse_automation(options, pid).away_persons)
+        found.extend(parse_return(options, pid).persons)
+    return list(dict.fromkeys(found))
+
+
+def _inverted(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, tuple[bool, str]]:
+    """„Werte verdreht?“ (Nachtrag 0.68): an/aus-Entität und Person widersprechen sich, und
+    beide stehen seit über 10 Minuten so."""
+    now = dt_util.utcnow().timestamp()
+    found: dict[str, tuple[bool, str]] = {}
+    for person, rule in parse_presence_rules(options).items():
+        entity = rule.trigger
+        if entity is None or entity == person or rule.trigger_attr or rule.trigger_home:
+            continue
+        if entity.split(".")[0] not in ("binary_sensor", "input_boolean", "switch"):
+            continue
+        state, own = hass.states.get(entity), hass.states.get(person)
+        if state is None or own is None or state.state not in ("on", "off"):
+            continue
+        says, real = ha_value(ha_raw(hass, rule), rule), person_value(own.state)
+        if says is None or real is None or says == real:
+            continue
+        since = max(state.last_changed.timestamp(), own.last_changed.timestamp())
+        if now - since >= INVERTED_AFTER:
+            found[person] = (rule.trigger_away == ("on",), state.state)
+    return found
 
 
 def _leave_needed(main: Any) -> dict[str, int]:
@@ -285,6 +322,17 @@ def fix_change(hass: HomeAssistant, main: Any, fix: Mapping[str, Any]) -> Change
         rule = dict(presence.get(str(value)) or {})
         rule["mode"] = "ha"
         rule["trigger"] = rule.get("trigger") or str(value)
+        presence[str(value)] = rule
+        form["presence"] = presence
+        return apply_change(hass, main, "homecoming_save", form)
+    if path == "presence_invert":
+        # „Werte umkehren (an = weg)“ (Nachtrag 0.68): „weg“-Wert on bzw. Standard
+        from .system_settings_ws import _presence_rules  # noqa: PLC0415
+
+        form = homecoming_payload(options)
+        presence = _presence_rules(options)
+        rule = dict(presence.get(str(value)) or {})
+        rule["trigger_away"] = ["on"] if op == "add" else []
         presence[str(value)] = rule
         form["presence"] = presence
         return apply_change(hass, main, "homecoming_save", form)

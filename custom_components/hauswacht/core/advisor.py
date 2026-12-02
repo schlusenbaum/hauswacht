@@ -37,7 +37,14 @@ from typing import Any
 from .automation import MAX_AWAY_DELAY, parse_automation
 from .away_proof import parse_proof_settings
 from .exit_detection import parse_exit
-from .presence_rules import MODE_HA, leaves_by_door, parse_presence_rules, triggered
+from .presence_rules import (
+    MODE_ALL,
+    MODE_HA,
+    OPT_DEFAULT_WAY,
+    leaves_by_door,
+    parse_presence_rules,
+    triggered,
+)
 from .profiles import profile_ids, profile_info, profile_settings
 from .returning import RETURN_AUTO_ONLY, parse_return
 
@@ -90,6 +97,12 @@ class Facts:
     conflict_minutes: int = 10
     # Gemessen: so viele Minuten braucht das Weggehen je Person (Tür -> alle Signale „weg“)
     leave_needed: Mapping[str, int] = field(default_factory=dict)
+    # „Home Assistant entscheidet“ mit an/aus-Entität, die seit über 10 Minuten der Person in
+    # Home Assistant widerspricht – Werte vermutlich verdreht (Nachtrag 0.68).
+    # Person -> (ob „Werte umkehren“ gerade an ist, Zustand der Entität „on“/„off“)
+    inverted: Mapping[str, tuple[bool, str]] = field(default_factory=dict)
+    # Personen der Automatik (für „kein Weg gewählt“, Nachtrag 0.68)
+    persons: tuple[str, ...] = ()
 
     def name(self, entity_id: str) -> str:
         return self.names.get(entity_id, entity_id)
@@ -287,6 +300,58 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "decides”, Hauswacht simply follows the person in Home Assistant.",
         },
     },
+    "values_inverted": {
+        "de": {
+            "text": "{person}: „{entity}“ sagt seit über 10 Minuten das Gegenteil der Person in "
+            "Home Assistant – sind die Werte verdreht?",
+            "why": "„{entity}“ zeigt {state}. Für Hauswacht heißt das {says}, die Person in Home "
+            "Assistant ist aber {person_says}. Ist die Entität bei Abwesenheit „an“ (z. B. ein "
+            "Helfer „{person} weg“), muss „Werte umkehren (an = weg)“ angehakt sein – sonst "
+            "schaltet „Scharf, wenn alle weg“, während alle zuhause sind.",
+        },
+        "en": {
+            "text": "{person}: “{entity}” has said the opposite of the person in Home Assistant "
+            "for more than 10 minutes – are the values inverted?",
+            "why": "“{entity}” shows {state}. For Hauswacht that means {says}, but the person in "
+            "Home Assistant is {person_says}. If the entity is “on” when away (e.g. a helper "
+            "“{person} away”), “Invert values (on = away)” must be ticked – otherwise “arm when "
+            "everyone is away” arms while everyone is home.",
+        },
+    },
+    "automation_mixed": {
+        "de": {
+            "text": "„{name}“ schaltet nach Uhrzeit und wenn alle weg sind – bitte eines wählen.",
+            "why": "Ab 0.68 schaltet ein Profil entweder nach Uhrzeit (oder Zeitplan) oder wenn "
+            "alle weg sind. „{name}“ läuft vorerst weiter wie bisher; öffne das Profil und "
+            "wähle unter „Was schaltet von selbst?“ eine Art – erst dann lässt es sich wieder "
+            "speichern. Für beides zwei Profile anlegen, z. B. „Nacht“ (22–07 Uhr) und "
+            "„Abwesend“ (alle weg).",
+        },
+        "en": {
+            "text": "“{name}” arms by time and when everyone is away – please choose one.",
+            "why": "From 0.68 a profile arms either by time (or schedule) or when everyone is "
+            "away. “{name}” keeps working as before for now; open the profile and choose one "
+            "kind under “What switches by itself?” – only then can it be saved again. For both, "
+            "create two profiles, e.g. “Night” (22–07) and “Away” (everyone away).",
+        },
+    },
+    "way_unset": {
+        "de": {
+            "text": "Für {persons} ist kein Weg gewählt – sie laufen über „Erweitert – Hauswacht "
+            "bestätigt“.",
+            "why": "Das ist bei Installationen von vor 0.67 der Standard. „Erweitert“ verlangt "
+            "zusätzlich einen Beleg (z. B. Ortung draußen) und ist so langsam wie das langsamste "
+            "Signal. Für die meisten reicht „Einfach – Home Assistant entscheidet“: Hauswacht "
+            "folgt dann der Person in Home Assistant. Unter System → Anwesenheit änderst du das.",
+        },
+        "en": {
+            "text": "No way is chosen for {persons} – they use “Advanced – Hauswacht confirms”.",
+            "why": "That is the default for installations from before 0.67. “Advanced” also "
+            "needs proof (e.g. a location outside) and is as slow as the slowest signal. For most "
+            "people “Simple – Home Assistant decides” is enough: Hauswacht then follows the "
+            "person in Home Assistant. Change it under System → Presence.",
+        },
+    },
     "person_trigger": {
         "de": {
             "text": "{person}: Ob {person} zuhause oder weg ist, entscheidet „{entity}“ "
@@ -421,6 +486,14 @@ FIX_TEXTS: Mapping[str, Mapping[str, str]] = {
     "way_ha": {
         "de": "Für {person} „Home Assistant entscheidet“ wählen (die Person selbst)",
         "en": "Choose “Home Assistant decides” for {person} (the person itself)",
+    },
+    "invert_on": {
+        "de": "Für {person} „Werte umkehren (an = weg)“ anhaken",
+        "en": "Tick “Invert values (on = away)” for {person}",
+    },
+    "invert_off": {
+        "de": "Für {person} „Werte umkehren“ abhaken",
+        "en": "Untick “Invert values” for {person}",
     },
 }
 
@@ -903,6 +976,8 @@ def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[st
                 ],
             )
         )
+    found.extend(_inverted(options, facts, lang))
+    found.extend(_way_unset(options, facts, lang))
     for person in _configured_persons(options):
         if any(kind != USE_AWAY_IGNORED for kind, _pid in person_uses(options, person)):
             continue
@@ -932,6 +1007,85 @@ def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[st
             )
         )
     return found
+
+
+ON_OFF: Mapping[str, Mapping[str, str]] = {
+    "de": {"on": "„an“", "off": "„aus“"},
+    "en": {"on": "“on”", "off": "“off”"},
+}
+SAYS: Mapping[str, Mapping[bool, str]] = {
+    "de": {True: "„zuhause“", False: "„weg“"},
+    "en": {True: "“home”", False: "“away”"},
+}
+
+
+def _inverted(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
+    """„Werte verdreht?“ (Nachtrag 0.68): an/aus-Entität widerspricht der Person seit 10 min."""
+    rules = parse_presence_rules(options)
+    found = []
+    for person, (inverted, raw) in sorted(facts.inverted.items()):
+        rule = rules.get(person)
+        if rule is None or rule.trigger is None:
+            continue
+        name = facts.name(person)
+        hw_home = (raw == "on") != inverted  # was Hauswacht daraus liest
+        found.append(
+            _finding(
+                "values_inverted",
+                WARNING,
+                lang,
+                key=person,
+                person=name,
+                entity=facts.name(rule.trigger),
+                state=ON_OFF[lang].get(raw, raw),
+                says=SAYS[lang][hw_home],
+                person_says=SAYS[lang][not hw_home],
+                fixes=[
+                    _fix(
+                        "invert_off" if inverted else "invert_on",
+                        lang,
+                        profile=None,
+                        path="presence_invert",
+                        op=OP_REMOVE if inverted else OP_ADD,
+                        value=person,
+                        person=name,
+                    )
+                ],
+            )
+        )
+    return found
+
+
+def _way_unset(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
+    """Ältere Installation: Personen ohne gewählten Weg laufen still über „Erweitert“."""
+    if OPT_DEFAULT_WAY in options:
+        return []
+    rules = parse_presence_rules(options)
+    unset = [p for p in facts.persons if (rule := rules.get(p)) is None or rule.is_default]
+    if not unset or any(r.mode != MODE_ALL for r in [rules.get(p) for p in unset] if r):
+        return []
+    names = ", ".join(facts.name(p) for p in unset)
+    return [
+        _finding(
+            "way_unset",
+            TIP,
+            lang,
+            key="way_unset",
+            persons=names,
+            fixes=[
+                _fix(
+                    "way_ha",
+                    lang,
+                    profile=None,
+                    path="presence_way",
+                    op=OP_SET,
+                    value=p,
+                    person=facts.name(p),
+                )
+                for p in unset
+            ],
+        )
+    ]
 
 
 CONFLICT_WORDS: Mapping[str, Mapping[str, str]] = {
@@ -997,6 +1151,10 @@ def advise(options: Mapping[str, Any], facts: Facts, language: str = "de") -> li
         found.extend(_return(options, pid, facts, lang, pname))
         found.extend(_delays(options, pid, facts, lang, pname))
         found.extend(_exit(options, pid, lang, pname))
+        if parse_automation(options, pid).mixed:
+            found.append(
+                _finding("automation_mixed", WARNING, lang, key=pid, profile=pid, name=pname)
+            )
     found.extend(_system(options, facts, lang))
     return sorted(found, key=lambda f: LEVELS.index(f["level"]))
 

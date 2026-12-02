@@ -256,6 +256,12 @@ reports "problem", normal again above 6.") and the learning time.
 | **Settings page** | **Show in the sidebar** on/off. When hidden, only the sidebar entry disappears – the page stays reachable from the device page, "Configure" on the integration and `/hauswacht-settings` |
 | **Download configuration** | A file (JSON) for troubleshooting, with placeholders instead of names and secrets – see [Download configuration](#download-configuration) (from 0.65.0b8) |
 
+## Back up and restore
+
+*From 0.68.* Under **System → Back up and restore** you save the settings to a file and restore
+them – fully or partly, with mapping of missing entities, preview and "Undo import". All about
+it: [back up and restore](backup-and-restore.md).
+
 ## Download configuration
 
 *From 0.65.0b8.* At the very bottom of the **System** tab there is the card **"Download
@@ -272,6 +278,7 @@ contains everything needed to understand it – without asking ten times. Attach
 | `options` | all settings, exactly as stored |
 | `overview` | the [system overview](overview.md) with check hints |
 | `presence` | **"Who counts as home right now?"** – per person with the reason, per profile what the automation does |
+| `decisions` | *from 0.68:* the **latest 50 decisions of the automation**, newest first – including non-actions such as "everyone away, but 'Night' is armed – waiting" or "back, but only away for 4 min (at least 5)". With time (UTC timestamp), profile and reason, no locations. The test card also shows the latest 10 |
 | `facts` | what Hauswacht knows from Home Assistant: who can be located, who has a direction signal, frozen locations, entry doors and windows per profile |
 | `measurements` | the [measurements](observations.md#measurements-on-the-settings-page) (homecoming, leaving, entries) |
 | `findings` | the result of the [check-up](setup-wizard.md) |

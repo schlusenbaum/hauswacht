@@ -86,7 +86,7 @@ flowchart TD
     WT --> Q{"Still everyone<br/>away?"}
     Q -- "no, someone is back" --> N1["nothing"]
     Q -- yes --> A
-    A -- "no, a profile<br/>is already armed" --> N2["nothing – never over<br/>another profile"]
+    A -- "no, a profile<br/>is already armed" --> N2["waits – if the other profile<br/>ends by itself, check again"]
     A -- yes --> GM{"Guest mode on?"}
     GM -- yes --> N3["not armed<br/>message"]
     GM -- no --> ARM["arm<br/>as if by hand"]
@@ -226,7 +226,11 @@ No matter how the settings are:
 - **A running alarm is never ended automatically** – neither by "On return" nor by time. That only
   works with PIN, card, keypad or the button "End alarm".
 - **The automation never switches over another profile.** If "Night" is armed, "Away" is not
-  armed automatically – even if everyone is away.
+  armed automatically – even if everyone is away. *From 0.68:* If "Night" ends by itself (time,
+  schedule) and everyone is away then, "Away" is armed.
+- **Whoever disarms by hand decides deliberately** (*from 0.68*). If everyone is away at that
+  moment, the automation does not arm again by itself – only after someone comes home and then
+  everyone leaves again.
 - **In guest mode the automation never arms.** Arming by hand still works, and "On return" works
   as usual.
 - **The approach never disarms** and never lets anyone in.
