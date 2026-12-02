@@ -66,6 +66,8 @@ Hinweise der Stufe **Fehler** stehen zusätzlich in den [Prüfhinweisen](uebersi
 | Ein **eigener Auslöser** ist gesetzt, aber bei „Scharf, wenn alle weg“ sind noch Personen angehakt – sie werden nicht beachtet ([mehr](profile.md#eigener-auslöser-für-alle-weg), ab 0.66.0b3) | 💡 Tipp | Personen abwählen |
 | Für eine Person ist unter **Anwesenheit** etwas eingestellt (Signale, Haken, „Weggehen erkennen“), aber sie zählt **nirgends**: in keinem „Scharf, wenn alle weg“ ohne eigenen Auslöser, in keinem „Bei Rückkehr“, nicht in der Beobachtung (ab 0.66.0b3) | 💡 Tipp | – |
 | **„Tür + Signal“** ist an, obwohl die Person eine Ortung hat | 💡 Tipp | „Tür + Signal“ ausschalten |
+| *Ab 0.70:* Eine eingeschaltete **Automation oder ein Skript fragt nach einem Profil, das es nicht gibt** – oder nennt eine Hauswacht-Entität, die es nicht mehr gibt ([mehr](automationen.md#welche-automationen-nutzen-hauswacht)) | ⚠️ Warnung | – (in der Automation anpassen; Hauswacht ändert keine Automationen) |
+| *Ab 0.70:* Du **benennst ein Profil um**, das eine Automation noch mit dem alten Namen abfragt – schon im Profilblatt, vor dem Speichern | ⚠️ Warnung | – (nach dem Speichern die Automation anpassen) |
 
 Messwerte zählen erst ab **3 Messungen** – vorher sagt der Assistent dazu nichts. Ein
 **ausgeschaltetes Profil** (*ab 0.67*, [Profil an/aus](profile.md#profil-anaus-und-automatik-anaus))

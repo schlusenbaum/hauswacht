@@ -39,7 +39,7 @@ und du änderst es an Ort und Stelle.
 | **Alarmgeber** | Sirenen mit ihren Fähigkeiten und dem letzten Test |
 | **Benachrichtigungen** | Empfänger je Ereignis, Lautsprecher, Ruhezeit |
 | **Personen und Bedienteile** | Personen mit Rechten und Ausweisen (PINs werden nie angezeigt), PIN-Regeln und Master-PIN, Bedienteile, Aktions-Codes |
-| **System** | Überwachung, Neustart, Funkstille, Funknetz, Anwesenheit, Messwerte, Bereiche, Einstellungsseite |
+| **System** | Überwachung, Neustart, Funkstille, Funknetz, Anwesenheit, Messwerte, Automationen mit Hauswacht, Bereiche, Einstellungsseite, Sichern, Konfiguration herunterladen |
 | **Dokumentation** | Alle Seiten dieser Anleitung mit kurzer Beschreibung |
 
 Die Seite merkt sich den zuletzt gewählten Reiter (nur in diesem Browser).
@@ -260,6 +260,7 @@ Messwert („Unter 5 meldet der Melder „Problem“, wieder normal über 6.“)
 | **Funknetz und Gateways** | Statussensoren, z. B. die Zigbee2MQTT-Bridge – siehe [Funknetz](melder.md#funknetz-und-gateways-überwachen) |
 | **Anwesenheit** | *Ab 0.69:* eine Zeile je Person mit Weg (Einfach, Erweitert, Spezial) und **Ändern** – ein Blatt nur für diese Person: erst der Weg als Auswahlkarte, dann nur dessen Felder. **+ Person** fügt eine hinzu, **Allgemein** enthält Personen, „Wann gilt jemand als weg?“ und den Hinweis bei Widerspruch – siehe [Drei Wege je Person](profile.md#drei-wege-je-person) |
 | **Messwerte** | *Ab 0.69:* „Messwerte sammeln“ an/aus, Aufbewahrung (Standard 30 Tage) und die Messungen mit Bericht, Tabelle und Zurücksetzen – siehe [Messwerte](beobachtung.md#messwerte-sammeln) |
+| **Automationen mit Hauswacht** | *Ab 0.70:* welche Automationen und Skripte Hauswacht benutzen, mit Profilnamen, Warnungen und **Öffnen** in den Editor von Home Assistant – nur lesen, siehe [Welche Automationen nutzen Hauswacht?](automationen.md#welche-automationen-nutzen-hauswacht) |
 | **Bereiche** | anlegen, umbenennen, Symbol, löschen (nur ohne Profile) – siehe [Bereiche](profile.md#bereiche) |
 | **Einstellungsseite** | **In der Seitenleiste zeigen** an/aus. Ausgeblendet verschwindet nur der Eintrag in der Seitenleiste – die Seite bleibt über die Geräteseite, „Konfigurieren“ bei der Integration und `/hauswacht-settings` erreichbar |
 | **Konfiguration herunterladen** | Eine Datei (JSON) für die Fehlersuche, mit Platzhaltern statt Namen und Geheimnissen – siehe [Konfiguration herunterladen](#konfiguration-herunterladen) (ab 0.65.0b8) |
@@ -290,7 +291,7 @@ um es nachzuvollziehen – ohne zehnmal nachzufragen. Anhängen z. B. an ein
 | `decisions` | *ab 0.68:* die **letzten 50 Entscheidungen der Automatik**, neueste zuerst – auch Nicht-Taten wie „alle weg, aber ‚Nacht‘ ist scharf – wartet“ oder „zurück, aber nur 4 min weg (mindestens 5)“. Mit Uhrzeit (UTC-Zeitstempel), Profil und Grund, ohne Orte. Die letzten 10 zeigt auch die [Testkarte](testmodus.md) |
 | `facts` | was Hauswacht aus Home Assistant weiß: wer geortet werden kann, wer ein Richtungs-Signal hat, eingefrorene Ortungen, Eingangstüren und Fenster je Profil |
 | `measurements` | die [Messungen](beobachtung.md#messungen-auf-der-einstellungsseite) (Heimkehr, Weggehen, Eingänge) |
-| `findings` | das Ergebnis des [Check-ups](assistent.md) |
+| `findings` | das Ergebnis des [Check-ups](assistent.md) – *ab 0.70* ohne die Hinweise zu Automationen, damit deren Namen nicht in der Datei stehen |
 | `scenarios` | „Was passiert, wenn …?“ – durchgerechnet mit deinen Einstellungen |
 | `entities` | Zustand der eigenen Hauswacht-Entitäten und aller Entitäten, die in den Einstellungen vorkommen (z. B. Melder, Tracker, Signale): Zustand, letzte Änderung, Integration, ausgewählte Attribute wie `source_type` oder `in_zones` |
 

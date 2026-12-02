@@ -44,6 +44,20 @@ AUTOMATIONS = [
     },
 ]
 
+# Wird nie gestartet – nur gelesen
+SCRIPTS = {
+    "urlaub_scharf": {
+        "alias": "Urlaub scharf",
+        "sequence": [
+            {
+                "action": "hauswacht.arm",
+                "target": {"entity_id": PANEL},
+                "data": {"profile": "Ferien"},
+            }
+        ],
+    }
+}
+
 
 async def _ws(hass: HomeAssistant, hass_ws_client: Any, **msg: Any) -> Any:
     client = await hass_ws_client(hass)
@@ -56,11 +70,12 @@ async def _ws(hass: HomeAssistant, hass_ws_client: Any, **msg: Any) -> Any:
 async def test_list_and_checkup(hass: HomeAssistant, hass_ws_client: Any) -> None:
     await setup_entry(hass, make_entry())
     assert await async_setup_component(hass, "automation", {"automation": AUTOMATIONS})
+    assert await async_setup_component(hass, "script", {"script": SCRIPTS})
     await hass.async_block_till_done()
 
     result = await _ws(hass, hass_ws_client, type="hauswacht/automations/list")
     items = {i["name"]: i for i in result["items"]}
-    assert set(items) == {"Haustür abschließen", "Bei Hauswacht-Ereignis"}
+    assert set(items) == {"Haustür abschließen", "Bei Hauswacht-Ereignis", "Urlaub scharf"}
     lock = items["Haustür abschließen"]
     assert lock["entities"] == [PANEL]
     assert lock["profiles"] == ["Abwesend", "Gibtsnicht"]
@@ -68,10 +83,16 @@ async def test_list_and_checkup(hass: HomeAssistant, hass_ws_client: Any) -> Non
     assert lock["edit_id"] == "tuer_abschliessen"
     assert lock["on"] is True
     assert items["Bei Hauswacht-Ereignis"]["event"] is True
+    script = items["Urlaub scharf"]
+    assert script["kind"] == "script"
+    assert script["edit_id"] == "urlaub_scharf"
+    assert script["unknown_profiles"] == ["Ferien"]
 
     check = await _ws(hass, hass_ws_client, type="hauswacht/advisor/check", language="de")
     codes = [(f["code"], f["key"]) for f in check["findings"]]
     assert ("automation_profile_unknown", "automation.haustur_abschliessen:Gibtsnicht") in codes
+    # Skripte sind „off“, solange sie nicht laufen – werden trotzdem geprüft
+    assert ("automation_profile_unknown", "script.urlaub_scharf:Ferien") in codes
 
 
 async def test_profile_rename_warns_before_saving(hass: HomeAssistant, hass_ws_client: Any) -> None:

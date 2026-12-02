@@ -1,6 +1,6 @@
 # ADR 0026: Automationen mit Hauswacht anzeigen (nur lesen)
 
-- Status: umgesetzt (0.70.0b1)
+- Status: umgesetzt (0.70.0)
 - Datum: 2026-12-02
 
 ## Ausgangslage

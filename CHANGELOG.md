@@ -6,6 +6,20 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-02
+
+**Automationen mit Hauswacht**
+([ADR 0026](docs/entwicklung/adr/0026-automationen-mit-hauswacht.md)) – wie 0.70.0b1, dazu:
+
+### Behoben
+
+- Der Check-up hat Skripte übersprungen, solange sie nicht liefen. Jetzt werden sie immer geprüft.
+
+### Doku
+
+- Einstellungsseite und Assistent nennen die neue Karte und die neuen Hinweise im Check-up. In
+  der heruntergeladenen Konfiguration fehlen die Hinweise zu Automationen absichtlich.
+
 ## [0.70.0b1] - 2026-12-02
 
 **Automationen mit Hauswacht** ([ADR 0026](docs/entwicklung/adr/0026-automationen-mit-hauswacht.md)).

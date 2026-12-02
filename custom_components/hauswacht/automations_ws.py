@@ -95,7 +95,8 @@ def collect(hass: HomeAssistant, main: Any) -> list[dict[str, Any]]:
                     "kind": kind,
                     "entity_id": entity.entity_id,
                     "name": str(attributes.get("friendly_name") or entity.entity_id),
-                    "on": state is not None and state.state != "off",
+                    # Skripte sind „off“, solange sie nicht laufen – zählen trotzdem als an
+                    "on": kind == "script" or (state is not None and state.state != "off"),
                     "state": state.state if state is not None else "unavailable",
                     "last": last.isoformat() if hasattr(last, "isoformat") else last,
                     "edit_id": _edit_id(kind, entity, config),

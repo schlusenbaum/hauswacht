@@ -29,7 +29,7 @@ Gegenstück in der anderen Sprache.
 | [Einstellungsseite](einstellungsseite.md) | Seite „Hauswacht“ in der Seitenleiste: die ganze Einrichtung auf einen Blick, Matrix „Melder × Profile“, Konfiguration herunterladen |
 | [Sichern und wiederherstellen](sichern-und-wiederherstellen.md) | *Ab 0.68:* Einstellungen als Datei sichern und wieder einspielen – ganz oder teilweise, mit Zuordnen fehlender Entitäten, Vorschau und Rückgängig |
 | [Anlagenübersicht](uebersicht.md) | Karte mit der ganzen Konfiguration, Drucken, Notfallblatt, Prüfhinweise, Diagnose-Datei |
-| [Automationen: was nehme ich wofür?](automationen.md) | Spickzettel: für jeden Anlass der richtige Auslöser (`phase`, Ereignis, Entität) und die häufigsten Stolperfallen |
+| [Automationen: was nehme ich wofür?](automationen.md) | Spickzettel: für jeden Anlass der richtige Auslöser (`phase`, Ereignis, Entität), die häufigsten Stolperfallen und welche Automationen Hauswacht nutzen |
 | [Beispiele](beispiele.md) | Hauswacht mit anderen Geräten verbinden: bei Alarm Licht an und wieder wie vorher, Kamerabild aufs Handy, Rollläden, Statuslicht, Heizung bei Abwesenheit, Gastmodus aus dem Kalender … |
 | [Referenz](referenz.md) | Nachschlagewerk: alle Entitäten (deutsche und englische IDs), Attribute des Bedienfelds, alle Ereignisse mit ihren Feldern, Aktionen |
 | [Fehlersuche](fehlersuche.md) | Häufige Fragen und Probleme, Debug-Log einschalten und lesen, was für einen Fehlerbericht hilft |
