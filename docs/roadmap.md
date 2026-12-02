@@ -59,6 +59,7 @@ Details zu jeder Version: [CHANGELOG](../CHANGELOG.md).
 
 | Wann | Inhalt |
 |---|---|
+| 0.68 | **[Anwesenheit einfacher](entwicklung/adr/0022-anwesenheit-ueberarbeitet.md#nachtrag-0680-einfacher-vorhersagbar-übersteht-neustarts)** (*0.68.0b1*): neu prüfen, wenn ein Zeitprofil endet; Unscharf von Hand bleibt; entweder Uhrzeit oder Anwesenheit je Profil; Rückkehr-Mindestzeit einstellbar; Zustand über Neustart; Werte umkehren; Einfach/Erweitert/Spezial; letzte Entscheidungen in der Testkarte |
 | 0.68 | **[Sichern und wiederherstellen](entwicklung/adr/0024-sichern-und-wiederherstellen.md):** Einstellungen als Datei exportieren und wieder importieren – für Sicherung, Umzug und als Vorlage. Beim Import Abschnitte und Profile wählen, fehlende Entitäten einzeln zuordnen oder überspringen, Vorschau, Rückgängig. PINs und Karten nur auf Wunsch und verschlüsselt. Ab 0.68-Dateien |
 | bei Bedarf | ZHA-Keypads (frient, Xfinity, Centralite) mit Geräteanpassung für ZHA – sobald jemand mit so einem Gerät mittesten kann |
 | demnächst | Ton der HmIP-ASIR je Anlass automatisch wählen (Einbruch, Brand, Test) – wird geprüft |

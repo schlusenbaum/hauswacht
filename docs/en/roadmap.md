@@ -59,6 +59,7 @@ Details for every version: [CHANGELOG](../../CHANGELOG.md) (German).
 
 | When | Content |
 |---|---|
+| 0.68 | **[Simpler presence](../entwicklung/adr/0022-anwesenheit-ueberarbeitet.md#nachtrag-0680-einfacher-vorhersagbar-übersteht-neustarts) (German)** (*0.68.0b1*): check again when a time profile ends; disarming by hand stays; either time or presence per profile; adjustable minimum time away; state kept over restart; invert values; Simple/Advanced/Special; latest decisions in the test card |
 | 0.68 | **[Back up and restore](../entwicklung/adr/0024-sichern-und-wiederherstellen.md) (German):** export the settings as a file and import them again – for backups, moving and as a template. On import choose sections and profiles, map or skip missing entities one by one, preview, undo. PINs and cards only on request and encrypted. Files from 0.68 on |
 | on demand | ZHA keypads (frient, Xfinity, Centralite) with a device adaptation for ZHA – as soon as someone with such a device can help testing |
 | soon | choose the HmIP-ASIR tone automatically per occasion (burglary, fire, test) – being looked into |

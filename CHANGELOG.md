@@ -6,6 +6,46 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.68.0b1] - 2026-12-02
+
+**Anwesenheit einfacher und vorhersagbar** – nach Rückmeldungen von Testern, die von einer
+einfachen Logik („alle weg → scharf, einer zurück → unscharf“) kommen
+([ADR 0022, Nachtrag 0.68.0](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)).
+
+### Neu
+
+- **Neu prüfen, wenn ein Zeitprofil endet:** Sind alle weg, während z. B. „Nacht“ bis 07:30 scharf
+  ist, wartet „Abwesend“. Endet „Nacht“ von selbst (Uhrzeit, Zeitplan), wird „Abwesend“ scharf.
+- **Unscharf von Hand bleibt unscharf:** Wer per App, Dashboard oder Keypad unscharf schaltet,
+  während alle weg sind, entscheidet bewusst – die Automatik schaltet erst wieder, wenn jemand
+  heimkommt und danach wieder alle gehen.
+- **Rückkehr-Mindestzeit einstellbar:** Bei „Bei Rückkehr: immer“ und „Reinlassen“ je Profil 0 bis
+  15 Minuten (Standard und Empfehlung 5, bisher fest). Ist jemand zu kurz weg, steht das in der
+  Testkarte („nur 4 min weg, mindestens 5“) und als Ereignis `ReturnTooShort`.
+- **Werte umkehren (an = weg):** Bei Binärsensoren, Helfern und Schaltern unter „Home Assistant
+  entscheidet“ – für Entitäten, die bei Abwesenheit „an“ sind.
+- **Letzte Entscheidungen der Automatik:** Die Testkarte zeigt die letzten 10, auch was *nicht*
+  geschaltet wurde und warum; die letzten 50 stehen im Konfigurations-Download (`decisions`).
+- **Check-up:** Hinweise bei vermutlich verdrehten Werten, bei Personen ohne gewählten Weg
+  (ältere Installationen) und bei Profilen mit Uhrzeit **und** „alle weg“.
+
+### Geändert
+
+- **Entweder Uhrzeit oder Anwesenheit:** Ein Profil schaltet automatisch entweder nach Uhrzeit
+  (oder Zeitplan) oder wenn alle weg sind – nicht beides. Profile lösen sich nie gegenseitig ab;
+  scharf geschaltet wird weiterhin nur aus „unscharf“. Für beides zwei Profile anlegen.
+- **Neue Namen für die drei Wege:** „Einfach – Home Assistant entscheidet“ (empfohlen),
+  „Erweitert – Hauswacht bestätigt“, „Spezial – eines reicht nach Tür“. Die Logik bleibt.
+- **Neustart und Neuladen:** Hauswacht merkt sich, seit wann jemand weg ist und ob „alle weg“
+  schon erledigt ist. Mindestdauer und Rückkehr-Mindestzeit laufen weiter statt neu; sind nach
+  dem Start alle weg, wird gleich scharf geschaltet. Gespeichert werden keine Orte.
+
+### Beim Update
+
+- Profile mit Uhrzeit **und** „alle weg“ laufen weiter wie bisher. Der Check-up warnt; beim
+  nächsten Speichern muss eine Art gewählt werden.
+- Die Rückkehr-Mindestzeit startet bei 5 Minuten – wie bisher fest eingebaut.
+
 ## [0.67.0] - 2026-11-30
 
 **Anwesenheit überarbeitet – drei Wege je Person, Bestätigungsfenster und klarere Profileinstellungen**
