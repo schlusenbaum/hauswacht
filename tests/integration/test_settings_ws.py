@@ -1082,3 +1082,39 @@ async def test_profile_persons_show_their_way(hass: HomeAssistant, hass_ws_clien
     presence = data["system"]["homecoming"]["presence"]
     assert presence["person.ben"]["mode"] == "all"
     assert presence["person.anna"]["mode"] == "ha"
+
+
+async def test_measure_save_switch_off_needs_confirm_and_deletes(
+    hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
+) -> None:
+    """Messwerte (ADR 0025): Ausschalten nur mit Bestätigung, danach sind die Werte weg."""
+    entry = make_entry({"measure_enabled": True})
+    await setup_entry(hass, entry)
+    data = await _ws(hass_ws_client, hass, type="hauswacht/settings/get")
+    assert data["system"]["measure"] == {"enabled": True, "days": 30, "choices": [14, 30, 60, 90]}
+    hass_storage[f"hauswacht.{entry.entry_id}.homecoming"] = {
+        "version": 1,
+        "key": f"hauswacht.{entry.entry_id}.homecoming",
+        "data": {"format": 2, "doors": [{"at": 1.0, "sensor": DOOR}]},
+    }
+    refused = await _ws(
+        hass_ws_client,
+        hass,
+        type="hauswacht/settings/apply",
+        revision=data["revision"],
+        action="measure_save",
+        data={"enabled": False, "days": 30},
+    )
+    assert refused["errors"] == {"confirm": "measure_off_confirm"}
+    done = await _ws(
+        hass_ws_client,
+        hass,
+        type="hauswacht/settings/apply",
+        revision=data["revision"],
+        action="measure_save",
+        data={"enabled": False, "days": 30, "confirm": True},
+    )
+    assert done["ok"] is True
+    await hass.async_block_till_done()
+    assert _options(hass)["measure_enabled"] is False
+    assert f"hauswacht.{entry.entry_id}.homecoming" not in hass_storage
