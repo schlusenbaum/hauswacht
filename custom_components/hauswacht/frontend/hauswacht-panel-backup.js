@@ -43,6 +43,7 @@ const BT = {
     changed: "Geändert",
     nothing: "Nichts ändert sich.",
     addedL: "Neu hinzugefügt",
+    addedKinds: { zones: "Meldergruppen", profiles: "Profile", rules: "Regeln" },
     notesL: "Hinweise",
     findingsL: "Der Check-up hätte danach diese neuen Hinweise",
     apply: "Übernehmen",
@@ -122,6 +123,7 @@ const BT = {
     changed: "Changed",
     nothing: "Nothing changes.",
     addedL: "Newly added",
+    addedKinds: { zones: "Sensor groups", profiles: "Profiles", rules: "Rules" },
     notesL: "Notes",
     findingsL: "The check-up would then have these new hints",
     apply: "Apply",
@@ -175,9 +177,10 @@ const be = (value) =>
 const BACKUP_STYLE = `
   .warn { border: 1px solid var(--warning-color, #ff9800); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .9rem; }
   .err { color: var(--error-color, #db4437); margin: 8px 0; }
-  .row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-  .row select { width: auto; }
-  .row .n { flex: 1; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 4px 0; min-height: 36px; }
+  .row input[type="checkbox"] { width: auto; flex: none; margin: 0; }
+  .row select { width: auto; flex: none; margin: 0; }
+  .row .n { flex: 1; text-align: left; }
   .map { border-bottom: 1px solid var(--divider-color); padding: 6px 0; }
   .map code { font-size: .85rem; word-break: break-all; }
   ul { margin: 4px 0 8px 18px; padding: 0; }
@@ -330,7 +333,7 @@ class HauswachtBackupEditor extends HTMLElement {
     });
     return `<div class="muted">${be(this._t("s4Text"))}</div>
       <label>${be(this._t("changed"))}</label>${changed.length ? `<ul>${changed.map((s) => `<li>${be(sec[s] || s)}</li>`).join("")}</ul>` : `<div class="muted">${be(this._t("nothing"))}</div>`}
-      ${added.length ? `<label>${be(this._t("addedL"))}</label><ul>${added.map(([k, ids]) => `<li>${be(k)}: ${be(ids.join(", "))}</li>`).join("")}</ul>` : ""}
+      ${added.length ? `<label>${be(this._t("addedL"))}</label><ul>${added.map(([k, ids]) => `<li>${be(this._t("addedKinds")[k] || k)}: ${be(ids.join(", "))}</li>`).join("")}</ul>` : ""}
       ${notes.length ? `<label>${be(this._t("notesL"))}</label><ul>${notes.map((n) => `<li>${be(n)}</li>`).join("")}</ul>` : ""}
       ${(p.findings || []).length ? `<label>${be(this._t("findingsL"))}</label><ul>${p.findings.map((f) => `<li>${be(f.text)}</li>`).join("")}</ul>` : ""}`;
   }
