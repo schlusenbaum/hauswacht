@@ -231,8 +231,68 @@ actions:
 
 ### Lock the front door when armed
 
-See [reference – example: automation when armed](reference.md#example-automation-when-armed).
-Better **not** couple unlocking to disarming.
+Hauswacht itself **never** controls a lock. With your own automation, though, the front door can
+be locked as soon as a profile is armed – e.g. a Nuki. This version only locks when the door is
+closed, then checks that the lock really is locked, and tells you. (Thanks to a tester from the
+forum for the template.)
+
+```yaml
+alias: Hauswacht – lock the front door when armed
+triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.hauswacht
+    attribute: phase
+    to: armed
+conditions:
+  # Not in test mode
+  - condition: template
+    value_template: "{{ not is_state_attr('alarm_control_panel.hauswacht', 'test_mode', true) }}"
+  # Only for these profiles – names exactly as in Hauswacht
+  - condition: template
+    value_template: >
+      {{ state_attr('alarm_control_panel.hauswacht', 'profile_name') in ['Away', 'Night'] }}
+actions:
+  - if:
+      - condition: state
+        entity_id: binary_sensor.front_door
+        state: "off"
+    then:
+      - action: lock.lock
+        target:
+          entity_id: lock.front_door
+      - delay:
+          seconds: 15
+      - if:
+          - condition: state
+            entity_id: lock.front_door
+            state: locked
+        then:
+          - action: notify.notify
+            data:
+              title: "🔒 Front door locked"
+              message: >-
+                Hauswacht ({{ state_attr('alarm_control_panel.hauswacht', 'profile_name') }})
+                is armed, the front door is locked.
+        else:
+          - action: notify.notify
+            data:
+              title: "⚠️ Lock did not respond"
+              message: "Hauswacht is armed, but the front door could not be locked."
+    else:
+      - action: notify.notify
+        data:
+          title: "⚠️ Front door is open"
+          message: "Hauswacht is armed, but the front door is open – not locked."
+```
+
+Adjust: `binary_sensor.front_door` (door contact), `lock.front_door` (lock), `notify.notify` (your
+recipient) and the profile names. `phase` only becomes `armed` after the exit delay – whoever
+leaves is already outside by then.
+
+**Unlocking:** better not automatically. An automation that unlocks after "Night" ends also
+unlocks when someone disarms briefly at night (letting the dog out) or after an alarm. If you
+still want it, build it deliberately yourself – and preferably only unlock on disarming **by the
+time**, not on every disarm.
 
 ### Heating and camera while away
 
