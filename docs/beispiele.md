@@ -233,8 +233,70 @@ actions:
 
 ### Haustür abschließen, wenn scharf
 
-Siehe [Referenz – Beispiel: Automation, wenn scharf](referenz.md#beispiel-automation-wenn-scharf).
-Das **Aufschließen** besser nicht an das Unscharfschalten koppeln.
+Hauswacht selbst steuert **nie** ein Schloss. Mit einer eigenen Automation lässt sich die Haustür
+aber abschließen, sobald ein Profil scharf ist – z. B. ein Nuki. Diese Fassung schließt nur ab,
+wenn die Tür zu ist, prüft danach, ob das Schloss wirklich zu ist, und sagt Bescheid. (Danke an
+einen Tester aus dem Forum für die Vorlage.)
+
+```yaml
+alias: Hauswacht – Haustür abschließen, wenn scharf
+triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.hauswacht
+    attribute: phase
+    to: armed
+conditions:
+  # Nicht im Testmodus
+  - condition: template
+    value_template: "{{ not is_state_attr('alarm_control_panel.hauswacht', 'test_mode', true) }}"
+  # Nur bei diesen Profilen – Namen genau wie in Hauswacht
+  - condition: template
+    value_template: >
+      {{ state_attr('alarm_control_panel.hauswacht', 'profile_name') in ['Abwesend', 'Nacht'] }}
+actions:
+  - if:
+      - condition: state
+        entity_id: binary_sensor.haustuer
+        state: "off"
+    then:
+      - action: lock.lock
+        target:
+          entity_id: lock.haustuer
+      - delay:
+          seconds: 15
+      - if:
+          - condition: state
+            entity_id: lock.haustuer
+            state: locked
+        then:
+          - action: notify.notify
+            data:
+              title: "🔒 Haustür abgeschlossen"
+              message: >-
+                Hauswacht ({{ state_attr('alarm_control_panel.hauswacht', 'profile_name') }})
+                ist scharf, die Haustür ist abgeschlossen.
+        else:
+          - action: notify.notify
+            data:
+              title: "⚠️ Schloss hat nicht reagiert"
+              message: >-
+                Hauswacht ist scharf, aber die Haustür konnte nicht abgeschlossen werden.
+    else:
+      - action: notify.notify
+        data:
+          title: "⚠️ Haustür steht offen"
+          message: "Hauswacht ist scharf, aber die Haustür ist offen – nicht abgeschlossen."
+```
+
+Anpassen: `binary_sensor.haustuer` (Türkontakt), `lock.haustuer` (Schloss), `notify.notify` (dein
+Empfänger) und die Profilnamen. `phase` wird erst nach der Ausgangsverzögerung `armed` – wer
+rausgeht, ist dann schon draußen.
+
+**Aufschließen:** besser nicht automatisch. Eine Automation, die nach dem Ende von „Nacht“
+aufschließt, schließt auch auf, wenn nachts jemand nur kurz unscharf schaltet (Hund rauslassen)
+oder nach einem Alarm unscharf geschaltet wird. Wer das trotzdem will, baut es bewusst selbst –
+und schließt dann am besten nur bei Unscharf **durch die Uhrzeit** auf, nicht bei jedem
+Unscharfschalten.
 
 ### Heizung und Kamera bei Abwesenheit
 
