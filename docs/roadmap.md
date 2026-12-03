@@ -55,6 +55,7 @@
 | 0.68 | **[Anwesenheit einfacher](entwicklung/adr/0022-anwesenheit-ueberarbeitet.md#nachtrag-0680-einfacher-vorhersagbar-übersteht-neustarts)**: neu prüfen, wenn ein Zeitprofil endet; Unscharf von Hand bleibt; entweder Uhrzeit oder Anwesenheit je Profil; Rückkehr-Mindestzeit einstellbar; Zustand über Neustart; Werte umkehren; Einfach/Erweitert/Spezial; letzte Entscheidungen in der Testkarte **[Sichern und wiederherstellen](sichern-und-wiederherstellen.md)**: Einstellungen als Datei exportieren und wieder importieren – für Sicherung, Umzug und als Vorlage. Beim Import Abschnitte und Profile wählen, fehlende Entitäten einzeln zuordnen oder überspringen, Vorschau, Rückgängig. PINs und Karten nur auf Wunsch und verschlüsselt. Ab 0.68-Dateien |
 | 0.69 | **[Messwerte](beobachtung.md)** statt „Beobachtung“ – still im Hintergrund, Ergebnisse direkt am Feld, Aufbewahrung 30 Tage; **Anwesenheit** mit einem Blatt je Person ([ADR 0025](entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md)) |
 | 0.70 | **[Automationen mit Hauswacht](automationen.md#welche-automationen-nutzen-hauswacht)** – welche Automationen Hauswacht nutzen (nur lesen), Check-up warnt bei unbekannten oder umbenannten Profilnamen ([ADR 0026](entwicklung/adr/0026-automationen-mit-hauswacht.md)) |
+| 0.71 | **[Ortung auffrischen, wenn eine Eingangstür aufgeht](profile.md#ortung-auffrischen-wenn-eine-eingangstür-aufgeht)** ([ADR 0027](entwicklung/adr/0027-ortung-auffrischen-tuer.md)); Melder im Haus mit Suche und Eingabe von Hand |
 
 Details zu jeder Version: [CHANGELOG](../CHANGELOG.md).
 

@@ -522,6 +522,24 @@ says: "Home Assistant has been saying ‘away’ for 10 min, Hauswacht not yet. 
 direction’ (unknown) currently delivers nothing usable." No locations are stored, only person,
 direction, time, duration and the kind of reason.
 
+#### Refresh location when an entry door opens
+
+*From 0.71.* Under System → Presence → **General**. When switched on, Hauswacht asks for fresh
+signals of all watched persons as soon as an entry door opens, instead of waiting for the next
+update:
+
+- **Ping, router, Bermuda and similar** are updated once.
+- **Phones with the Companion app** get a silent message: "send location"; Android also "update
+  sensors" (e.g. the Wi-Fi connection).
+
+So "home" when coming back or "away" when leaving arrives sooner – good for the door proof and
+"let in", often a shorter entry delay is then enough. At most once per minute per person. Nothing
+is stored. iPhones do not always send the location immediately (iOS slows such requests down).
+Default: off.
+
+*Example:* Ben opens the front door in the evening, "Night" is armed with "let in". His phone
+would have reported after 90 s – thanks to the request it reports after 15 s, Hauswacht lets him in.
+
 #### "Away" only with proof
 
 *From 0.61.* A sleeping phone must not make anybody away. If a phone in the house loses its Wi-Fi

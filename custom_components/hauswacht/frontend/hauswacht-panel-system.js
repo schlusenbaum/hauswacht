@@ -106,6 +106,9 @@ const ST = {
     conflictIntro: "Sagt Home Assistant (die Person) etwas anderes als Hauswacht – und das zu lange –, zeigt Hauswacht den Grund. Gilt nicht für „Home Assistant entscheidet“, dort folgt Hauswacht ohnehin der Entität.",
     conflictMinutes: "Hinweis nach (Minuten)",
     conflictNotify: "auch als Nachricht, wenn Home Assistant „weg“ sagt und Hauswacht nicht",
+    refreshTitle: "Ortung auffrischen, wenn eine Eingangstür aufgeht",
+    refreshOn: "beim Öffnen einer Eingangstür Standort, WLAN und Ping abfragen",
+    refreshHow: "Geht eine Eingangstür auf, fragt Hauswacht die Signale aller beobachteten Personen sofort neu ab: Ping, Router und ähnliche werden aktualisiert, Handys mit der Companion-App bekommen eine stille Nachricht („Standort senden“, bei Android auch „Sensoren aktualisieren“). So kommt „zuhause“ bzw. „weg“ schneller. Je Person höchstens einmal pro Minute, es wird nichts gespeichert. iPhones schicken den Standort nicht immer sofort.",
     conflictHow: "Dauert ein Widerspruch länger als {m} min, steht der Grund bei der Person und in der Testkarte, im Check-up als Rückblick. {msg}",
     conflictHowB: "Sagt Hauswacht „weg“ und Home Assistant „zuhause“, kommt zusätzlich eine Nachricht an die System-Empfänger.",
     conflictHowBoth: "In beiden Richtungen kommt zusätzlich eine Nachricht an die System-Empfänger.",
@@ -423,6 +426,9 @@ const ST = {
     conflictIntro: "If Home Assistant (the person) says something different from Hauswacht – for too long –, Hauswacht shows the reason. Does not apply to “Home Assistant decides”, where Hauswacht follows the entity anyway.",
     conflictMinutes: "Hint after (minutes)",
     conflictNotify: "also as a message when Home Assistant says “away” and Hauswacht does not",
+    refreshTitle: "Refresh location when an entry door opens",
+    refreshOn: "when an entry door opens, request location, Wi-Fi and ping",
+    refreshHow: "When an entry door opens, Hauswacht asks for fresh signals of all watched persons right away: ping, router and similar are updated, phones with the Companion app get a silent message (“send location”, on Android also “update sensors”). So “home” or “away” arrives sooner. At most once per minute per person, nothing is stored. iPhones do not always send the location immediately.",
     conflictHow: "If a contradiction lasts longer than {m} min, the reason is shown for the person and in the test card, and as a review in the check-up. {msg}",
     conflictHowB: "If Hauswacht says “away” and Home Assistant “home”, a message also goes to the system recipients.",
     conflictHowBoth: "In both directions a message also goes to the system recipients.",
@@ -1134,7 +1140,10 @@ class HauswachtSystemEditor extends HTMLElement {
         <label>${se(this._t("conflictMinutes"))}</label>
         <input class="small" type="number" min="1" max="120" data-f="conflict_minutes" value="${se(d.conflict_minutes ?? 10)}">
         ${this._chk("conflict_notify", d.conflict_notify, this._t("conflictNotify"))}
-        <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(this._t("conflictHow").replaceAll("{m}", String(d.conflict_minutes ?? 10)).replace("{msg}", d.conflict_notify ? this._t("conflictHowBoth") : this._t("conflictHowB")))}</div></div>`;
+        <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(this._t("conflictHow").replaceAll("{m}", String(d.conflict_minutes ?? 10)).replace("{msg}", d.conflict_notify ? this._t("conflictHowBoth") : this._t("conflictHowB")))}</div></div>
+      <div class="box"><b>${se(this._t("refreshTitle"))}</b>
+        ${this._chk("refresh_on_door", d.refresh_on_door, this._t("refreshOn"))}
+        <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(this._t("refreshHow"))}</div></div>`;
   }
 
   _weakWindow(d) {
@@ -1426,7 +1435,7 @@ class HauswachtSystemEditor extends HTMLElement {
         if (!this._person) return null;
       // eslint-disable-next-line no-fallthrough
       case "homecoming":
-        return ["homecoming_save", { persons: d.persons, ssids: d.ssids, signals: d.signals, proof_window: d.proof_window, proof_accuracy: d.proof_accuracy, proof_weak: d.proof_weak, proof_weak_window: d.proof_weak_window, proof_geofence: d.proof_geofence || [], presence: d.presence || {}, conflict_minutes: Number(d.conflict_minutes) || 10, conflict_notify: !!d.conflict_notify }];
+        return ["homecoming_save", { persons: d.persons, ssids: d.ssids, signals: d.signals, proof_window: d.proof_window, proof_accuracy: d.proof_accuracy, proof_weak: d.proof_weak, proof_weak_window: d.proof_weak_window, proof_geofence: d.proof_geofence || [], presence: d.presence || {}, conflict_minutes: Number(d.conflict_minutes) || 10, conflict_notify: !!d.conflict_notify, refresh_on_door: !!d.refresh_on_door }];
       case "area":
         return ["area_save", { id: this.item, name: d.name, icon: d.icon }];
       case "page":

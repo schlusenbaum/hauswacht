@@ -55,6 +55,7 @@
 | 0.68 | **[Simpler presence](../entwicklung/adr/0022-anwesenheit-ueberarbeitet.md#nachtrag-0680-einfacher-vorhersagbar-übersteht-neustarts) (German)**: check again when a time profile ends; disarming by hand stays; either time or presence per profile; adjustable minimum time away; state kept over restart; invert values; Simple/Advanced/Special; latest decisions in the test card **[Back up and restore](backup-and-restore.md)**: export the settings as a file and import them again – for backups, moving and as a template. On import choose sections and profiles, map or skip missing entities one by one, preview, undo. PINs and cards only on request and encrypted. Files from 0.68 on |
 | 0.69 | **[Measurements](observations.md)** instead of "observation" – quietly in the background, results right at the field, kept 30 days; **presence** with one sheet per person ([ADR 0025](../entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md), German) |
 | 0.70 | **[Automations using Hauswacht](automations.md#which-automations-use-hauswacht)** – which automations use Hauswacht (read-only), check-up warns about unknown or renamed profile names ([ADR 0026](../entwicklung/adr/0026-automationen-mit-hauswacht.md), German) |
+| 0.71 | **[Refresh location when an entry door opens](profiles.md#refresh-location-when-an-entry-door-opens)** ([ADR 0027](../entwicklung/adr/0027-ortung-auffrischen-tuer.md), German); sensors in the house with search and entry by hand |
 
 Details for every version: [CHANGELOG](../../CHANGELOG.md) (German).
 

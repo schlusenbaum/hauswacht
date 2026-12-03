@@ -162,6 +162,11 @@ There are two ways – depending on whether a **sensor in the house** is set:
 
 ### With a sensor in the house: automatic passage
 
+*From 0.71:* the list "sensors in the house" has a **search field** (name or entity ID), and
+under each name the **entity ID** is shown – so sensors with the same name can be told apart. If a
+sensor is missing from the list, enter its entity ID **by hand** (e.g.
+`binary_sensor.hall_motion`) and tap **Add**.
+
 *From 0.66.0b12.* If the sensor in the house reported something **at most 2 minutes before the
 opening**, someone came from inside. Then the same happens as with the passage key "going out":
 the door that opened is free for the profile's **passage time** (default 5 minutes) – out and back

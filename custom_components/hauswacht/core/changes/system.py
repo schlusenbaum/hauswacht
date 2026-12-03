@@ -28,6 +28,7 @@ from ..homecoming import (
     measuring,
 )
 from ..pin import hash_pin, is_valid_pin_format
+from ..presence_refresh import OPT_REFRESH
 from ..presence_rules import (
     MODE_ALL,
     MODE_HA,
@@ -181,6 +182,8 @@ def save_homecoming(options: Mapping[str, Any], data: Mapping[str, Any]) -> Chan
         )
     if "conflict_notify" in data:
         new[OPT_CONFLICT_NOTIFY] = data["conflict_notify"] is True
+    if "refresh_on_door" in data:  # Ortung auffrischen, wenn eine Tür aufgeht (ADR 0027)
+        new[OPT_REFRESH] = data["refresh_on_door"] is True
     # Ankommen/Weggehen je Person (ADR 0021): nur übernehmen, wenn mitgeschickt
     if isinstance(data.get("presence"), Mapping):
         new.update(_presence(data["presence"], new[OPT_HOMECOMING_SIGNALS], default_way(new)))

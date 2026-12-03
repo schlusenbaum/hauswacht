@@ -85,6 +85,8 @@ from .core.debug_log import describe
 from .core.homecoming import DIRECTION_HINT as DIRECTION_APPROACH
 from .core.homecoming import direction_hint, is_direction, presence
 from .core.notify_events import NotifyEvent
+from .core.presence_refresh import due, person_entities, refresh_enabled
+from .core.presence_refresh import plan as refresh_plan
 from .core.presence_rules import (
     DEFAULT_RULES,
     MODE_HA,
@@ -99,6 +101,8 @@ from .core.state_machine import AlarmState
 from .core.texts import tr
 from .names import display_name
 from .presence_proof import frozen_locations, ha_raw, locatable, person_fixes
+from .presence_refresh import run as refresh_run
+from .presence_refresh import sources as refresh_sources
 
 if TYPE_CHECKING:
     from .runtime import HauswachtRuntime
@@ -165,6 +169,7 @@ class AutomationRunner:
         self.ssids: frozenset[str] = frozenset()
         self._doors: frozenset[str] = frozenset()
         self._unsub_doors: CALLBACK_TYPE | None = None
+        self._refreshed: dict[str, float] = {}  # zuletzt aufgefrischt je Person (ADR 0027)
         # „weg“ nur mit Beleg (ADR 0015): Türöffnungen und belegte Abwesenheit je Person
         self.proof = AwayTracker()
         self._owners: dict[str, tuple[str, ...]] = {}  # Signal -> Personen (Tür + Signal)
@@ -979,10 +984,40 @@ class AutomationRunner:
         """Eine Eingangstür ging auf – echt oder im Testmodus simuliert (ADR 0016)."""
         if entity_id not in self._doors:
             return
-        self.proof.note_door(dt_util.utcnow().timestamp())  # Beleg für „weg“
+        now = dt_util.utcnow().timestamp()
+        self.proof.note_door(now)  # Beleg für „weg“
+        self._refresh_presence(now)  # Ortung auffrischen (ADR 0027)
         # Erst die Alarmanlage reagieren lassen (Eingangsverzögerung oder Sofortalarm),
         # dann prüfen – so zählt eine Tür, die sofort Alarm auslöst, nie als Beleg.
         self.hass.loop.call_soon(self._door_opened, entity_id)
+
+    @callback
+    def _refresh_presence(self, now: float) -> None:
+        """Tür auf: Ortung, WLAN und Ping der beobachteten Personen frisch abfragen (ADR 0027)."""
+        if not refresh_enabled(self.runtime.options):
+            return
+        persons = set(self.engine.home)
+        for back in self.returns.values():
+            persons.update(back.persons)
+        persons_due = due(sorted(persons), self._refreshed, now)
+        if not persons_due:
+            return
+        entity_ids: list[str] = []
+        for person in persons_due:
+            self._refreshed[person] = now
+            state = self.hass.states.get(person)
+            trackers = state.attributes.get("device_trackers", []) if state is not None else []
+            rule = self.proof.rules.get(person)
+            entity_ids += person_entities(
+                [t for t in trackers if isinstance(t, str)],
+                rule.trigger if rule is not None else None,
+                self.signals.get(person, ()),
+            )
+        work = refresh_plan(refresh_sources(self.hass, entity_ids))
+        if work:
+            self.runtime.entry.async_create_background_task(
+                self.hass, refresh_run(self.hass, work), "hauswacht_presence_refresh"
+            )
 
     @callback
     def _door_opened(self, entity_id: str) -> None:

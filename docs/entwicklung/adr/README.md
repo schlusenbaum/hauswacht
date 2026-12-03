@@ -30,3 +30,4 @@ Wichtige Entscheidungen mit Kontext, Abwägung und Folgen.
 | [0024](0024-sichern-und-wiederherstellen.md) | Sichern und wiederherstellen: Export und Import der Einstellungen (umgesetzt, 0.68.0b2) |
 | [0025](0025-messwerte-und-anwesenheit-neu.md) | Messwerte statt „Beobachtung“ (still, am Feld, 30 Tage), Anwesenheit mit einem Blatt je Person (umgesetzt, 0.69.0) |
 | [0026](0026-automationen-mit-hauswacht.md) | Automationen mit Hauswacht anzeigen (nur lesen), Check-up warnt bei unbekannten oder umbenannten Profilnamen (umgesetzt, 0.70.0) |
+| [0027](0027-ortung-auffrischen-tuer.md) | Ortung auffrischen, wenn eine Eingangstür aufgeht (umgesetzt, 0.71.0) |
