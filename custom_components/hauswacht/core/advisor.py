@@ -48,7 +48,7 @@ from .presence_rules import (
     triggered,
 )
 from .profiles import profile_ids, profile_info, profile_infos, profile_settings
-from .returning import RETURN_AUTO_ONLY, parse_return
+from .returning import MAX_APPROACH_DELAY, RETURN_AUTO_ONLY, parse_return
 
 ERROR = "error"
 WARNING = "warning"
@@ -512,6 +512,15 @@ FIX_TEXTS: Mapping[str, Mapping[str, str]] = {
         "de": "Eingangsverzögerung auf {value} s setzen",
         "en": "Set entry delay to {value} s",
     },
+    "set_approach_delay": {
+        "de": "Eingangsverzögerung nach Annäherung auf {value} s setzen (nur wer sich "
+        "genähert hat)",
+        "en": "Set entry delay after approaching to {value} s (only for whoever approached)",
+    },
+    "set_entry_delay_all": {
+        "de": "Eingangsverzögerung für alle auf {value} s setzen – gilt auch für Einbrecher",
+        "en": "Set entry delay for everyone to {value} s – also applies to burglars",
+    },
     "approach_off": {
         "de": "Verlängerung bei Annäherung ausschalten",
         "en": "Turn off the extension when approaching",
@@ -892,8 +901,40 @@ def _delays(
     ]
     if not persons:
         return found
-    person, measured = max(persons, key=lambda p: p[1].seconds)
-    if measured.seconds > delay:
+
+    # Mit Richtungs-Signal zählt die Eingangsverzögerung nach Annäherung, wenn sie länger ist
+    # (0.70.2) – sie gilt nur für Personen, die sich vorher genähert haben
+    def needed_over(item: tuple[str, Measured]) -> float:
+        person, m = item
+        usable = max(delay, back.approach_delay) if person in facts.direction else delay
+        return m.seconds - usable
+
+    person, measured = max(persons, key=needed_over)
+    if needed_over((person, measured)) > 0:
+        entry_fix = _fix(
+            "set_entry_delay_all" if person in facts.direction else "set_entry_delay",
+            lang,
+            profile=pid,
+            path="entry_delay",
+            op=OP_SET,
+            value=measured.seconds,
+            weakens=True,
+            current=delay,
+        )
+        fixes = [entry_fix]
+        if person in facts.direction and measured.seconds <= MAX_APPROACH_DELAY:
+            fixes.insert(
+                0,
+                _fix(
+                    "set_approach_delay",
+                    lang,
+                    profile=pid,
+                    path="return.approach_delay",
+                    op=OP_SET,
+                    value=measured.seconds,
+                    current=back.approach_delay,
+                ),
+            )
         found.append(
             _finding(
                 "proof_too_short",
@@ -908,18 +949,7 @@ def _delays(
                 count=measured.count,
                 person=facts.name(person),
                 mode=MODE_NAMES[back.mode][lang],
-                fixes=[
-                    _fix(
-                        "set_entry_delay",
-                        lang,
-                        profile=pid,
-                        path="entry_delay",
-                        op=OP_SET,
-                        value=measured.seconds,
-                        weakens=True,
-                        current=delay,
-                    )
-                ],
+                fixes=fixes,
             )
         )
     return found

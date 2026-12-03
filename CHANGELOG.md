@@ -6,6 +6,21 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.70.2] - 2026-12-03
+
+### Behoben
+
+- **Check-up „Eingangsverzögerung reicht nicht für den Türbeleg“** hat die Eingangsverzögerung
+  nach Annäherung nicht mitgerechnet – die Warnung blieb, auch wenn die Annäherung lang genug
+  war. Jetzt zählt sie, wenn die Person ein Richtungs-Signal hat.
+
+### Geändert
+
+- Hat die Person ein Richtungs-Signal, schlägt der Check-up zuerst **„Eingangsverzögerung nach
+  Annäherung“** vor – sie gilt nur für Personen, die sich vorher genähert haben, nicht für
+  Einbrecher. Die längere Eingangsverzögerung für alle steht nur noch als zweite Wahl da, mit
+  dem Hinweis „gilt auch für Einbrecher“.
+
 ## [0.70.1] - 2026-12-02
 
 ### Behoben

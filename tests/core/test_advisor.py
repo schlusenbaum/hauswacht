@@ -172,6 +172,40 @@ def test_door_proof_needs_long_enough_entry_delay() -> None:
     assert advise(options, _facts(located=frozenset({ANNA}), proof_needed=proof)) == []
 
 
+def test_door_proof_with_direction_suggests_approach_first() -> None:
+    """0.70.2: Mit Richtungs-Signal zuerst die Annäherung vorschlagen – sie gilt nicht für
+    Einbrecher; die längere Eingangsverzögerung für alle nur als zweite Wahl."""
+    options = _options(entry_delay=50, **{"return": {"mode": "passage", "persons": [ANNA]}})
+    proof = {ANNA: Measured(seconds=130, longest=100, count=3)}
+    facts = _facts(located=frozenset({ANNA}), direction=frozenset({ANNA}), proof_needed=proof)
+    found = advise(options, facts)
+    assert _codes(found) == ["proof_too_short"]
+    first, second = found[0]["fixes"]
+    assert (first["path"], first["value"], first["weakens"]) == (
+        "return.approach_delay",
+        130,
+        False,
+    )
+    assert first["current"] == 0
+    assert (second["path"], second["value"], second["weakens"]) == ("entry_delay", 130, True)
+    assert "Einbrecher" in second["label"]
+    # Annäherung reicht – keine Warnung mehr
+    options["profiles"]["away"]["return"]["approach_delay"] = 130
+    assert advise(options, facts) == []
+
+
+def test_approach_does_not_count_without_direction() -> None:
+    options = _options(
+        entry_delay=50,
+        **{"return": {"mode": "passage", "persons": [ANNA], "approach_delay": 130}},
+    )
+    proof = {ANNA: Measured(seconds=130, longest=100, count=3)}
+    found = advise(options, _facts(located=frozenset({ANNA}), proof_needed=proof))
+    assert "proof_too_short" in _codes(found)
+    finding = next(f for f in found if f["code"] == "proof_too_short")
+    assert [f["path"] for f in finding["fixes"]] == ["entry_delay"]
+
+
 def test_order_errors_first_and_errors_filter() -> None:
     options = _options(auto_away_persons=[ANNA], **{"return": {"mode": "door", "persons": [BEN]}})
     options["away_proof_weak"] = [BEN]

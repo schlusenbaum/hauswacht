@@ -49,7 +49,7 @@ them even when no side sheet is open.
 | **"Disarm with door proof"** or **"Let in"**, but the profile has no entry door (sensor of type door) | ⛔ Error | – |
 | A person in **"On return"** can never be detected as away – "On return" never applies to them | ⚠️ Warning | Remove the person, or ⚠ allow "door + signal" |
 | **Entry delay** shorter than measured (door open → disarmed, with buffer) | ⚠️ Warning | ⚠ Set the entry delay to the measured value |
-| **Entry delay** too short for the **door proof** of a person (the phone reports "home" only after the door) | ⚠️ Warning | ⚠ Set the entry delay to the measured value |
+| **Entry delay** too short for the **door proof** of a person (the phone reports "home" only after the door). *From 0.70.2:* if the person has a direction signal, the [entry delay after approaching](profiles.md#approach-extends-the-entry-delay) counts too | ⚠️ Warning | with a direction signal first: entry delay after approaching to the measured value (only for whoever approached); otherwise or as second choice: ⚠ entry delay for everyone – also applies to burglars |
 | **"Entry delay when approaching"** is on, but no person in the list has a direction signal | ⚠️ Warning | Turn off the extension |
 | A **location has reported exactly the same position for at least 24 hours** outside home (faked or stuck app) – it does not count as proof ([more](profiles.md#away-only-with-proof)) | ⚠️ Warning | – (if permanently wrong: remove it from the signals under System → Presence) |
 | **"Arm when all away" follows an own trigger** (entity instead of persons) – Hauswacht does not check itself ([more](profiles.md#own-trigger-for-all-away)) | ⚠️ Warning | – |
