@@ -853,7 +853,10 @@ not armed automatically".
   *4 hours*, *until tomorrow 10 am* or *3 days* – or **freely**: choose date and time under "Or
   until:" (suggested is tomorrow at the same hour) and "Apply". The card then shows "Guest mode
   on – until …" and the button "End guest mode". Everyone who may use the card can switch it –
-  without a PIN.
+  without a PIN. *From 0.72:* if the system is armed right now, the card adds: it stays armed,
+  guest mode applies from the next disarm. (Switching is deliberately not blocked – otherwise
+  e.g. a guest mode from the calendar would be refused, and the automation would arm later while
+  the guests are there.)
 - **Switch** `switch.hauswacht_guest_mode`: on/off for **all** areas, until switched off.
 - **Action** `hauswacht.guest_mode` – also with an end time and for single areas:
 

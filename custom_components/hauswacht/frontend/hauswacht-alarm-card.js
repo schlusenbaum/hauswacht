@@ -51,6 +51,7 @@ const TEXT = {
     guestUntilFree: "Oder bis:",
     guestApply: "Übernehmen",
     guestPast: "Bitte einen Zeitpunkt in der Zukunft wählen.",
+    guestArmed: "Die Anlage bleibt scharf – der Gastmodus verhindert nur das automatische Scharfschalten und gilt ab dem nächsten Unscharf.",
     lastBy: "Zuletzt",
     open: "Offen",
     unavailableSensors: "Nicht erreichbar",
@@ -92,6 +93,7 @@ const TEXT = {
     guestUntil: "until",
     guestUntilOff: "until switched off",
     guestOff: "End guest mode",
+    guestArmed: "The system stays armed – guest mode only prevents automatic arming and applies from the next disarm.",
     guestAsk: "Guest mode: Hauswacht does not arm automatically (time, everyone away). For how long?",
     guestForever: "Until I switch it off",
     guest4h: "4 hours",
@@ -588,7 +590,12 @@ class HauswachtAlarmCard extends HTMLElement {
     const busy = this._busy ? "disabled" : "";
     if (this._ui && this._ui.kind === "guest") {
       const choice = (until, label) => `<button class="plain" data-do="guest-set" data-until="${until}" ${busy}>${esc(label)}</button>`;
-      return `<div class="pad"><div class="what">${esc(this._t("guestAsk"))}</div>
+      const armed = areas.some((a) => {
+        const s = (this._hass.states[a.entity_id] || {}).state;
+        return s && s !== "disarmed" && s !== "unavailable" && s !== "unknown";
+      });
+      const hint = armed ? `<div class="what">${esc(this._t("guestArmed"))}</div>` : "";
+      return `<div class="pad"><div class="what">${esc(this._t("guestAsk"))}</div>${hint}
         <div class="row guest">${choice("off", this._t("guestForever"))}${choice("4h", this._t("guest4h"))}${choice("tomorrow", this._t("guestTomorrow"))}${choice("3d", this._t("guest3d"))}</div>
         <div class="row guest"><label class="until">${esc(this._t("guestUntilFree"))}
           <input type="datetime-local" class="guest-until" value="${esc(this._ui.until || this._localInput(this._guestDefault()))}" min="${esc(this._localInput(new Date()))}"></label>

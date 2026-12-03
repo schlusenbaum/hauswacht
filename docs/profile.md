@@ -889,7 +889,10 @@ die Nachricht „Gastmodus an – ‚Nacht‘ wurde nicht automatisch scharf ges
   *4 Stunden*, *bis morgen 10 Uhr* oder *3 Tage* – oder **frei**: unter „Oder bis:“ Datum und
   Uhrzeit wählen (vorgeschlagen ist morgen zur selben Stunde) und „Übernehmen“. Die Karte zeigt
   dann „Gastmodus an – bis …“ und den Knopf „Gastmodus beenden“. Jeder, der die Karte bedienen
-  darf, kann ihn schalten – ohne PIN.
+  darf, kann ihn schalten – ohne PIN. *Ab 0.72:* Ist die Anlage gerade scharf, sagt die Karte
+  dazu: Sie bleibt scharf, der Gastmodus gilt ab dem nächsten Unscharf. (Gesperrt wird das
+  Schalten bewusst nicht – sonst würde z. B. ein Gastmodus aus dem Kalender abgelehnt, und die
+  Automatik schaltete später scharf, während die Gäste da sind.)
 - **Schalter** `switch.hauswacht_gastmodus`: an/aus für **alle** Bereiche, bis zum Ausschalten.
 - **Aktion** `hauswacht.guest_mode` – auch mit Ende-Zeitpunkt und für einzelne Bereiche:
 

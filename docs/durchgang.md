@@ -124,6 +124,10 @@ Eingangsverzögerung.
 4. Die Melder auf dem Weg sind die ganze Zeit frei.
 5. Am Ende (Zeit um, oder – je nach Einstellung – du bist zurück und die Tür ist zu) wird alles
    wieder überwacht.
+6. *Ab 0.72:* Bist du früher fertig, tippe in der Nachricht auf **„Durchgang beenden“** – die Tür
+   und der Weg werden sofort wieder überwacht. Der Knopf steht auch in der Nachricht zum
+   automatischen Durchgang (Melder im Haus). Jeder Empfänger darf ihn drücken, er macht die
+   Anlage nur strenger. Ein Knopf aus einer früheren Scharfschaltung bewirkt nichts.
 
 **Beispiel:** Profil „Nacht“, Durchgangszeit 5 Minuten, „nur die erste Tür“. Du drückst PIN und
 Durchgang, gehst vorne raus. Während du an den Tonnen stehst, öffnet jemand die Hintertür → ganz

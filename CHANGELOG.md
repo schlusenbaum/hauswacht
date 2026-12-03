@@ -6,6 +6,23 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-03
+
+### Neu
+
+- **„Durchgang beenden“** als Knopf in der Nachricht zum Durchgang (Rausgehen und automatischer
+  Durchgang mit Melder im Haus): Tür und Weg werden sofort wieder überwacht. Jeder Empfänger
+  darf ihn drücken – er macht die Anlage nur strenger.
+- **Check-up** warnt, wenn der Push-Knopf „Unscharf schalten“ an ist, die Nachricht „Tür
+  geöffnet“ aber aus – dann kämen „Unscharf schalten“ und „Reinlassen“ erst mit dem Alarm.
+- **Alarm-Karte:** Wer bei scharfer Anlage den Gastmodus einschaltet, liest jetzt, dass die
+  Anlage scharf bleibt und der Gastmodus ab dem nächsten Unscharf gilt.
+
+### Behoben
+
+- Check-up-Tipp „… entscheidet ‚Home Assistant entscheidet‘“ zeigte bei Schaltern und
+  Binärsensoren ohne eigene Werte „einen ‚weg‘-Wert (–)“ statt des Standardwerts (z. B. „off“).
+
 ## [0.71.0] - 2026-12-03
 
 ([ADR 0027](docs/entwicklung/adr/0027-ortung-auffrischen-tuer.md))
