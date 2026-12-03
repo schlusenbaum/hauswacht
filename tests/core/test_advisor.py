@@ -206,6 +206,19 @@ def test_approach_does_not_count_without_direction() -> None:
     assert [f["path"] for f in finding["fixes"]] == ["entry_delay"]
 
 
+def test_push_on_but_entry_message_off_warns() -> None:
+    """0.72: Push-Knopf an, „Tür geöffnet“ aus – die Knöpfe kämen erst mit dem Alarm."""
+    options = _options()
+    options["push_disarm"] = True
+    assert "push_entry_off" not in _codes(advise(options, _facts()))
+    options["events"] = {"entry": {"enabled": False}}
+    found = [f for f in advise(options, _facts()) if f["code"] == "push_entry_off"]
+    assert found
+    assert found[0]["level"] == WARNING
+    options["push_disarm"] = False
+    assert "push_entry_off" not in _codes(advise(options, _facts()))
+
+
 def test_order_errors_first_and_errors_filter() -> None:
     options = _options(auto_away_persons=[ANNA], **{"return": {"mode": "door", "persons": [BEN]}})
     options["away_proof_weak"] = [BEN]

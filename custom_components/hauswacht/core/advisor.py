@@ -39,10 +39,12 @@ from .automation_usage import unknown_profiles
 from .away_proof import parse_proof_settings
 from .exit_detection import parse_exit
 from .homecoming import measuring
+from .notify_events import NotifyEvent, enabled
 from .presence_rules import (
     MODE_ALL,
     MODE_HA,
     OPT_DEFAULT_WAY,
+    default_values,
     leaves_by_door,
     parse_presence_rules,
     triggered,
@@ -450,6 +452,22 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "phone as away by mistake.",
         },
     },  # Automationen mit Hauswacht (ADR 0026) – nur Hinweis, Hauswacht ändert keine Automation
+    "push_entry_off": {
+        "de": {
+            "text": "Der Push-Knopf „Unscharf schalten“ ist an, die Nachricht „Tür geöffnet“ "
+            "aber aus.",
+            "why": "Beim Öffnen einer Eingangstür kommt dann keine Nachricht – „Unscharf "
+            "schalten“ und „Reinlassen“ gibt es erst mit dem Alarm, also zu spät. Einschalten "
+            "unter Benachrichtigungen → Empfänger und Ereignisse bearbeiten → „Tür geöffnet "
+            "(Eingangsverzögerung)“.",
+        },
+        "en": {
+            "text": "The push button “Disarm” is on, but the message “Door opened” is off.",
+            "why": "When an entry door opens no message arrives – “Disarm” and “Let in” only "
+            "come with the alarm, i.e. too late. Switch it on under Notifications → Edit "
+            "recipients and events → “Door opened (entry delay)”.",
+        },
+    },
     "automation_profile_unknown": {
         "de": {
             "text": "„{automation}“ fragt nach dem Profil „{profile_name}“ – das gibt es nicht.",
@@ -1009,8 +1027,24 @@ def _configured_persons(options: Mapping[str, Any]) -> list[str]:
     return sorted({p for p in found if isinstance(p, str)})
 
 
+def _default_away(entity_id: str | None) -> tuple[str, ...]:
+    """Standard-„weg“-Werte einer Entität (z. B. „off“ bei einem Schalter) – für die Anzeige."""
+    defaults = default_values(entity_id or "")
+    return defaults[1] if defaults is not None else ()
+
+
+def _push_entry(options: Mapping[str, Any], lang: str) -> list[dict[str, Any]]:
+    """Push-Knopf an, aber „Tür geöffnet“ aus: die Knöpfe kommen erst mit dem Alarm (0.72)."""
+    if options.get("push_disarm") is not True:
+        return []
+    if enabled(options, NotifyEvent.ENTRY, push_disarm=True):
+        return []
+    return [_finding("push_entry_off", WARNING, lang, key="push_entry_off")]
+
+
 def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
     found = _frozen(facts, lang)
+    found.extend(_push_entry(options, lang))
     found.extend(_conflicts(facts, lang))
     rules = parse_presence_rules(options)
     for person, rule in sorted(triggered(options).items()):
@@ -1024,7 +1058,7 @@ def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[st
                 key=person,
                 person=facts.name(person),
                 entity=facts.name(rule.trigger or ""),
-                state=", ".join(rule.trigger_away) or "–",
+                state=", ".join(rule.trigger_away or _default_away(rule.trigger)) or "–",
             )
         )
     for person in sorted(facts.geofenced):

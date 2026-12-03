@@ -84,6 +84,8 @@ PUSH_ACTION_EVENT: Final = "mobile_app_notification_action"
 PUSH_ACTION_PREFIX: Final = "HAUSWACHT_DISARM_"
 # Push-Knopf "Reinlassen" in der Eingangs-Nachricht (Durchgang, ADR 0013)
 PUSH_PASSAGE_PREFIX: Final = "HAUSWACHT_PASSAGE_"
+# Durchgang sofort beenden (0.72) – beginnt mit PUSH_PASSAGE_PREFIX, darum zuerst prüfen
+PUSH_PASSAGE_END_PREFIX: Final = "HAUSWACHT_PASSAGE_END_"
 # Ausgangserkennung (ADR 0014): „Alarm jetzt“ und „Durchlassen“ in der Nachricht zur Wartezeit
 PUSH_EXIT_ALARM_PREFIX: Final = "HAUSWACHT_EXIT_ALARM_"
 PUSH_EXIT_LET_PREFIX: Final = "HAUSWACHT_EXIT_LET_"

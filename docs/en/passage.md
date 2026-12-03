@@ -118,6 +118,10 @@ delay runs again for him.
 4. The sensors on the way are free the whole time.
 5. At the end (time up, or – depending on the setting – you are back and the door is closed)
    everything is monitored again.
+6. *From 0.72:* if you are done earlier, tap **"End passage"** in the message – the door and the
+   way are monitored again right away. The button is also in the message about the automatic
+   passage (sensor in the house). Every recipient may press it, it only makes the system
+   stricter. A button from an earlier arming does nothing.
 
 **Example:** profile "Night", passage time 5 minutes, "only the first door". You press PIN and
 passage, go out the front. While you are at the bins, someone opens the back door → normal entry

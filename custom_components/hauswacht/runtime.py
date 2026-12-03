@@ -69,6 +69,7 @@ from .const import (
     PUSH_EXIT_ALARM_PREFIX,
     PUSH_EXIT_LET_PREFIX,
     PUSH_LOST_TAG,
+    PUSH_PASSAGE_END_PREFIX,
     PUSH_PASSAGE_PREFIX,
     PUSH_PASSAGE_TAG,
     PUSH_STATE_TAG,
@@ -1620,8 +1621,22 @@ class HauswachtRuntime:
             minutes=config.duration,
             profile=self._profile_label(),
         )
-        self._passage_notify(message, {"wer": by}, tag=PUSH_PASSAGE_TAG)
+        self._passage_notify(
+            message, {"wer": by}, tag=PUSH_PASSAGE_TAG, actions=self._passage_end_action()
+        )
         self._notify()  # Anzeige erst jetzt vollständig (Ende eingetragen)
+
+    def _passage_end_action(self) -> list[dict[str, Any]]:
+        """Push-Knopf „Durchgang beenden“ (0.72): Tür sofort wieder überwachen. Macht die Anlage
+        nur strenger – jeder Empfänger darf ihn drücken."""
+        if self._session is None:
+            return []
+        return [
+            {
+                "action": f"{PUSH_PASSAGE_END_PREFIX}{self._session}",
+                "title": tr(self.lang, "btn_passage_end"),
+            }
+        ]
 
     def _passage_door_used(self, door: str) -> None:
         if self._passage_out is not None:
@@ -1691,13 +1706,23 @@ class HauswachtRuntime:
         message = tr(self.lang, "passage_open", door=names, profile=self._profile_label())
         self._passage_notify(message, {"melder": names}, tag=PUSH_PASSAGE_TAG)
 
-    def _passage_notify(self, message: str, values: dict[str, Any], *, tag: str) -> list[str]:
+    def _passage_notify(
+        self,
+        message: str,
+        values: dict[str, Any],
+        *,
+        tag: str,
+        actions: list[dict[str, Any]] | None = None,
+    ) -> list[str]:
+        data: dict[str, Any] = {"tag": tag}
+        if actions:
+            data["actions"] = actions
         sent = self.notifier.notify(
             NotifyEvent.PASSAGE,
             tr(self.lang, "passage_title"),
             message,
             values={"profil": self._profile_label(), **values},
-            data={"tag": tag},
+            data=data,
             test_mode=self.ctx.test_mode,
         )
         if tag == PUSH_PASSAGE_TAG:
@@ -1759,6 +1784,9 @@ class HauswachtRuntime:
         if action.startswith((PUSH_EXIT_ALARM_PREFIX, PUSH_EXIT_LET_PREFIX)):
             await self._on_push_exit(action, event.context.user_id)
             return
+        if action.startswith(PUSH_PASSAGE_END_PREFIX):
+            self._on_push_passage_end(action)
+            return
         if action.startswith(PUSH_PASSAGE_PREFIX) and self.push_disarm:
             await self._on_push_passage(action, event.context.user_id)
             return
@@ -1818,6 +1846,17 @@ class HauswachtRuntime:
             return
         _LOGGER.warning("Push-Knopf „Reinlassen“ durch %s", actor)
         self.passage(actor or user.name)
+
+    @callback
+    def _on_push_passage_end(self, action: str) -> None:
+        """Push-Knopf „Durchgang beenden“ (0.72): Tür und Weg sofort wieder überwachen."""
+        if self._session is None or action != f"{PUSH_PASSAGE_END_PREFIX}{self._session}":
+            _LOGGER.warning("Veralteter Push-Knopf „Durchgang beenden“ ignoriert")
+            return
+        if self._passage_out is None:
+            return  # schon vorbei
+        _LOGGER.warning("Durchgang per Push-Knopf beendet")
+        self._passage_out_end()
 
     async def _on_push_exit(self, action: str, user_id: str | None) -> None:
         """Push-Knöpfe der Ausgangserkennung (ADR 0014): „Alarm jetzt“ und „Durchlassen“."""
@@ -1976,6 +2015,8 @@ class HauswachtRuntime:
                     "title": tr(self.lang, "btn_exit_alarm"),
                 }
             )
+            if auto_minutes is not None:
+                actions.extend(self._passage_end_action())  # 0.72
             if self.push_disarm and auto_minutes is None:
                 actions.append(
                     {

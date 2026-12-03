@@ -24,6 +24,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.hauswacht.const import (
     DOMAIN,
     PUSH_ACTION_EVENT,
+    PUSH_PASSAGE_END_PREFIX,
     PUSH_PASSAGE_PREFIX,
     PUSH_PASSAGE_TAG,
     PUSH_TAG,
@@ -237,6 +238,23 @@ async def test_going_out_frees_first_door_for_the_time(hass: HomeAssistant) -> N
     assert _passage(hass) is None
     await _set(hass, DOOR, "on")  # vorbei: wieder Eingangsverzögerung
     assert _panel(hass) == AlarmControlPanelState.PENDING
+
+
+async def test_push_button_ends_passage(hass: HomeAssistant) -> None:
+    """0.72: „Durchgang beenden“ in der Nachricht – Tür sofort wieder überwacht."""
+    push = await _setup(hass)
+    await _arm_night(hass)
+    await _key(hass, "pass")
+    actions = [a["action"] for a in _messages(push)[-1].data["data"].get("actions", [])]
+    end = next(a for a in actions if a.startswith(PUSH_PASSAGE_END_PREFIX))
+    hass.bus.async_fire(PUSH_ACTION_EVENT, {"action": end})  # ohne Benutzer: macht nur strenger
+    await hass.async_block_till_done()
+    assert _passage(hass) is None
+    await _set(hass, DOOR, "on")
+    assert _panel(hass) == AlarmControlPanelState.PENDING
+    # ein alter Knopf bewirkt nichts
+    hass.bus.async_fire(PUSH_ACTION_EVENT, {"action": f"{PUSH_PASSAGE_END_PREFIX}alt"})
+    await hass.async_block_till_done()
 
 
 async def test_going_out_with_any_profile_key_when_armed(hass: HomeAssistant) -> None:
