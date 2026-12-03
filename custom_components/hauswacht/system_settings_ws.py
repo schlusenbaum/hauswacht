@@ -43,6 +43,7 @@ from .core.homecoming import (
     measuring,
     presence,
 )
+from .core.presence_refresh import refresh_enabled
 from .core.presence_rules import (
     DEFAULT_RULES,
     default_way,
@@ -384,6 +385,7 @@ def build_system_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
             # Hinweis bei Widerspruch (ADR 0022)
             "conflict_minutes": conflict_minutes(options),
             "conflict_notify": conflict_notify(options),
+            "refresh_on_door": refresh_enabled(options),  # ADR 0027
             "signal_now": _signal_now(hass, options),
             "directions": _directions(hass, options),
             # „Home Assistant entscheidet“ (ADR 0022): wählbare Entitäten jeder Art

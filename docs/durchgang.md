@@ -168,6 +168,11 @@ Es gibt zwei Wege – je nachdem, ob ein **Melder im Haus** eingetragen ist:
 
 ### Mit Melder im Haus: automatischer Durchgang
 
+*Ab 0.71:* Die Liste „Melder im Haus“ hat ein **Suchfeld** (Name oder Entitäts-ID), unter jedem
+Namen steht die **Entitäts-ID** – so lassen sich gleich benannte Melder unterscheiden. Fehlt ein
+Melder in der Liste, trägst du seine Entitäts-ID **von Hand** ein (z. B.
+`binary_sensor.flur_bewegung`) und tippst auf **Hinzufügen**.
+
 *Ab 0.66.0b12.* Hat der Melder im Haus **höchstens 2 Minuten vor dem Öffnen** etwas gemeldet, kam
 jemand von innen. Dann passiert dasselbe wie mit der Durchgang-Taste „rausgehen“: Die Tür, die
 aufging, ist für die **Durchgangszeit** des Profils (Standard 5 Minuten) frei – raus und wieder

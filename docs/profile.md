@@ -546,6 +546,24 @@ Richtungssensor „Home Bewegung“ ist aber „unbekannt“, und Ben hat ihn f�
 09:28 steht bei Ben: „Home Assistant sagt seit 10 min ‚weg‘, Hauswacht noch nicht. Grund: ‚Home Bewegung‘ (unknown) liefert gerade nichts Brauchbares.“ Es werden keine Orte
 gespeichert, nur Person, Richtung, Zeit, Dauer und die Art des Grundes.
 
+#### Ortung auffrischen, wenn eine Eingangstür aufgeht
+
+*Ab 0.71.* Unter System → Anwesenheit → **Allgemein**. Ist es eingeschaltet, fragt Hauswacht beim
+Öffnen einer Eingangstür die Signale aller beobachteten Personen sofort neu ab, statt auf das
+nächste Update zu warten:
+
+- **Ping, Router, Bermuda und ähnliche** werden einmal aktualisiert.
+- **Handys mit der Companion-App** bekommen eine stille Nachricht: „Standort senden“; Android
+  zusätzlich „Sensoren aktualisieren“ (z. B. die WLAN-Verbindung).
+
+So kommt „zuhause“ beim Heimkommen bzw. „weg“ beim Gehen schneller – gut für den Türbeleg und
+„Reinlassen“, dann reicht oft eine kürzere Eingangsverzögerung. Je Person höchstens einmal pro
+Minute. Gespeichert wird nichts. iPhones schicken den Standort nicht immer sofort (iOS bremst
+solche Anfragen). Standard: aus.
+
+*Beispiel:* Ben öffnet abends die Haustür, „Nacht“ ist scharf mit „Reinlassen“. Sein Handy hätte
+sich erst nach 90 s gemeldet – durch die Anfrage meldet es sich nach 15 s, Hauswacht lässt ihn rein.
+
 #### „weg“ nur mit Beleg
 
 *Ab 0.61.* Ein schlafendes Handy darf niemanden abwesend machen. Fällt nachts das WLAN eines

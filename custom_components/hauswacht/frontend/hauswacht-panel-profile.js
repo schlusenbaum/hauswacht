@@ -56,6 +56,11 @@ const PT = {
     exitWait: "Stille Wartezeit (Minuten)",
     exitInside: "Melder im Haus (empfohlen)",
     exitInsideNone: "Keine passenden Melder gefunden (Bewegungsmelder, Lichter, Schalter).",
+    exitInsideSearch: "Suchen (Name oder Entitäts-ID)",
+    exitInsideAdd: "Entität von Hand, z. B. binary_sensor.flur_bewegung",
+    exitInsideAddBtn: "Hinzufügen",
+    exitInsideBad: "Das ist keine Entitäts-ID (Form: bereich.name, z. B. light.flur).",
+    exitInsideUnknown: "Hinweis: {id} gibt es in Home Assistant gerade nicht.",
     exitNoInside: "Ohne Melder im Haus gilt die stille Wartezeit für jede Öffnung der Eingangstür, solange jemand zuhause ist – auch für einen Einbruch: Die Sirene käme erst nach der Wartezeit. Die Nachricht mit „Alarm jetzt“ kommt trotzdem sofort. Empfehlung: einen Bewegungsmelder im Flur oder an der Treppe oder das Treppenlicht eintragen.",
     exitExpert: "Längere Wartezeit erlauben (bis 15 Minuten, Expertenoption)",
     exitExpertWarn: "Jetzt lässt sich oben bei „Stille Wartezeit (Minuten)“ bis 15 eintragen. So lange bliebe ein Einbruch ohne Melder im Haus still. Nur wählen, wenn eure Handys wirklich so lange brauchen, um „weg“ zu melden.",
@@ -319,6 +324,11 @@ const PT = {
     exitWait: "Silent waiting time (minutes)",
     exitInside: "Sensor in the house (recommended)",
     exitInsideNone: "No suitable sensors found (motion sensors, lights, switches).",
+    exitInsideSearch: "Search (name or entity ID)",
+    exitInsideAdd: "Entity by hand, e.g. binary_sensor.hall_motion",
+    exitInsideAddBtn: "Add",
+    exitInsideBad: "That is not an entity ID (form: domain.name, e.g. light.hall).",
+    exitInsideUnknown: "Note: {id} does not exist in Home Assistant right now.",
     exitNoInside: "Without a sensor in the house the silent waiting time applies to every opening of the entry door while someone is home – also to a break-in: the siren would only come after the waiting time. The message with “Alarm now” still comes immediately. Recommendation: add a motion sensor in the hallway or on the stairs, or the stair light.",
     exitExpert: "Allow a longer waiting time (up to 15 minutes, expert option)",
     exitExpertWarn: "Now you can enter up to 15 above under “Silent waiting time (minutes)”. A break-in without a sensor in the house would stay silent that long. Only choose this if your phones really take that long to report “away”.",
@@ -534,6 +544,9 @@ const PT = {
 };
 
 const PROFILE_STYLE = `
+  .eid { font-size: 0.85em; word-break: break-all; }
+  .add-row { display: flex; gap: 8px; margin-top: 6px; }
+  .add-row input { flex: 1; }
   .scroll { max-height: 220px; overflow-y: auto; border: 1px solid var(--divider-color); border-radius: 8px; padding: 4px 8px; }
   .picker { position: relative; }
   .pick-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--divider-color); border-radius: 8px; margin-top: 4px; background: var(--card-background-color); }
@@ -951,16 +964,24 @@ ${this._returnSection(c, lim, t)}
   _exitSection(c, d, lim, inf) {
     d.exit_detect = d.exit_detect || { enabled: false, wait: 3, expert: false, inside: [] };
     const x = d.exit_detect;
-    const items = c.inside || [];
+    // Von Hand eingetragene Entitäten stehen oben, auch wenn sie nicht in der Auswahl sind
+    const known = new Set((c.inside || []).map((e) => e.id));
+    const items = [...x.inside.filter((id) => !known.has(id)).map((id) => ({ id, name: id, own: true })), ...(c.inside || [])];
     const max = x.expert ? lim.exit_wait_expert : lim.exit_wait;
+    // Name und darunter die Entitäts-ID – gleich benannte Melder lassen sich so unterscheiden
     const inside = items.length
-      ? items.map((e) => `<div class="chk"><input type="checkbox" data-xm="inside" value="${pe(e.id)}" ${x.inside.includes(e.id) ? "checked" : ""}><span>${pe(e.name)}</span></div>`).join("")
+      ? items.map((e) => `<div class="chk" data-row="${pe(`${e.name} ${e.id}`.toLowerCase())}"><input type="checkbox" data-xm="inside" value="${pe(e.id)}" ${x.inside.includes(e.id) ? "checked" : ""}><span>${pe(e.name)}${e.own ? "" : `<br><span class="muted eid">${pe(e.id)}</span>`}</span></div>`).join("")
       : `<div class="muted">${pe(this._t("exitInsideNone"))}</div>`;
+    const unknown = x.inside.filter((id) => this.hass && !this.hass.states[id]);
+    const pick = `<input data-filter placeholder="${pe(this._t("exitInsideSearch"))}" autocomplete="off"><div class="scroll">${inside}</div>
+      <div class="add-row"><input data-xadd placeholder="${pe(this._t("exitInsideAdd"))}" autocomplete="off"><button type="button" class="b" data-act="inside-add">${pe(this._t("exitInsideAddBtn"))}</button></div>
+      ${this._insideBad ? `<div class="warn">${pe(this._t("exitInsideBad"))}</div>` : ""}
+      ${unknown.map((id) => `<div class="muted">${pe(this._t("exitInsideUnknown").replace("{id}", id))}</div>`).join("")}`;
     return `<div class="chk" style="margin-top:12px"><input type="checkbox" data-x="enabled" ${x.enabled ? "checked" : ""}><span><b>${pe(this._t("exitOn"))}</b>${inf("exit_enabled")}</span></div>
       ${x.enabled && !Number(d.entry_delay) ? `<div class="warn">${pe(this._t("exitNoDelay"))}</div>` : ""}
       ${x.enabled ? `${x.inside.length ? "" : `<label>${pe(this._t("exitWait"))}${inf("exit_wait")}</label><input class="small" type="number" min="1" max="${max}" data-x="wait" data-num="1" value="${pe(Math.min(x.wait, max))}"> <span class="muted">${pe(this._t("exitWaitMax").replace("{m}", max))}</span>${this._measExit(x, max)}
       ${this._more("exit", `<div class="chk"><input type="checkbox" data-x="expert" ${x.expert ? "checked" : ""}><span>${pe(this._t("exitExpert"))}</span></div>${x.expert ? `<div class="warn">${pe(this._t("exitExpertWarn"))}</div>` : ""}`)}`}
-      <label>${pe(this._t("exitInside"))}${inf("exit_inside")}</label><div class="scroll">${inside}</div>
+      <label>${pe(this._t("exitInside"))}${inf("exit_inside")}</label>${pick}
       ${x.inside.length ? "" : `<div class="warn">${pe(this._t("exitNoInside"))}</div>`}` : ""}
       ${this._how("exit")}
 `;
@@ -1214,6 +1235,33 @@ ${this._returnSection(c, lim, t)}
     return d;
   }
 
+  // Melder im Haus von Hand eintragen (Entitäts-ID)
+  _insideAdd() {
+    const field = this.shadowRoot.querySelector("[data-xadd]");
+    const id = (field?.value || "").trim().toLowerCase();
+    this._collect();
+    this._insideBad = !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id);
+    if (!this._insideBad && !this._draft.exit_detect.inside.includes(id)) this._draft.exit_detect.inside.push(id);
+    const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
+    this._render();
+    const sheet = this.shadowRoot.querySelector(".sheet");
+    if (sheet) sheet.scrollTop = top;
+  }
+
+  // Suchfeld über einer Liste: blendet Zeilen aus, die weder im Namen noch in der ID passen
+  _wireFilters() {
+    this.shadowRoot.querySelectorAll("[data-filter]").forEach((input) => {
+      const list = input.nextElementSibling;
+      if (!list) return;
+      input.addEventListener("input", () => {
+        const f = input.value.trim().toLowerCase();
+        list.querySelectorAll("[data-row]").forEach((row) => {
+          row.style.display = f && !row.dataset.row.includes(f) ? "none" : "";
+        });
+      });
+    });
+  }
+
   _render() {
     const style = (window.HauswachtEditStyle || "") + PROFILE_STYLE + (window.HauswachtAdvisor?.style || "");
     this.shadowRoot.innerHTML = `<style>${style}</style><div class="sheet">${this._form()}
@@ -1231,6 +1279,7 @@ ${this._returnSection(c, lim, t)}
         if (act === "cancel") this._close();
         else if (act === "refresh") this._refreshChoices();
         else if (act === "presence") this._gotoPresence();
+        else if (act === "inside-add") this._insideAdd();
         else if (act === "save") {
           this._collect();
           this._apply("profile_save", this._payload());
@@ -1302,6 +1351,7 @@ ${this._returnSection(c, lim, t)}
     // Personen bei „alle weg“: ob ein Bestätigungsfenster nötig ist, hängt davon ab (ADR 0022)
     this.shadowRoot.querySelectorAll('[data-am="auto_away_persons"]').forEach((el) => el.addEventListener("change", redraw));
     this._wirePicker();
+    this._wireFilters();
     this.shadowRoot.querySelector('[data-act="away-entity-clear"]')?.addEventListener("click", () => {
       this._collect();
       this._draft.automation.auto_away_entity = null;

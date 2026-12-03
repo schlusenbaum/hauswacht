@@ -6,6 +6,20 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-12-03
+
+([ADR 0027](docs/entwicklung/adr/0027-ortung-auffrischen-tuer.md))
+
+### Neu
+
+- **Ortung auffrischen, wenn eine Eingangstür aufgeht** (System → Anwesenheit → Allgemein,
+  Standard aus): Ping, Router & Co. werden sofort aktualisiert, Handys mit der Companion-App
+  bekommen eine stille Nachricht „Standort senden“ (Android zusätzlich „Sensoren
+  aktualisieren“). „Zuhause“ bzw. „weg“ kommt dadurch schneller. Je Person höchstens einmal pro
+  Minute, nichts wird gespeichert.
+- **Melder im Haus** (Ausgangserkennung): Suchfeld, Entitäts-ID unter jedem Namen und Eintragen
+  einer Entitäts-ID von Hand.
+
 ## [0.70.2] - 2026-12-03
 
 ### Behoben
