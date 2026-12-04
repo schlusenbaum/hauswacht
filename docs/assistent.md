@@ -67,6 +67,8 @@ Hinweise der Stufe **Fehler** stehen zusätzlich in den [Prüfhinweisen](uebersi
 | Für eine Person ist unter **Anwesenheit** etwas eingestellt (Signale, Haken, „Weggehen erkennen“), aber sie zählt **nirgends**: in keinem „Scharf, wenn alle weg“ ohne eigenen Auslöser, in keinem „Bei Rückkehr“, nicht in der Beobachtung (ab 0.66.0b3) | 💡 Tipp | – |
 | **„Tür + Signal“** ist an, obwohl die Person eine Ortung hat | 💡 Tipp | „Tür + Signal“ ausschalten |
 | *Ab 0.70:* Eine eingeschaltete **Automation oder ein Skript fragt nach einem Profil, das es nicht gibt** – oder nennt eine Hauswacht-Entität, die es nicht mehr gibt ([mehr](automationen.md#welche-automationen-nutzen-hauswacht)) | ⚠️ Warnung | – (in der Automation anpassen; Hauswacht ändert keine Automationen) |
+| *Ab 0.73:* Der **Richtungssensor** einer Person meldet in 24 h mindestens 10× „nähert sich“, während sie weit weg ist (GPS-Zittern) | ⚠️ Warnung | – (in „Nähe“ die Toleranz erhöhen) |
+| *Ab 0.73:* Eine Person in einem Profil mit [Annäherung](profile.md#nur-in-der-nähe-höchstentfernung) hat eine Richtung, aber **keine Entfernung** – ihre Annäherung zählt nie | 💡 Tipp | – (Entfernung unter System → Anwesenheit eintragen) |
 | *Ab 0.72:* Der **Push-Knopf „Unscharf schalten“** ist an, die Nachricht **„Tür geöffnet“** aber aus – „Unscharf schalten“ und „Reinlassen“ kämen erst mit dem Alarm | ⚠️ Warnung | – (unter Benachrichtigungen „Tür geöffnet (Eingangsverzögerung)“ einschalten) |
 | *Ab 0.70:* Du **benennst ein Profil um**, das eine Automation noch mit dem alten Namen abfragt – schon im Profilblatt, vor dem Speichern | ⚠️ Warnung | – (nach dem Speichern die Automation anpassen) |
 

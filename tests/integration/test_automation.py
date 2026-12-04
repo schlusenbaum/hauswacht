@@ -372,10 +372,19 @@ async def _seconds(hass: HomeAssistant, seconds: int) -> None:
     await hass.async_block_till_done()
 
 
-async def _approach_setup(hass: HomeAssistant) -> list[Any]:
+DISTANCE = "sensor.a_abstand"
+
+
+async def _approach_setup(hass: HomeAssistant, km: str = "0.3") -> list[Any]:
     hass.states.async_set(DIRECTION, "stationary")
+    hass.states.async_set(DISTANCE, km, {"unit_of_measurement": "km"})
     back = {"mode": "door", "persons": [A], "window": 5, "approach_delay": 90}
-    await _setup(hass, {"homecoming_signals": {A: [DIRECTION]}}, entry_delay=30, **{"return": back})
+    await _setup(
+        hass,
+        {"homecoming_signals": {A: [DIRECTION]}, "presence_distance": {A: DISTANCE}},
+        entry_delay=30,
+        **{"return": back},
+    )
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     return events
@@ -395,6 +404,57 @@ async def test_approach_extends_entry_delay(hass: HomeAssistant) -> None:
     assert _state(hass) == AlarmControlPanelState.PENDING  # normal wäre schon Alarm
     await _seconds(hass, 95)
     assert _state(hass) == AlarmControlPanelState.TRIGGERED
+
+
+async def test_far_away_approach_does_not_extend(hass: HomeAssistant) -> None:
+    """ADR 0028: 500 km weg und „nähert sich“ – zählt nicht (Höchstentfernung 2 km)."""
+    events = await _approach_setup(hass, km="500")
+    hass.states.async_set(DIRECTION, "towards")
+    await hass.async_block_till_done()
+    await _door(hass)
+    await _seconds(hass, 35)
+    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert not [e for e in events if e.data["type"] == "EntryDelayExtended"]
+
+
+async def test_approach_without_distance_does_not_extend(hass: HomeAssistant) -> None:
+    """ADR 0028: ohne bekannte Entfernung zählt eine Annäherung nie."""
+    events = await _approach_setup(hass, km="unknown")
+    hass.states.async_set(DIRECTION, "towards")
+    await hass.async_block_till_done()
+    await _door(hass)
+    await _seconds(hass, 35)
+    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert not [e for e in events if e.data["type"] == "EntryDelayExtended"]
+
+
+async def test_proximity_distance_found_automatically(hass: HomeAssistant) -> None:
+    """ADR 0028: Der Entfernungs-Sensor der Integration „Nähe“ gehört zum Richtungssensor."""
+    from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+
+    registry = er.async_get(hass)
+    direction = registry.async_get_or_create(
+        "sensor",
+        "proximity",
+        "eintrag_tracker_dir_of_travel",
+        suggested_object_id="home_richtung_a",
+    ).entity_id
+    dist = registry.async_get_or_create(
+        "sensor", "proximity", "eintrag_tracker_dist_to_zone", suggested_object_id="home_abstand_a"
+    ).entity_id
+    hass.states.async_set(direction, "stationary")
+    hass.states.async_set(dist, "1.2", {"unit_of_measurement": "km"})
+    back = {"mode": "door", "persons": [A], "window": 5, "approach_delay": 90}
+    await _setup(hass, {"homecoming_signals": {A: [direction]}}, entry_delay=30, **{"return": back})
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
+    hass.states.async_set(direction, "towards")
+    await hass.async_block_till_done()
+    await _door(hass)
+    extended = [e for e in events if e.data["type"] == "EntryDelayExtended"]
+    assert extended
+    assert extended[0].data["seconds"] == 90
+    await _seconds(hass, 95)
 
 
 async def test_no_approach_keeps_normal_entry_delay(hass: HomeAssistant) -> None:
@@ -526,6 +586,7 @@ async def test_old_settings_are_migrated_to_return(hass: HomeAssistant) -> None:
         "window": 4,
         "approach_delay": 0,
         "approach_valid": 15,
+        "approach_max": 2000,
         "min_away": 5,
     }
     assert away["auto_arrival_mode"] == "door"  # bleibt für ältere Versionen stehen

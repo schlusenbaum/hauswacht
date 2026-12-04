@@ -144,6 +144,11 @@ const PT = {
     infoLabel: "Erklärung",
     approachDelay: "Eingangsverzögerung nach Annäherung (Sekunden, 0 = aus)",
     approachValid: "Annäherung gilt (Minuten)",
+    approachMax: "Annäherung zählt nur im Umkreis von (km)",
+    approachMaxHow: "Nur wer beim Öffnen der Tür höchstens {km} km von zuhause weg ist, bekommt die längere Zeit. Wer weiter weg „sich nähert“ (z. B. 500 km weg und 10 km Richtung Heimat), zählt nicht.",
+    approachMaxOff: "0 km: Eine Annäherung zählt nie – die normale Eingangsverzögerung gilt immer.",
+    approachMissing: "Ohne bekannte Entfernung zählt eine Annäherung nicht: {names}. Entfernung unter System → Anwesenheit eintragen.",
+    approachNoDistance: "Eingangsverzögerung nach Annäherung: Für keine gewählte Person ist eine Entfernung bekannt (Integration „Nähe“, Ortung oder eigener Sensor unter System → Anwesenheit) – darum nicht verfügbar.",
     approachDelayRec: "Empfehlung aus der Messung: {r} s (längste Zeit „Tür auf“ bis „zuhause“ plus Puffer).",
     approachDelayRecDefault: "Noch keine Messung. Typisch: 60–120 s. Empfehlung kommt, sobald Messwerte gesammelt werden und die Personen ein paar Mal heimgekommen sind.",
     approachValidRec: "Empfehlung aus der Messung: {r} min (längste Zeit „nähert sich“ bis zur Tür plus 5 min).",
@@ -244,6 +249,7 @@ const PT = {
       mode: "Wähle, wie Hauswacht reagiert, wenn eine der Personen unten heimkommt. „Unscharf mit Türbeleg“ ist für die meisten Häuser die beste Wahl: Es braucht das Handy UND eine Tür. „Reinlassen (Durchgang)“ passt zu Nachtprofilen, in denen der Rest im Haus scharf bleiben soll.",
       persons: "Nur diese Personen lösen „Bei Rückkehr“ aus. Die Liste ist unabhängig von „Scharf, wenn alle diese Personen weg sind“. Ohne Person lässt sich der Modus nicht speichern.",
       approachDelay: "Braucht einen Richtungs-Sensor der Person (Integration „Nähe“ oder Places) unter System → Anwesenheit. Meldet er „nähert sich“ und geht danach eine Eingangstür auf, bekommt die Person so viel Zeit, bis ihr Handy „zuhause“ meldet. Die Richtung allein schaltet nie unscharf. Nur länger als die normale Eingangsverzögerung wirkt.",
+      approachMax: "Schützt vor Annäherungen aus der Ferne: Der Richtungssensor sagt „nähert sich“ auch, wenn jemand 500 km weg ist und ein Stück Richtung Heimat fährt – oder wenn das GPS bei der Arbeit zittert. Die längere Eingangsverzögerung gilt dann für jeden, der die Tür öffnet, auch für Einbrecher. Darum zählt eine Annäherung nur im Umkreis. Standard 2 km.",
       approachValid: "So lange nach „nähert sich“ gilt die Annäherung. Zu kurz: Wer langsam kommt (Parkplatz suchen), bekommt keine Verlängerung. Zu lang: Die längere Zeit gilt auch noch für eine spätere Türöffnung.",
       minAway: "So lange muss die Person vorher sicher weg gewesen sein, damit ihre Rückkehr zählt. Kürzere „weg“-Phasen sind oft nur ein Ortungs-Sprung (GPS springt kurz aus dem Zuhause-Bereich). Beispiel: Anna war 3 Minuten weg (Mülltonne rausgestellt), die Mindestzeit ist 5 – nichts passiert.",
       window: "So weit dürfen Handy-Meldung „zuhause“ und Türöffnung auseinanderliegen. Manche Handys melden erst spät. Zu kurz: Hauswacht erkennt dich nicht. Zu lang: ein größeres Fenster für Fremde.",
@@ -412,6 +418,11 @@ const PT = {
     infoLabel: "Explanation",
     approachDelay: "Entry delay after approach (seconds, 0 = off)",
     approachValid: "Approach is valid for (minutes)",
+    approachMax: "Approach only counts within (km)",
+    approachMaxHow: "Only whoever is at most {km} km from home when the door opens gets the longer time. Whoever “approaches” from further away (e.g. 500 km away and 10 km towards home) does not count.",
+    approachMaxOff: "0 km: an approach never counts – the normal entry delay always applies.",
+    approachMissing: "Without a known distance an approach does not count: {names}. Enter the distance under System → Presence.",
+    approachNoDistance: "Entry delay after approaching: no distance is known for any chosen person (Proximity integration, location or own sensor under System → Presence) – so not available.",
     approachDelayRec: "Recommendation from the measurement: {r} s (longest time “door open” to “home” plus buffer).",
     approachDelayRecDefault: "No measurement yet. Typical: 60–120 s. A recommendation appears once measurements are collected and the persons have come home a few times.",
     approachValidRec: "Recommendation from the measurement: {r} min (longest time “approaching” to the door plus 5 min).",
@@ -512,6 +523,7 @@ const PT = {
       mode: "Choose how Hauswacht reacts when one of the persons below comes home. “Disarm with door proof” is the best choice for most homes: it needs the phone AND a door. “Let in (passage)” suits night profiles in which the rest of the house should stay armed.",
       persons: "Only these persons trigger “On return”. The list is independent of “Arm when all these persons are away”. Without a person the mode cannot be saved.",
       approachDelay: "Needs a direction sensor of the person (Proximity integration or Places) under System → Presence. If it reports “towards” and an entry door opens afterwards, the person gets this much time until their phone reports “home”. The direction alone never disarms. Only longer than the normal entry delay has an effect.",
+      approachMax: "Protects against approaches from far away: the direction sensor says “towards” even when someone is 500 km away and drives a bit towards home – or when the GPS jitters at work. The longer entry delay then applies to whoever opens the door, burglars too. So an approach only counts within the radius. Default 2 km.",
       approachValid: "How long an approach stays valid after “towards”. Too short: whoever comes slowly (looking for parking) gets no extension. Too long: the longer time also applies to a later door opening.",
       minAway: "The person must have been surely away this long before their return counts. Shorter “away” phases are often just a location jump (GPS briefly leaves the home area). Example: Anna was away for 3 minutes (put out the bin), the minimum is 5 – nothing happens.",
       window: "How far apart the phone reporting “home” and the door opening may be. Some phones report late. Too short: Hauswacht does not recognise you. Too long: a bigger window for strangers.",
@@ -1105,15 +1117,26 @@ ${this._returnSection(c, lim, t)}
   }
 
   _approachFields(back, lim) {
+    // Ohne bekannte Entfernung zählt eine Annäherung nie (ADR 0028) – dann nicht anbieten
+    const persons = this.settings.profile_edit.choices.persons || [];
+    const chosen = persons.filter((p) => back.persons.includes(p.id));
+    const withDistance = chosen.filter((p) => p.distance);
+    if (!withDistance.length && !(back.approach_delay > 0)) return `<div class="muted">${pe(this._t("approachNoDistance"))}</div>`;
+    const missing = chosen.filter((p) => !p.distance).map((p) => p.name);
     const rec = this._approachRec(back);
     const normal = Number(this._draft.entry_delay) || 0;
     const weak = back.approach_delay > 0 && back.approach_delay <= normal;
+    const km = (Number(back.approach_max ?? 2000) / 1000).toString();
     return `
         <label>${pe(this._t("approachDelay"))} ${this._info("approachDelay")}</label>
         <input class="small" type="number" min="0" max="${lim.approach_delay}" data-r="approach_delay" data-num="1" value="${pe(back.approach_delay)}">
         ${this._recLine("approach_delay", rec.delay, back.approach_delay, this._t("approachDelayRec"), this._t("approachDelayRecDefault"))}
         ${weak ? `<div class="warn">${pe(this._t("approachTooShort").replace("{n}", String(normal)))}</div>` : ""}
-        ${back.approach_delay > 0 ? `<label>${pe(this._t("approachValid"))} ${this._info("approachValid")}</label>
+        ${back.approach_delay > 0 ? `<label>${pe(this._t("approachMax"))} ${this._info("approachMax")}</label>
+        <input class="small" type="number" min="0" max="${(lim.approach_max || 50000) / 1000}" step="0.1" data-rkm="approach_max" value="${pe(km)}">
+        <div class="muted">${pe(Number(back.approach_max) === 0 ? this._t("approachMaxOff") : this._t("approachMaxHow").replace("{km}", km))}</div>
+        ${missing.length ? `<div class="warn">${pe(this._t("approachMissing").replace("{names}", missing.join(", ")))}</div>` : ""}
+        <label>${pe(this._t("approachValid"))} ${this._info("approachValid")}</label>
         <input class="small" type="number" min="1" max="${lim.approach_valid}" data-r="approach_valid" data-num="1" value="${pe(back.approach_valid)}">
         ${this._recLine("approach_valid", rec.valid, back.approach_valid, this._t("approachValidRec"), this._t("approachValidRecDefault"))}` : ""}`;
   }
@@ -1197,6 +1220,10 @@ ${this._returnSection(c, lim, t)}
       }
     }
     root.querySelectorAll("[data-r]").forEach((el) => (d.return[el.dataset.r] = el.dataset.num ? Number(el.value) : el.value));
+    root.querySelectorAll("[data-rkm]").forEach((el) => {
+      const km = Number(String(el.value).replace(",", "."));
+      d.return[el.dataset.rkm] = Number.isFinite(km) ? Math.max(0, Math.min(50000, Math.round(km * 1000))) : 2000;
+    });
     if (root.querySelector('[data-rm="persons"]')) {
       d.return.persons = [...root.querySelectorAll('[data-rm="persons"]')].filter((el) => el.checked).map((el) => el.value);
     }

@@ -56,6 +56,7 @@
 | 0.69 | **[Measurements](observations.md)** instead of "observation" – quietly in the background, results right at the field, kept 30 days; **presence** with one sheet per person ([ADR 0025](../entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md), German) |
 | 0.70 | **[Automations using Hauswacht](automations.md#which-automations-use-hauswacht)** – which automations use Hauswacht (read-only), check-up warns about unknown or renamed profile names ([ADR 0026](../entwicklung/adr/0026-automationen-mit-hauswacht.md), German) |
 | 0.71 | **[Refresh location when an entry door opens](profiles.md#refresh-location-when-an-entry-door-opens)** ([ADR 0027](../entwicklung/adr/0027-ortung-auffrischen-tuer.md), German); sensors in the house with search and entry by hand |
+| 0.73 | **[Approach only nearby](profiles.md#only-nearby-maximum-distance)** – maximum distance per profile, distance from Proximity, location or own sensor ([ADR 0028](../entwicklung/adr/0028-annaeherung-nur-in-der-naehe.md), German) |
 
 Details for every version: [CHANGELOG](../../CHANGELOG.md) (German).
 

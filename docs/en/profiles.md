@@ -797,6 +797,58 @@ disarmed, no alarm. A burglar at 3 am, before whom nobody approached → alarm a
 - The push message for the entry delay states the extended time; the event `EntryDelayExtended`
   names who approached.
 
+##### Only nearby: maximum distance
+
+*From 0.73 ([ADR 0028](../entwicklung/adr/0028-annaeherung-nur-in-der-naehe.md), German).* The
+direction alone says nothing about the distance: whoever is 500 km away and drives 10 km towards
+home also "approaches". And at work the direction sensor often jumps between "towards" and "away
+from" because of GPS jitter. The longer entry delay would then apply to **whoever** opens the
+door – a burglar too.
+
+So an approach only counts if the person is at most the **maximum distance** away **when the
+door opens**:
+
+| Setting | Effect | Default |
+|---|---|---|
+| Approach only counts within | km (0–50, in steps of 0.1). **0 = an approach never counts** | 2 km |
+
+Hauswacht takes the distance in this order:
+
+1. your **own distance sensor**, entered under System → Presence → person → "Distance for
+   approaching",
+2. the **distance sensor of the Proximity integration** (belongs to the direction sensor – found
+   automatically),
+3. the **location of the person** (distance to the zone "Home"),
+4. the **zone** the person is in right now (distance of its centre to "Home") – whoever is in a
+   zone further away than the maximum distance does not count.
+
+If no distance is known, **the approach never counts** – and the profile does not even offer the
+entry delay after approaching. It is only calculated live, nothing is stored.
+
+*Example 1:* Christian is at work, 15 km away. His direction sensor reports "towards" every few
+minutes (GPS jitter). At 10:16 someone opens the front door → 15 km > 2 km, so the **normal** 50 s
+entry delay. The check-up reports the restless sensor and advises raising the tolerance in
+Proximity (e.g. 100–200 m).
+
+*Example 2:* Anna comes back from holiday, 500 km away. On the motorway she has been
+"approaching" for hours. At home it stays at 50 s until she really stands at the door – then she
+is 0 km away and gets the 130 s.
+
+*Example 3 – without location:* Ben has no location in his phone, only his car reports "coming
+home" via Bluetooth at the garage. Without a distance his approach does not count. Remedy: your
+own distance sensor, e.g. a template (Settings → Devices & services → Helpers → Template → Sensor,
+unit "km"):
+
+```jinja
+{{ 0 if is_state('binary_sensor.bens_car_garage', 'on') else 99 }}
+```
+
+Enter this sensor for Ben as "Distance for approaching" – then Ben's approach counts while the car
+is at the garage.
+
+There is deliberately no "unlimited": it would reopen the gap. If 2 km is too little, set more,
+e.g. 10 km.
+
 > **Residual risk:** if someone breaks in exactly while a person from the list approaches, they
 > have the longer time. That is a narrow, rare window.
 

@@ -6,6 +6,27 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.73.0] - 2026-12-04
+
+**Annäherung zählt nur in der Nähe**
+([ADR 0028](docs/entwicklung/adr/0028-annaeherung-nur-in-der-naehe.md)).
+
+### Geändert
+
+- Eine **Annäherung** verlängert die Eingangsverzögerung nur noch, wenn die Person beim Öffnen
+  der Tür höchstens die **Höchstentfernung** des Profils weg ist (neu unter „Bei Rückkehr“,
+  0–50 km, Standard 2 km, 0 = nie). Bisher reichte die Richtung allein – dann bekam auch ein
+  Einbrecher die längere Zeit, wenn jemand 500 km weg Richtung Heimat fuhr oder das GPS bei der
+  Arbeit zitterte. **Bestehende Profile bekommen automatisch 2 km.**
+- Die Entfernung kommt aus einem eigenen Sensor (neu je Person unter System → Anwesenheit), aus
+  der Integration „Nähe“ (automatisch), aus der Ortung der Person oder aus ihrer Zone. Ohne
+  Entfernung zählt eine Annäherung nie und wird im Profil nicht angeboten.
+
+### Neu
+
+- **Check-up** warnt bei einem flatternden Richtungssensor (≥ 10× „nähert sich“ in 24 h, weit
+  weg) und gibt einen Tipp, wenn eine Person eine Richtung, aber keine Entfernung hat.
+
 ## [0.72.1] - 2026-12-04
 
 ### Behoben

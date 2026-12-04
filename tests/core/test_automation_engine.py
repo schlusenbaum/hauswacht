@@ -235,6 +235,20 @@ def test_entry_extension_after_approach() -> None:
     assert e.entry_extension("other", 200) == (0, [])
 
 
+def test_entry_extension_only_nearby() -> None:
+    """ADR 0028: Annäherung zählt nur bis zur Höchstentfernung, ohne Entfernung nie."""
+    back = ReturnConfig(mode="door", persons=(A,), approach_delay=90, approach_max=2000)
+    e = engine(back=back)
+    e.note_approach(A, 100)
+    assert e.entry_extension("away", 200, {A: 300.0}) == (90, [A])
+    assert e.entry_extension("away", 200, {A: 500_000.0}) == (0, [])  # 500 km weg
+    assert e.entry_extension("away", 200, {A: None}) == (0, [])  # unbekannt
+    assert e.entry_extension("away", 200, {}) == (0, [])
+    zero = engine(back=ReturnConfig(mode="door", persons=(A,), approach_delay=90, approach_max=0))
+    zero.note_approach(A, 100)
+    assert zero.entry_extension("away", 200, {A: 0.0}) == (0, [])  # 0 km: nie
+
+
 def test_on_disarmed_clears_proofs() -> None:
     e = engine(back=ReturnConfig(mode="door", persons=(A,)))
     e.auto_armed_by = "away"

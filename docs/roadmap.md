@@ -56,6 +56,7 @@
 | 0.69 | **[Messwerte](beobachtung.md)** statt „Beobachtung“ – still im Hintergrund, Ergebnisse direkt am Feld, Aufbewahrung 30 Tage; **Anwesenheit** mit einem Blatt je Person ([ADR 0025](entwicklung/adr/0025-messwerte-und-anwesenheit-neu.md)) |
 | 0.70 | **[Automationen mit Hauswacht](automationen.md#welche-automationen-nutzen-hauswacht)** – welche Automationen Hauswacht nutzen (nur lesen), Check-up warnt bei unbekannten oder umbenannten Profilnamen ([ADR 0026](entwicklung/adr/0026-automationen-mit-hauswacht.md)) |
 | 0.71 | **[Ortung auffrischen, wenn eine Eingangstür aufgeht](profile.md#ortung-auffrischen-wenn-eine-eingangstür-aufgeht)** ([ADR 0027](entwicklung/adr/0027-ortung-auffrischen-tuer.md)); Melder im Haus mit Suche und Eingabe von Hand |
+| 0.73 | **[Annäherung nur in der Nähe](profile.md#nur-in-der-nähe-höchstentfernung)** – Höchstentfernung je Profil, Entfernung aus „Nähe“, Ortung oder eigenem Sensor ([ADR 0028](entwicklung/adr/0028-annaeherung-nur-in-der-naehe.md)) |
 
 Details zu jeder Version: [CHANGELOG](../CHANGELOG.md).
 
