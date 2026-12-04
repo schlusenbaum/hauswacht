@@ -119,16 +119,16 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
         "de": {
             "text": "Profil {profile_name}: Das Bestätigungsfenster ({minutes} min) ist kürzer, "
             "als das Weggehen gemessen dauert – {persons}. Dann wird oft nicht scharf geschaltet.",
-            "why": "Bei „Hauswacht bestätigt“ muss die Bestätigung (z. B. die Ortung draußen) "
+            "why": "Bei „Erweitert“ muss die Bestätigung (z. B. die Ortung draußen) "
             "innerhalb des Fensters nach dem ersten „weg“ kommen. Die Heimkehr-Beobachtung hat "
             "gemessen, wie lange es beim Weggehen dauert, bis alle Signale „weg“ sagen. Ist das "
             "Fenster kürzer, verfällt es, bevor die Person bestätigt ist. Alternative: für die "
-            "Person „Home Assistant entscheidet“ wählen – dann gibt es kein Fenster.",
+            "Person „Einfach“ wählen – dann gibt es kein Fenster.",
         },
         "en": {
             "text": "Profile {profile_name}: the confirmation window ({minutes} min) is shorter "
             "than leaving takes as measured – {persons}. Then it often does not arm.",
-            "why": "With “Hauswacht confirms” the confirmation (e.g. the location outside) must "
+            "why": "With “Advanced” the confirmation (e.g. the location outside) must "
             "come within the window after the first “away”. The homecoming observation measured "
             "how long it takes when leaving until all signals say “away”. If the window is "
             "shorter, it expires before the person is confirmed. Alternative: choose “Home "
@@ -289,19 +289,19 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
     "way_ha_suggested": {
         "de": {
             "text": "{person}: Die Anwesenheit kommt von einem Geofence oder einer Vorlage – "
-            "„Home Assistant entscheidet“ passt besser.",
-            "why": "Bei „Hauswacht bestätigt“ prüft Hauswacht die Ortung selbst. Ein Geofence "
+            "„Einfach“ passt besser.",
+            "why": "Bei „Erweitert“ prüft Hauswacht die Ortung selbst. Ein Geofence "
             "(z. B. Apple Home) oder ein Vorlagen-Tracker mit festen Koordinaten liefert dafür oft "
             "keinen brauchbaren Beleg – dann gilt {person} nie als weg, und nichts schaltet. Mit "
-            "„Home Assistant entscheidet“ folgt Hauswacht einfach der Person in Home Assistant.",
+            "„Einfach“ folgt Hauswacht der Person in Home Assistant.",
         },
         "en": {
-            "text": "{person}: presence comes from a geofence or a template – “Home Assistant "
-            "decides” fits better.",
-            "why": "With “Hauswacht confirms”, Hauswacht checks the location itself. A geofence "
+            "text": "{person}: presence comes from a geofence or a template – “Simple” fits "
+            "better.",
+            "why": "With “Advanced”, Hauswacht checks the location itself. A geofence "
             "(e.g. Apple Home) or a template tracker with fixed coordinates often gives no usable "
-            "proof – then {person} never counts as away and nothing switches. With “Home Assistant "
-            "decides”, Hauswacht simply follows the person in Home Assistant.",
+            "proof – then {person} never counts as away and nothing switches. With “Simple”, "
+            "Hauswacht simply follows the person in Home Assistant.",
         },
     },
     "values_inverted": {
@@ -359,7 +359,7 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
     "person_trigger": {
         "de": {
             "text": "{person}: Ob {person} zuhause oder weg ist, entscheidet „{entity}“ "
-            "(„Home Assistant entscheidet“).",
+            "(„Einfach“).",
             "why": "Zeigt „{entity}“ einen „weg“-Wert ({state}), gilt {person} als weg – ohne "
             "Beleg, egal was Handy und Ortung sagen. Das ist gewollt, wenn deine eigene "
             "Erkennung zuverlässig ist. Irrt sie sich, kann „Scharf, wenn alle weg“ scharf "
@@ -367,7 +367,7 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
         },
         "en": {
             "text": "{person}: whether {person} is home or away is decided by “{entity}” "
-            "(“Home Assistant decides”).",
+            "(“Simple”).",
             "why": "When “{entity}” shows an “away” value ({state}), {person} counts as away – "
             "without proof, whatever phone and location say. That is intended if your own "
             "detection is reliable. If it is wrong, “arm when everyone is away” may arm although "
@@ -556,8 +556,8 @@ FIX_TEXTS: Mapping[str, Mapping[str, str]] = {
         "en": "Set the confirmation window to {value} min",
     },
     "way_ha": {
-        "de": "Für {person} „Home Assistant entscheidet“ wählen (die Person selbst)",
-        "en": "Choose “Home Assistant decides” for {person} (the person itself)",
+        "de": "Für {person} „Einfach“ wählen (die Person selbst)",
+        "en": "Choose “Simple” for {person} (the person itself)",
     },
     "invert_on": {
         "de": "Für {person} „Werte umkehren (an = weg)“ anhaken",
@@ -1207,9 +1207,8 @@ CONFLICT_WORDS: Mapping[str, Mapping[str, str]] = {
         "en": "Hauswacht said “away”, Home Assistant “home”",
     },
     "tip_ha_away": {
-        "de": "Tipp: „Home Assistant entscheidet“ wählen oder das bremsende Signal fürs "
-        "Weggehen abwählen.",
-        "en": "Tip: choose “Home Assistant decides” or untick the slowing signal for leaving.",
+        "de": "Tipp: „Einfach“ wählen oder das bremsende Signal fürs Weggehen abwählen.",
+        "en": "Tip: choose “Simple” or untick the slowing signal for leaving.",
     },
     "tip_hw_away": {
         "de": "Tipp: Das Signal suchen, das zu früh „weg“ sagt, und es fürs Weggehen abwählen.",

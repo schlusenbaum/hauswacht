@@ -511,6 +511,8 @@ per leaving or arriving.
 
 - **Live** it is shown for the person under "Who counts as home right now?" and in the test card.
 - The **check-up** shows a review of the last 14 days (how often, longest, most common reason).
+  *From 0.72.1:* if you set a person to **"Simple"**, her review disappears right away – she can
+  no longer contradict, the old entries are done.
 - "Hauswacht away, Home Assistant home" also comes **at once as a message** to the system
   recipients. The other direction only if you switch on "also as a message".
 - With "one is enough", "Hauswacht away, Home Assistant home" is intended when leaving (the Wi-Fi

@@ -81,3 +81,10 @@ def test_options() -> None:
     assert conflict_minutes({"presence_conflict_minutes": 0}) == 1
     assert conflict_notify({}) is False
     assert conflict_notify({"presence_conflict_notify": True}) is True
+
+
+def test_summary_skips_persons_now_simple() -> None:
+    """0.72.1: Wer jetzt „Einfach“ hat, kann nicht mehr widersprechen."""
+    history = [{"person": BEN, "direction": HA_AWAY, "at": 100.0, "seconds": 700, "reason": ""}]
+    assert summary(history, 1000.0)
+    assert summary(history, 1000.0, skip=[BEN]) == {}
