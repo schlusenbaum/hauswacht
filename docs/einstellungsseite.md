@@ -418,8 +418,9 @@ auch gleich benannte Entitäten auseinanderhalten. Gesucht wird in Name und Enti
 
 - **Mehrere wählen** (Häkchen-Liste), z. B. „Melder im Haus“ im Profil, Melder einer
   Auslöseregel, Personen und Signale unter Anwesenheit: Gewählte stehen oben, Häkchen weg = abgewählt.
-- **Eine wählen**, z. B. die Entität für „alle weg“, „Home Assistant entscheidet“, der eigene
-  Entfernungs-Sensor oder eine Sirene hinzufügen: ins Feld tippen oder klicken, dann den Eintrag
+- **Eine wählen**, z. B. die Entität für „alle weg“, der Zeitplan, „Home Assistant entscheidet“,
+  der eigene Entfernungs-Sensor, eine neue Person, eine Sirene hinzufügen, „Sirene aus Schalter“
+  oder die Zuordnung beim Wiederherstellen: ins Feld tippen oder klicken, dann den Eintrag
   anklicken. Feld leeren = nichts gewählt (beim Entfernungs-Sensor: automatisch suchen).
 - **Nicht in der Liste?** Wo eine eigene Entität erlaubt ist, tippst du ihre ID ins Suchfeld,
   z. B. `binary_sensor.flur_bewegung`, und wählst den Eintrag **„„binary_sensor.flur_bewegung“
