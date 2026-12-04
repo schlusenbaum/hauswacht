@@ -677,7 +677,7 @@ const HELP = {
 };
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: se, tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: se, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 // Befunde der gemeinsamen Prüfung, die zum Seitenblatt „Anwesenheit“ gehören
 const PRESENCE_CODES = ["presence_unused", "away_never", "return_never", "weak_not_needed", "approach_without_direction", "location_frozen", "values_inverted", "way_unset"];
@@ -728,10 +728,7 @@ class HauswachtSystemEditor extends HTMLElement {
   }
 
   _err(key) {
-    const code = this._errors[key];
-    if (!code) return "";
-    const text = (this._t("errors")[code] || code).replace("{c}", this._details.conflict || "");
-    return `<div class="err">${se(text)}</div>`;
+    return errBox(this._t("errors"), this._errors[key], (text) => text.replace("{c}", this._details.conflict || ""));
   }
 
   // --- „weg“ nur mit Beleg (ADR 0015) ---------------------------------------------

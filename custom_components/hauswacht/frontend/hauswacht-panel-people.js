@@ -6,7 +6,7 @@
 // Master-PIN gibt es weiter im Dialog.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: pe2, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const PT = {
   de: {
@@ -131,9 +131,6 @@ const PT = {
   },
 };
 
-const pe2 = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 class HauswachtPersonEditor extends HTMLElement {
   // open({hass, settings, person}) – person: ID oder null (neu)
   open(options) {
@@ -166,10 +163,7 @@ class HauswachtPersonEditor extends HTMLElement {
   }
 
   _err(key) {
-    const code = this._errors[key];
-    if (!code) return "";
-    const text = (this._t("errors")[code] || code).replace("{c}", this._details.conflict || "");
-    return `<div class="err">${pe2(text)}</div>`;
+    return errBox(this._t("errors"), this._errors[key], (text) => text.replace("{c}", this._details.conflict || ""));
   }
 
   _chk(attr, checked, label) {

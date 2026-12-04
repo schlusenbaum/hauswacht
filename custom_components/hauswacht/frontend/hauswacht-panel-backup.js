@@ -5,6 +5,9 @@
 // - import: vier Schritte – Datei wählen, Auswahl, Zuordnen, Vorschau und übernehmen
 // Geschrieben wird nur über hauswacht/backup/apply (mit Vorschau vorher). Es wird nichts geschaltet.
 
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc: be } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+
 const BT = {
   de: {
     exportTitle: "Sicherung erstellen",
@@ -170,9 +173,6 @@ const BT = {
 
 const SECTIONS = ["sensors", "profiles", "rules", "always_active", "sirens", "notifications", "users", "controls", "presence", "areas", "system"];
 const ADDABLE = ["sensors", "profiles", "rules"];
-
-const be = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const BACKUP_STYLE = `
   .warn { border: 1px solid var(--warning-color, #ff9800); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .9rem; }

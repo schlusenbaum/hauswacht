@@ -6,7 +6,7 @@
 // Die Dialoge hier schalten nie eine Sirene; den Sirenentest gibt es in der Karte „Sirenentest“ der Seite und in der Testkarte.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: ae, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const AT = {
   de: {
@@ -259,9 +259,6 @@ const ALARM_STYLE = `
   .tool { margin-top: 8px; }
 `;
 
-const ae = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 class HauswachtAlarmEditor extends HTMLElement {
   // open({hass, settings, kind, event, eventLabel}) – kind: sirens | notify | text
   open(options) {
@@ -313,10 +310,8 @@ class HauswachtAlarmEditor extends HTMLElement {
   }
 
   _err(key) {
-    const k = this._errors[key];
-    if (!k) return "";
-    const extra = k === "invalid_template" && this._details.message ? ` ${this._details.message}` : "";
-    return `<div class="err">${ae((this._t("errors")[k] || k) + extra)}</div>`;
+    const extra = (text, code) => (code === "invalid_template" && this._details.message ? `${text} ${this._details.message}` : text);
+    return errBox(this._t("errors"), this._errors[key], extra);
   }
 
   _checks(attr, chosen, items) {

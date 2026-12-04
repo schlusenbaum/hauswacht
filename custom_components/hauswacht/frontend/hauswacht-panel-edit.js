@@ -7,7 +7,7 @@
 // Formular-Bausteine von Home Assistant.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: e, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const ET = {
   de: {
@@ -287,9 +287,6 @@ const EDIT_STYLE = `
   .chk input { width: auto; }
 `;
 
-const e = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 class HauswachtSensorEditor extends HTMLElement {
   // open({hass, settings, typeLabel, kind, item}) – kind: group | tilt | strength | always
   open(options) {
@@ -427,13 +424,11 @@ class HauswachtSensorEditor extends HTMLElement {
   }
 
   _err(field) {
-    const key = this._errors[field];
-    if (!key) return "";
-    let text = this._t("errors")[key] || key;
-    if (key === "zone_overlap" && this._details.conflicts) {
-      text += " " + Object.entries(this._details.conflicts).map(([id, zone]) => `${this._entity(id).name} (${zone})`).join(", ");
-    }
-    return `<div class="err">${e(text)}</div>`;
+    const conflicts = (text, code) =>
+      code === "zone_overlap" && this._details.conflicts
+        ? `${text} ${Object.entries(this._details.conflicts).map(([id, zone]) => `${this._entity(id).name} (${zone})`).join(", ")}`
+        : text;
+    return errBox(this._t("errors"), this._errors[field], conflicts);
   }
 
   // --- Formulare ------------------------------------------------------------------
@@ -926,8 +921,7 @@ const ADVISOR_STYLE = `
 window.HauswachtAdvisor =
   window.HauswachtAdvisor ||
   (() => {
-    const esc = (value) =>
-      String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const esc = e;
     const text = (lang) => ADVISOR_TEXT[lang] || ADVISOR_TEXT.en;
     return {
       style: ADVISOR_STYLE,
