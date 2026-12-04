@@ -4,7 +4,9 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.74.0b1] - 2026-12-04
+
+**Einheitliche Entitätsauswahl**
 
 ### Geändert
 
@@ -15,6 +17,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Schalter und die Zuordnung beim Wiederherstellen. Eine Entitäts-ID,
   die nicht in der Liste steht, wird – wo erlaubt – über „„x.y“ übernehmen“ eingetragen
   ([Entitäten auswählen](docs/einstellungsseite.md#entitäten-auswählen)).
+
+### Intern
+
+- Code aufgeräumt, Verhalten unverändert ([Plan](docs/entwicklung/optimierung.md)): gemeinsame
+  Frontend-Bausteine in `hauswacht-shared.js` (Escape, Texte, Fehleranzeige, Seitenblatt-CSS,
+  Knopfleiste, Auswahl); `core/advisor.py` als Paket `core/advisor/`; `runtime.py` in Teile
+  `runtime_*.py` aufgeteilt; Texttabellen von Panel, System und Profil in eigene `*-texts.js`;
+  gemeinsame Helfer für Integrationstests.
 
 ## [0.73.1] - 2026-12-04
 
