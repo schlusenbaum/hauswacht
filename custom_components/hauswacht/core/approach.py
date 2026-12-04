@@ -5,12 +5,12 @@ aber nichts über die Entfernung: Wer 500 km weg ist und 10 km Richtung Heimat f
 sich“ auch. Deshalb zählt eine Annäherung nur, wenn die Person beim Öffnen der Tür höchstens die
 Höchstentfernung des Profils weg ist (Standard 2 km).
 
-Die Entfernung kommt (in dieser Reihenfolge) aus:
+Die Entfernung kommt aus einem Entfernungs-Sensor, der bei der Person von Hand eingetragen ist –
+dann **allein** aus ihm (liefert er nichts, ist sie unbekannt). Sonst in dieser Reihenfolge aus:
 
-1. einem Entfernungs-Sensor, der bei der Person von Hand eingetragen ist,
-2. dem Entfernungs-Sensor der Integration „Nähe“ (gehört zum Richtungssensor),
-3. den Koordinaten der Person (Abstand zur Zone „Zuhause“),
-4. der Zone, in der die Person gerade ist (Abstand ihrer Mitte zu „Zuhause“).
+1. dem Entfernungs-Sensor der Integration „Nähe“ (gehört zum Richtungssensor),
+2. den Koordinaten der Person (Abstand zur Zone „Zuhause“),
+3. der Zone, in der die Person gerade ist (Abstand ihrer Mitte zu „Zuhause“).
 
 Ohne Entfernung zählt eine Annäherung nie. Gerechnet wird nur live, gespeichert wird nichts.
 """

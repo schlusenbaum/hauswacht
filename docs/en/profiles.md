@@ -815,7 +815,8 @@ door opens**:
 Hauswacht takes the distance in this order:
 
 1. your **own distance sensor**, entered under System → Presence → person → "Distance for
-   approaching",
+   approaching". It then counts **alone**: if it delivers nothing (unknown, unavailable), the
+   distance is unknown – Hauswacht does not silently fall back to Proximity or the location,
 2. the **distance sensor of the Proximity integration** (belongs to the direction sensor – found
    automatically),
 3. the **location of the person** (distance to the zone "Home"),

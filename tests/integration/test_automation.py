@@ -418,8 +418,13 @@ async def test_far_away_approach_does_not_extend(hass: HomeAssistant) -> None:
 
 
 async def test_approach_without_distance_does_not_extend(hass: HomeAssistant) -> None:
-    """ADR 0028: ohne bekannte Entfernung zählt eine Annäherung nie."""
+    """ADR 0028: ohne bekannte Entfernung zählt eine Annäherung nie – auch kein Rückgriff,
+    wenn der eigene Sensor nichts liefert (er gilt allein)."""
     events = await _approach_setup(hass, km="unknown")
+    # Ortung wäre da (direkt zuhause) – zählt trotzdem nicht, der eigene Sensor gilt allein
+    hass.states.async_set("zone.home", "0", {"latitude": 50.0, "longitude": 8.0})
+    hass.states.async_set(A, "home", {"latitude": 50.0, "longitude": 8.0})
+    await hass.async_block_till_done()
     hass.states.async_set(DIRECTION, "towards")
     await hass.async_block_till_done()
     await _door(hass)
