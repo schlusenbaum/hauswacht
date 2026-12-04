@@ -852,7 +852,7 @@ class HauswachtProfileEditor extends HTMLElement {
     const timeBody = `      <div class="two"><div><label>${pe(this._t("armTime"))}${inf("auto_arm_time")}</label><input type="time" data-a="auto_arm_time" value="${pe(a.auto_arm_time || "")}"></div>
       <div><label>${pe(this._t("disarmTime"))}${inf("auto_disarm_time")}</label><input type="time" data-a="auto_disarm_time" value="${pe(a.auto_disarm_time || "")}"></div></div>
       <label>${pe(this._t("weekdays"))}${inf("auto_weekdays")}</label><div class="days">${c.weekdays.map((w) => `<div class="chk"><input type="checkbox" data-am="auto_weekdays" value="${w}" ${a.auto_weekdays.includes(w) ? "checked" : ""}><span>${pe(t("days", w))}</span></div>`).join("")}</div>
-      ${this._more("autoTime", `<label>${pe(this._t("schedule"))}${inf("auto_schedule")}</label><select data-a="auto_schedule"><option value="">${pe(this._t("noSchedule"))}</option>${c.schedules.map((x) => `<option value="${pe(x.id)}" ${x.id === a.auto_schedule ? "selected" : ""}>${pe(x.name)}</option>`).join("")}</select>
+      ${this._more("autoTime", `<label>${pe(this._t("schedule"))}${inf("auto_schedule")}</label>${picker({ attrs: "data-asched", value: a.auto_schedule || "", choices: c.schedules, free: false, lang: this._lang, placeholder: this._t("noSchedule") })}
       <div class="tool" style="margin-top:6px"><a class="b" href="/config/helpers" target="_blank" rel="noopener">${pe(this._t("scheduleCreate"))}</a><button class="b" data-act="refresh">${pe(this._t("refreshLists"))}</button></div>
       <div class="muted">${pe(this._t("scheduleHint"))}</div>`)}`;
     const awayBody = `      <label>${pe(this._t("persons"))}${inf("auto_away_persons")}</label>${c.persons.map((x) => `<div class="chk"><input type="checkbox" data-am="auto_away_persons" value="${pe(x.id)}" ${a.auto_away_persons.includes(x.id) ? "checked" : ""}><span>${pe(x.name)}</span>${this._way(x)}${this._noFix(x)}</div>`).join("") || `<div class="muted">${pe(this._t("none"))}</div>`}
@@ -1095,6 +1095,8 @@ ${this._returnSection(c, lim, t)}
       else if (["excluded", "rules"].includes(key) && !root.querySelector(`[data-m="${key}"]`)) d[key] = key === "excluded" ? [] : d[key];
     }
     root.querySelectorAll("[data-a]").forEach((el) => (d.automation[el.dataset.a] = el.dataset.num ? Number(el.value) : el.value || null));
+    const sched = root.querySelector("[data-asched]");
+    if (sched) d.automation.auto_schedule = pickValue(sched) || null;
     const awayEnt = root.querySelector("[data-awayent]");
     if (awayEnt) d.automation.auto_away_entity = pickValue(awayEnt) || null;
     const am = {};

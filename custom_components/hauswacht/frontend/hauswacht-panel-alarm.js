@@ -467,7 +467,7 @@ class HauswachtAlarmEditor extends HTMLElement {
     const d = this._draft;
     const list = this.settings.sirens.switches;
     return `<h2>${ae(this._t("switchTitle"))}</h2><div class="muted">${ae(this._t("switchInfo"))}</div>
-      <label>${ae(this._t("switchPick"))}</label><select data-tf="switch"><option value="">–</option>${list.map((x) => `<option value="${ae(x.id)}" ${x.id === d.switch ? "selected" : ""}>${ae(x.name)} (${ae(x.id)})</option>`).join("")}</select>${this._err("switch")}
+      <label>${ae(this._t("switchPick"))}</label>${picker({ attrs: "data-swpick", value: d.switch, choices: list, free: false, lang: this._lang })}${this._err("switch")}
       <div class="chk" style="margin-top:10px"><input type="checkbox" data-b="confirm" ${d.confirm ? "checked" : ""}><span>${ae(this._t("switchConfirm"))}</span></div>${this._err("confirm")}${this._err("base")}`;
   }
 
@@ -492,6 +492,8 @@ class HauswachtAlarmEditor extends HTMLElement {
     const d = this._draft;
     root.querySelectorAll("[data-b]").forEach((el) => (d[el.dataset.b] = el.checked));
     root.querySelectorAll("[data-tf]").forEach((el) => (d[el.dataset.tf] = el.value));
+    const sw = root.querySelector("[data-swpick]");
+    if (sw) d.switch = pickValue(sw);
     if (root.querySelector("[data-sp]")) d.speakers = [...root.querySelectorAll("[data-sp]")].filter((el) => el.checked).map((el) => el.dataset.sp);
     if (this.kind === "notify") {
       d.general = [...root.querySelectorAll("[data-g]")].filter((el) => el.checked).map((el) => el.dataset.g);

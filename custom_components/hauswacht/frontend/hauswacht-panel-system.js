@@ -862,6 +862,7 @@ class HauswachtSystemEditor extends HTMLElement {
     // „Home Assistant entscheidet“ (ADR 0022): eine Entität, Werte für „weg“, Mindestdauer
     const choices = d.trigger_choices || [];
     const entity = rule.trigger || person;
+    const shown = choices.find((c) => c.id === entity)?.name || entity;
     const kind = this._haKind(entity);
     const state = this.hass?.states?.[entity];
     const raw = state ? (rule.trigger_attr ? state.attributes?.[rule.trigger_attr] : state.state) : null;
@@ -1229,7 +1230,7 @@ class HauswachtSystemEditor extends HTMLElement {
         const free = d.person_choices.filter((c) => !d.persons.includes(c.id) && !(d.signal_persons || []).includes(c.id));
         return `<h2>${se(this._t("personNew"))}</h2>
           <label>${se(this._t("personPick"))}</label>
-          <select data-newperson><option value="">–</option>${free.map((c) => `<option value="${se(c.id)}">${se(c.name)}</option>`).join("")}</select>
+          ${picker({ attrs: "data-newperson", value: "", choices: free, free: false, lang: this._lang })}
           <div class="muted">${se(this._t("personPickHint"))}</div>`;
       }
       const pname = (d.person_choices.find((c) => c.id === person) || { name: person }).name;
@@ -1628,7 +1629,7 @@ class HauswachtSystemEditor extends HTMLElement {
     root.querySelector('[data-f="proof_accuracy"]')?.addEventListener("change", redraw);
     // Neue Person (ADR 0025): auswählen, dann gleich ihr Blatt
     root.querySelector("[data-newperson]")?.addEventListener("change", (ev) => {
-      const person = ev.target.value;
+      const person = pickValue(ev.currentTarget);
       if (!person) return;
       this._collect();
       if (!this._draft.persons.includes(person)) this._draft.persons.push(person);

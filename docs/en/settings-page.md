@@ -406,8 +406,9 @@ entities with the same name can be told apart. The search looks at name and enti
 
 - **Choose several** (list with ticks), e.g. “Sensor in the house” in a profile, the sensors of a
   trigger rule, persons and signals under presence: chosen ones are at the top, untick = removed.
-- **Choose one**, e.g. the entity for “everyone away”, “Home Assistant decides”, your own distance
-  sensor or adding a siren: type or click into the field, then click the entry. Empty field =
+- **Choose one**, e.g. the entity for “everyone away”, the schedule, “Home Assistant decides”, your
+  own distance sensor, a new person, adding a siren, “siren from switch” or the mapping when
+  restoring: type or click into the field, then click the entry. Empty field =
   nothing chosen (for the distance sensor: search automatically).
 - **Not in the list?** Where your own entity is allowed, type its ID into the search field, e.g.
   `binary_sensor.hall_motion`, and pick the entry **“Use “binary_sensor.hall_motion””**. Where
