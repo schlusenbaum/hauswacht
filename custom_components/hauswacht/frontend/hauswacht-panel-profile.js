@@ -596,7 +596,7 @@ const PROFILE_STYLE = `
 `;
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: pe } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: pe, tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtProfileEditor extends HTMLElement {
   // open({hass, settings, profile}) – profile = null: neues Profil
@@ -685,7 +685,7 @@ class HauswachtProfileEditor extends HTMLElement {
   }
 
   _t(key) {
-    return PT[this._lang][key] ?? PT.en[key] ?? key;
+    return tr(PT, this._lang, key);
   }
 
   _name(id) {

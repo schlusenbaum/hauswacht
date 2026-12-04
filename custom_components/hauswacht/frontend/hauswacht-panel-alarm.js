@@ -5,6 +5,9 @@
 // Gespeichert wird über hauswacht/settings/apply – dieselben Funktionen wie im Dialog.
 // Die Dialoge hier schalten nie eine Sirene; den Sirenentest gibt es in der Karte „Sirenentest“ der Seite und in der Testkarte.
 
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+
 const AT = {
   de: {
     info: {
@@ -306,7 +309,7 @@ class HauswachtAlarmEditor extends HTMLElement {
   }
 
   _t(key) {
-    return AT[this._lang][key] ?? AT.en[key] ?? key;
+    return tr(AT, this._lang, key);
   }
 
   _err(key) {
