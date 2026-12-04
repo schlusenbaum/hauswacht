@@ -69,6 +69,7 @@ from .core.tilt import effective_types, parse_tilt_sources
 from .core.vibration import parse_vibration_sources, rule_for_zone_id
 from .export_ws import async_register_export_websocket
 from .goals_ws import async_register_goals_websocket
+from .lookup import main_runtime
 from .names import display_name
 from .people_settings_ws import build_people_settings, ha_user_choices, to_iso
 from .presence_whatif_ws import async_register_whatif_websocket
@@ -171,14 +172,6 @@ SIMPLE_ACTIONS = {
 
 def revision(options: Mapping[str, Any]) -> str:
     return options_revision(options)
-
-
-def _main(hass: HomeAssistant) -> Any:
-    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        runtime = getattr(entry, "runtime_data", None)
-        if runtime is not None:
-            return runtime
-    return None
 
 
 def build_settings(
@@ -397,7 +390,7 @@ async def ws_settings_get(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     ha_users = await ha_user_choices(hass)
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -417,7 +410,7 @@ async def ws_settings_get(
 async def ws_settings_apply(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -552,7 +545,7 @@ def ws_new_cards(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Karten anlernen: zuletzt gelesene unbekannte Karten (die Seite fragt alle paar Sekunden)."""
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return

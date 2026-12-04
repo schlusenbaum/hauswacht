@@ -34,6 +34,7 @@ from .core.profiles import profile_info
 from .core.state_machine import AlarmState
 from .core.users import Action, card_needs_pin, find_by_ha_user
 from .core.users import label as users_label
+from .lookup import main_runtime
 
 if TYPE_CHECKING:
     from .runtime import HauswachtRuntime
@@ -44,14 +45,6 @@ WS_GUEST = "hauswacht/alarm/guest"
 DATA_WS = f"{DOMAIN}_alarm_ws_registered"
 ACTIONS = ("arm", "disarm", "end_alarm")
 _IN_ALARM = (AlarmState.TRIGGERED, AlarmState.ALARM_HOLD)
-
-
-def _main(hass: HomeAssistant) -> HauswachtRuntime | None:
-    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        runtime = getattr(entry, "runtime_data", None)
-        if runtime is not None:
-            return runtime  # type: ignore[no-any-return]
-    return None
 
 
 def panel_entity_id(hass: HomeAssistant, area: HauswachtRuntime) -> str | None:
@@ -191,7 +184,7 @@ async def async_card_action(  # noqa: PLR0913
 def ws_info(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -212,7 +205,7 @@ def ws_info(
 async def ws_action(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -255,7 +248,7 @@ async def ws_guest(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Gastmodus von der Karte: ohne PIN, für jeden, der die Karte bedienen darf."""
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return

@@ -47,6 +47,7 @@ from .core.scenarios import scenarios
 from .core.sensor_types import SensorType, default_type
 from .core.sensors import parse_zones, resolve_zone
 from .core.tilt import effective_types
+from .lookup import main_runtime
 from .names import display_name, plain_name
 from .notify_targets import notify_choices
 
@@ -242,19 +243,13 @@ def _labels(hass: HomeAssistant) -> Mapping[str, frozenset[str]]:
     return entities_by_label(hass)
 
 
-def _main(hass: HomeAssistant) -> Any:
-    from .settings_ws import _main as find  # noqa: PLC0415
-
-    return find(hass)
-
-
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): WS_START})
 @callback
 def ws_goals_start(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -274,7 +269,7 @@ def ws_goals_plan(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Plan, Vorschau und Prüfung – nur gerechnet, nichts gespeichert."""
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -308,7 +303,7 @@ def ws_goals_apply(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Den Plan übernehmen – neu gerechnet aus den Antworten, mit allen Sicherungen."""
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return

@@ -24,6 +24,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
 from .const import DOMAIN
+from .lookup import main_runtime
 from .overview import build_overview
 
 if TYPE_CHECKING:
@@ -48,21 +49,13 @@ def issue_id(finding: dict[str, Any]) -> str:
     return f"{ISSUE_PREFIX}{finding['code']}" + (f"_{key}"[:60] if key else "")
 
 
-def _main(hass: HomeAssistant) -> HauswachtRuntime | None:
-    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        runtime = getattr(entry, "runtime_data", None)
-        if runtime is not None:
-            return runtime  # type: ignore[no-any-return]
-    return None
-
-
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): WS_TYPE})
 @callback
 def ws_overview(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -75,7 +68,7 @@ def ws_overview(
 def ws_homecoming_report(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -91,7 +84,7 @@ def ws_measurements_reset(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Messungen zurücksetzen. Schaltet nichts und ändert keine Einstellung."""
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -124,7 +117,7 @@ def ws_measurement_samples(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Einzelne Messwerte zum Prüfen (0.67). Schaltet nichts."""
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None or main.homecoming is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -140,7 +133,7 @@ def ws_measurement_ignore(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Einen Einzelwert nicht (mehr) mitzählen – z. B. einen Ausreißer (0.67)."""
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None or main.homecoming is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return

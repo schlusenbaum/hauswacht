@@ -381,3 +381,19 @@ def test_ha_options_roundtrip() -> None:
         "min": 0,
     }
     assert parse_presence_rules(dumped)[ANNA] == rule
+
+
+def test_person_and_all_signals() -> None:
+    """Gemeinsame Hilfe für die Zusatzsignale (Optimierung: vorher dreimal kopiert)."""
+    from custom_components.hauswacht.core.presence_rules import (  # noqa: PLC0415
+        all_signals,
+        person_signals,
+    )
+
+    options = {
+        "homecoming_signals": {ANNA: ["sensor.wlan", 3, "device_tracker.handy"], "x": "kaputt"}
+    }
+    assert person_signals(options, ANNA) == ("sensor.wlan", "device_tracker.handy")
+    assert person_signals(options, "person.niemand") == ()
+    assert person_signals({"homecoming_signals": "kaputt"}, ANNA) == ()
+    assert all_signals(options) == {ANNA: ["sensor.wlan", "device_tracker.handy"]}

@@ -19,19 +19,12 @@ from .const import DOMAIN
 from .core.automation import parse_automation
 from .core.away_proof import parse_proof_settings
 from .core.changes.system import save_homecoming
-from .core.presence_rules import parse_presence_rules, triggered
+from .core.presence_rules import all_signals, parse_presence_rules, triggered
 from .core.presence_whatif import NIGHT, WhatIfInput, whatif
 from .core.profiles import profile_ids, profile_info
+from .lookup import main_runtime
 
 WS_WHATIF = f"{DOMAIN}/presence/whatif"
-
-
-def _main(hass: HomeAssistant) -> Any:
-    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        runtime = getattr(entry, "runtime_data", None)
-        if runtime is not None:
-            return runtime
-    return None
 
 
 def _is_night(at: float) -> bool:
@@ -44,12 +37,7 @@ def build_whatif(main: Any, options: Mapping[str, Any]) -> dict[str, Any]:
     if observer is None or not observer.enabled:
         return {"enabled": False}
     verdicts, doors = observer.whatif_data()
-    raw = options.get("homecoming_signals", {})
-    signals = {
-        str(p): [e for e in entities if isinstance(e, str)]
-        for p, entities in (raw.items() if isinstance(raw, Mapping) else [])
-        if isinstance(entities, list)
-    }
+    signals = all_signals(options)
     profiles: dict[str, tuple[list[str], int]] = {}
     names: dict[str, str] = {}
     triggers: dict[str, str] = {}  # Profile mit eigenem Auslöser: keine Nachrechnung
@@ -93,7 +81,7 @@ def ws_presence_whatif(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Was wäre mit diesem Entwurf passiert? Liest nur, speichert nichts."""
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return

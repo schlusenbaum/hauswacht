@@ -51,6 +51,7 @@ from .core.presence_rules import (
     leaves_by_door,
     parse_presence_rules,
 )
+from .core.presence_rules import person_signals as _signals
 from .core.profiles import MAX_STALE_HOURS, profile_ids, profile_info, stale_override_hours
 from .core.restart import BEHAVIORS, continue_alarm, restart_behavior
 from .core.returning import parse_return
@@ -65,12 +66,6 @@ def _measurements(main: Any) -> dict[str, Any] | None:
     if observer is None or not observer.enabled:
         return None
     return observer.measurements()  # type: ignore[no-any-return]
-
-
-def _signals(options: Mapping[str, Any], person: str) -> tuple[str, ...]:
-    raw = options.get("homecoming_signals", {})
-    entities = raw.get(person, []) if isinstance(raw, Mapping) else []
-    return tuple(e for e in entities if isinstance(e, str))
 
 
 def _geofence_choices(

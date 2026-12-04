@@ -53,9 +53,10 @@ from .core.profiles import profile_behaviour, profile_ids, profile_infos
 from .core.rules import parse_rules
 from .core.sensors import parse_zones
 from .core.users import parse_users
+from .lookup import main_runtime
 from .names import display_name
 from .people_settings_ws import ha_user_choices
-from .settings_ws import _main, revision
+from .settings_ws import revision
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -113,7 +114,7 @@ def _selection(raw: Mapping[str, Any]) -> Selection:
 async def ws_backup_export(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -294,7 +295,7 @@ def _validate(options: Mapping[str, Any]) -> None:
 async def ws_backup_apply(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -359,7 +360,7 @@ async def ws_backup_apply(
 async def ws_backup_undo(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -382,7 +383,7 @@ async def ws_backup_undo(
 async def ws_backup_status(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    main = _main(hass)
+    main = main_runtime(hass)
     saved = await _undo_store(hass, main.entry.entry_id).async_load() if main else None
     connection.send_result(
         msg["id"],

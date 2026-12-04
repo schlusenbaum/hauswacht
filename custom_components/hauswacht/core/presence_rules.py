@@ -345,3 +345,20 @@ def dump_presence_rules(rules: Mapping[str, PersonRules], way: str = MODE_ALL) -
         OPT_LEAVE_MODE: modes,
         OPT_LEAVE_NO_DOOR: no_door,
     }
+
+
+def person_signals(options: Mapping[str, Any], person: str) -> tuple[str, ...]:
+    """Zusatzsignale einer Person (System → Anwesenheit)."""
+    raw = options.get("homecoming_signals", {})
+    entities = raw.get(person, []) if isinstance(raw, Mapping) else []
+    return tuple(e for e in entities if isinstance(e, str))
+
+
+def all_signals(options: Mapping[str, Any]) -> dict[str, list[str]]:
+    """Zusatzsignale aller Personen."""
+    raw = options.get("homecoming_signals", {})
+    return {
+        str(p): [e for e in entities if isinstance(e, str)]
+        for p, entities in (raw.items() if isinstance(raw, Mapping) else [])
+        if isinstance(entities, list)
+    }

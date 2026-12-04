@@ -132,9 +132,9 @@ def _name(hass: HomeAssistant, entity_id: str) -> str:
 def ws_automations_list(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    from .settings_ws import _main  # noqa: PLC0415 – Kreis vermeiden
+    from .lookup import main_runtime  # noqa: PLC0415
 
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
