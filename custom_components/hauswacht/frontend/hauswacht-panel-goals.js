@@ -8,7 +8,7 @@
 // Sirene freigegeben.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: ge } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: ge, SHEET_STYLE } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const GOALS_TEXT = {
   de: {
@@ -491,7 +491,7 @@ class HauswachtGoalsSheet extends HTMLElement {
   }
 
   _render() {
-    const style = (window.HauswachtEditStyle || "") + GOALS_STYLE;
+    const style = SHEET_STYLE + GOALS_STYLE;
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
     let body;
     if (!this._info) body = `<div class="muted">${ge(this._message || this._t("loading"))}</div>`;

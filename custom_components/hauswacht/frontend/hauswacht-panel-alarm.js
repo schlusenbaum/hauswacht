@@ -6,7 +6,7 @@
 // Die Dialoge hier schalten nie eine Sirene; den Sirenentest gibt es in der Karte „Sirenentest“ der Seite und in der Testkarte.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: ae, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: ae, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const AT = {
   de: {
@@ -574,9 +574,8 @@ class HauswachtAlarmEditor extends HTMLElement {
     };
     const body = (forms[this.kind] || (() => this._textForm()))();
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
-    this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + ALARM_STYLE}</style><div class="sheet">${body}${this.kind === "notify" ? this._err("base") : ""}
-      <div class="bar"><button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${ae(this._busy ? this._t("saving") : this._t("save"))}</button>
-      <button class="b" data-act="cancel">${ae(this._t("cancel"))}</button></div></div>`;
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE + ALARM_STYLE}</style><div class="sheet">${body}${this.kind === "notify" ? this._err("base") : ""}
+      ${saveBar((k) => this._t(k), { busy: this._busy })}</div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
     const help = { sirens: "sirens", notify: "notifications", text: "texts", tone: "sirenTone", sirentest: "sirenTest", fromswitch: "sirenSwitch", speech: "speech", speechevent: "speech" }[this.kind];
     window.HauswachtDocs?.decorate(this.shadowRoot, help, this._lang);

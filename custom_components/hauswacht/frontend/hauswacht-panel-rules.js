@@ -6,7 +6,7 @@
 // Gespeichert wird über hauswacht/settings/apply (rule_save, rule_delete).
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: re, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: re, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const RT = {
   de: {
@@ -448,7 +448,7 @@ class HauswachtRuleEditor extends HTMLElement {
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
     const profiles = this._choices.profiles.map((p) => [p.id, p.name]);
     const body = this._mode === "yaml" ? this._yamlHtml() : this._formHtml();
-    this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + RULE_STYLE}</style><div class="sheet">
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE + RULE_STYLE}</style><div class="sheet">
       <h2>${re(this._ruleId ? this._t("titleEdit") : this._t("titleNew"))}</h2>
       <div class="switch"><button data-mode="ui" class="${this._mode === "ui" ? "on" : ""}" ${this._uiPossible ? "" : "disabled"}>${re(this._t("form"))}</button><button data-mode="yaml" class="${this._mode === "yaml" ? "on" : ""}">${re(this._t("yaml"))}</button></div>
       <div data-info>${this._infoHtml()}</div>
@@ -456,9 +456,7 @@ class HauswachtRuleEditor extends HTMLElement {
       <label>${re(this._t("profiles"))}</label>${this._checks("data-p", this._profiles, profiles)}
       ${this._profiles.length ? "" : `<div class="muted">${re(this._t("noProfiles"))}</div>`}
       <datalist id="hw-rule-sensors">${this._choices.sensors.map((s) => `<option value="${re(s.id)}">${re(s.name)}</option>`).join("")}</datalist>
-      <div class="bar"><button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${re(this._busy ? this._t("saving") : this._t("save"))}</button>
-        <button class="b" data-act="cancel">${re(this._t("cancel"))}</button>
-        ${this._ruleId ? `<button class="b d" data-act="delete">${re(this._sure ? this._t("delSure") : this._t("del"))}</button>` : ""}</div>
+      ${saveBar((k) => this._t(k), { busy: this._busy, del: this._ruleId ? this._t(this._sure ? "delSure" : "del") : "" })}
     </div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
     window.HauswachtDocs?.decorate(this.shadowRoot, this._mode === "yaml" ? "rulesYaml" : "rules", this._lang);

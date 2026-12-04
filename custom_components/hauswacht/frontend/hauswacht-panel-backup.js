@@ -6,7 +6,7 @@
 // Geschrieben wird nur über hauswacht/backup/apply (mit Vorschau vorher). Es wird nichts geschaltet.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: be } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: be, SHEET_STYLE } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const BT = {
   de: {
@@ -211,7 +211,7 @@ class HauswachtBackupEditor extends HTMLElement {
   _render() {
     const body = this.kind === "export" ? this._exportForm() : this._importForm();
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
-    this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + BACKUP_STYLE}</style><div class="sheet">${body}
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE + BACKUP_STYLE}</style><div class="sheet">${body}
       ${this._error ? `<div class="err">${be(this._t("errors")[this._error] || this._error)}</div>` : ""}
       <div class="bar">${this._buttons()}</div></div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;

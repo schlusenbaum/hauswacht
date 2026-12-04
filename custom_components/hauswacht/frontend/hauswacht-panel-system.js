@@ -677,7 +677,7 @@ const HELP = {
 };
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: se, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: se, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 // Befunde der gemeinsamen Prüfung, die zum Seitenblatt „Anwesenheit“ gehören
 const PRESENCE_CODES = ["presence_unused", "away_never", "return_never", "weak_not_needed", "approach_without_direction", "location_frozen", "values_inverted", "way_unset"];
@@ -1536,13 +1536,11 @@ class HauswachtSystemEditor extends HTMLElement {
       label.way { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; cursor: pointer; margin: 0; font-weight: normal; }
       label.way.on { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color) inset; }
       label.way input { width: auto; margin: 3px 0 0; flex: none; }`;
-    this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + style + (window.HauswachtAdvisor?.style || "")}</style><div class="sheet">${this._form()}
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE + style + (window.HauswachtAdvisor?.style || "")}</style><div class="sheet">${this._form()}
       ${this.kind === "homecoming" || this.kind === "person" ? `<div class="advice" data-advice></div>` : ""}
       ${["restart", "area"].includes(this.kind) ? "" : this._err("base")}
       ${this.kind === "helper" ? ["upper", "lower", "hysteresis", "type", "target"].map((k) => this._err(k)).join("") : ""}
-      <div class="bar">${canSave ? `<button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${se(this._busy ? this._t("saving") : this._t("save"))}</button>` : ""}
-      <button class="b" data-act="cancel">${se(this._t("cancel"))}</button>
-      ${this._canDelete ? `<button class="b d" data-act="delete">${se(this._sure ? this._t("delSure") : this._t("del"))}</button>` : ""}</div></div>`;
+      ${saveBar((k) => this._t(k), { busy: this._busy, save: canSave, del: this._canDelete ? this._t(this._sure ? "delSure" : "del") : "" })}</div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
     window.HauswachtDocs?.decorate(this.shadowRoot, HELP[this.kind], this._lang);
     this._wire();
