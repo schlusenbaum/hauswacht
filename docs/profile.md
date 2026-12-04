@@ -536,6 +536,8 @@ je Weggehen bzw. Heimkommen.
 
 - **Live** steht er bei der Person unter „Wer gilt gerade als zuhause?“ und in der Testkarte.
 - Im **Check-up** steht ein Rückblick der letzten 14 Tage (wie oft, längster, häufigster Grund).
+  *Ab 0.72.1:* Stellst du eine Person auf **„Einfach“**, verschwindet ihr Rückblick sofort – sie
+  kann dann nicht mehr widersprechen, die alten Einträge sind erledigt.
 - „Hauswacht weg, Home Assistant zuhause“ kommt **sofort auch als Nachricht** an die
   System-Empfänger. Die andere Richtung nur, wenn du „auch als Nachricht“ einschaltest.
 - Bei „eines reicht“ ist „Hauswacht weg, Home Assistant zuhause“ beim Weggehen gewollt (das WLAN

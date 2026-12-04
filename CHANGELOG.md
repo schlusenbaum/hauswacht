@@ -6,6 +6,16 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.72.1] - 2026-12-04
+
+### Behoben
+
+- **Check-up „widersprüchlich“** zeigte noch alte Widersprüche einer Person, die inzwischen auf
+  „Einfach“ steht – dort kann es keinen Widerspruch mehr geben. Ihre alten Einträge zählen jetzt
+  nicht mehr.
+- Hinweise und Tipps nennen die Wege so wie die Einstellungsseite: „Einfach“ und „Erweitert“
+  statt „Home Assistant entscheidet“ bzw. „Hauswacht bestätigt“.
+
 ## [0.72.0] - 2026-12-03
 
 ### Neu

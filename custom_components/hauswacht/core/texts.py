@@ -182,8 +182,8 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "conflict_title": "Hauswacht: Anwesenheit widersprüchlich",
         "conflict_ha_away": (
             "{name}: Home Assistant sagt seit {minutes} min „weg“, Hauswacht noch nicht. "
-            "Grund: {reason} Tipp: Unter System → Anwesenheit für {name} „Home Assistant "
-            "entscheidet“ wählen oder das Signal fürs Weggehen abwählen."
+            "Grund: {reason} Tipp: Unter System → Anwesenheit für {name} „Einfach“ wählen "
+            "oder das Signal fürs Weggehen abwählen."
         ),
         "conflict_hw_away": (
             "{name}: Hauswacht sagt seit {minutes} min „weg“, Home Assistant aber „zuhause“. "
@@ -472,7 +472,7 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "conflict_title": "Hauswacht: presence contradictory",
         "conflict_ha_away": (
             "{name}: Home Assistant has been saying “away” for {minutes} min, Hauswacht not yet. "
-            "Reason: {reason} Tip: under System → Presence choose “Home Assistant decides” for "
+            "Reason: {reason} Tip: under System → Presence choose “Simple” for "
             "{name} or untick the signal for leaving."
         ),
         "conflict_hw_away": (

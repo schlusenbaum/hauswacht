@@ -139,12 +139,18 @@ class ConflictWatch:
         ][-MAX_KEPT:]
 
 
-def summary(history: Iterable[Mapping[str, Any]], now: float) -> dict[str, dict[str, Any]]:
-    """Rückblick je Person und Richtung: wie oft, längster, häufigster Grund (letzte 14 Tage)."""
+def summary(
+    history: Iterable[Mapping[str, Any]], now: float, skip: Iterable[str] = ()
+) -> dict[str, dict[str, Any]]:
+    """Rückblick je Person und Richtung: wie oft, längster, häufigster Grund (letzte 14 Tage).
+
+    ``skip``: Personen, die nicht mehr widersprechen können (jetzt „Einfach“) – ihre alten
+    Einträge zählen nicht mehr (0.72.1)."""
     cut = now - KEEP_DAYS * 86400
+    left_out = set(skip)
     result: dict[str, dict[str, Any]] = {}
     for item in history:
-        if item.get("at", 0) < cut:
+        if item.get("at", 0) < cut or item.get("person") in left_out:
             continue
         key = f"{item['person']}|{item['direction']}"
         entry = result.setdefault(

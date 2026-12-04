@@ -52,7 +52,7 @@ from .core.changes import Change
 from .core.conflicts import conflict_minutes, summary
 from .core.homecoming import DIRECTION_AWAY, DIRECTION_HOME, DIRECTION_NEUTRAL, door_proof_advice
 from .core.homecoming import entry_stats as entry_stats_of
-from .core.presence_rules import ha_value, parse_presence_rules
+from .core.presence_rules import MODE_HA, ha_value, parse_presence_rules
 from .core.profiles import active_options, profile_behaviour, profile_ids
 from .core.returning import parse_return
 from .core.scenarios import scenarios
@@ -221,8 +221,11 @@ def _conflict_summary(main: Any, options: Mapping[str, Any]) -> dict[str, Any]:
         watch = getattr(getattr(area, "automation", None), "conflicts", None)
         if watch is not None:
             history.extend(watch.history)
-    del options
-    return summary(history, dt_util.utcnow().timestamp())
+    # Wer jetzt „Einfach“ hat, kann nicht mehr widersprechen – alte Einträge sind erledigt (0.72.1)
+    persons = tuple(sorted({str(item.get("person")) for item in history}))
+    rules = parse_presence_rules(options, persons)
+    simple = {p for p, rule in rules.items() if rule.mode == MODE_HA}
+    return summary(history, dt_util.utcnow().timestamp(), skip=simple)
 
 
 def _geofenced(hass: HomeAssistant, person: str, geofence: frozenset[str]) -> bool:
