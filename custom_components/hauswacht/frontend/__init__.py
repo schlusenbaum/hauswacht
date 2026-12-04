@@ -35,6 +35,12 @@ PANEL_SYSTEM_FILE = "hauswacht-panel-system.js"
 PANEL_CONTROLS_FILE = "hauswacht-panel-controls.js"
 PANEL_GOALS_FILE = "hauswacht-panel-goals.js"
 PANEL_BACKUP_FILE = "hauswacht-panel-backup.js"
+# Texte der großen Seiten in eigenen Dateien (Optimierung Punkt 6)
+PANEL_TEXT_FILES = (
+    "hauswacht-panel-texts.js",
+    "hauswacht-panel-system-texts.js",
+    "hauswacht-panel-profile-texts.js",
+)
 PANEL_FILES = (
     PANEL_FILE,
     PANEL_EDIT_FILE,
@@ -47,6 +53,7 @@ PANEL_FILES = (
     PANEL_CONTROLS_FILE,
     PANEL_GOALS_FILE,
     PANEL_BACKUP_FILE,
+    *PANEL_TEXT_FILES,
 )
 PANEL_URL_PATH = "hauswacht-settings"
 PANEL_ELEMENT = "hauswacht-panel"

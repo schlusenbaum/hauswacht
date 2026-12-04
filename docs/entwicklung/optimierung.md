@@ -30,6 +30,6 @@ Rund 35 000 Zeilen Python, 13 200 Zeilen Frontend-JavaScript. Größte Dateien:
 | 3 | Entity-Picker | 4 eigene Auswahl-Lösungen → ein Bauteil: Suche (Name oder ID), Entitäts-ID unter dem Namen, Eintragen von Hand, „gibt es gerade nicht“ – überall gleich | erledigt: `picker()` in Profil, Anwesenheit, Bedienteilen, Regeln, Alarmgeber; Melder-Editor behält seine Liste mit Zusatzangaben |
 | 4 | `core/advisor.py` | Texte und Prüfungen trennen, Prüfungen nach Thema | erledigt: Paket `core/advisor/` – texts, base, profile_checks, presence, system, fixes; Importpfad unverändert |
 | 5 | `runtime.py` | in Teile verschieben: Durchgang, Bedienung, Neustart, Regeln, Stellung, Simulation … | erledigt: Mixins in `runtime_*.py` (profile_settings, restart, controls, passage, guest, position, rules, simulation, notify, alarm) und `runtime_common.py`; `runtime.py` 3 975 → 1 189 Zeilen |
-| 6 | Große Frontend-Dateien | Panel, System, Profil je Reiter bzw. Art aufteilen (nach 2) | offen |
+| 6 | Große Frontend-Dateien | Panel, System, Profil je Reiter bzw. Art aufteilen (nach 2) | in Arbeit: 6a Texte von Panel, System und Profil in eigene Dateien (`*-texts.js`) – Panel 2 192 → 1 567, System 1 655 → 1 004, Profil 1 358 → 819 Zeilen |
 | 7 | Test-Helfer | `_ws`, `_later`, `_person` u. a. aus den Integrationstests bündeln | offen |
 | 8 | Altlasten | Umrechnungen alter Einstellungen (bis 0.60/0.66, `homecoming_observe`) – nur nach Absprache, der Import alter Sicherungen braucht manches noch | Absprache |
