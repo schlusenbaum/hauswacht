@@ -595,8 +595,8 @@ const PROFILE_STYLE = `
   details.more summary { cursor: pointer; color: var(--primary-color); }
 `;
 
-const pe = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc: pe } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtProfileEditor extends HTMLElement {
   // open({hass, settings, profile}) – profile = null: neues Profil

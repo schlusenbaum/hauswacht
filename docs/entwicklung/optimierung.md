@@ -22,7 +22,7 @@ Rund 35 000 Zeilen Python, 13 200 Zeilen Frontend-JavaScript. Größte Dateien:
 | # | Thema | Was | Stand |
 |---|---|---|---|
 | 1 | Python-Hilfsfunktionen | `_main()` 5× (+9 Umwege über `settings_ws`) → `lookup.main_runtime`; `_signals()` 3× (+1) → `core.presence_rules.person_signals`/`all_signals`. (`_entities()` sind vier verschiedene Funktionen mit gleichem Namen – bleiben.) | erledigt |
-| 2 | Frontend-Grundbausteine | Escape-Funktion unter 5 Namen (`esc`, `pe`, `se`, `ce`, `escHtml`), `_t()` in 14 Dateien, `_err()` in 7, Seitenblatt-Gerüst (Speichern/Abbrechen/Löschen/Revision) 7×, CSS je Datei → gemeinsame Datei | offen |
+| 2 | Frontend-Grundbausteine | Escape-Funktion unter 5 Namen (`esc`, `pe`, `se`, `ce`, `escHtml`), `_t()` in 14 Dateien, `_err()` in 7, Seitenblatt-Gerüst (Speichern/Abbrechen/Löschen/Revision) 7×, CSS je Datei → gemeinsame Datei `hauswacht-shared.js` | in Arbeit: 2a Escape-Funktion erledigt (6 Dateien) |
 | 3 | Entity-Picker | 4 eigene Auswahl-Lösungen → ein Bauteil: Suche (Name oder ID), Entitäts-ID unter dem Namen, Eintragen von Hand, „gibt es gerade nicht“ – überall gleich | offen |
 | 4 | `core/advisor.py` | Texte und Prüfungen trennen, Prüfungen nach Thema | offen |
 | 5 | `runtime.py` | in Teile verschieben: Durchgang, Bedienung, Neustart, Regeln, Stellung, Simulation … | offen |
