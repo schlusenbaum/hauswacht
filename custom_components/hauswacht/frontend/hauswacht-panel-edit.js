@@ -7,7 +7,7 @@
 // Formular-Bausteine von Home Assistant.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: e, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: e, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const ET = {
   de: {
@@ -254,38 +254,6 @@ const SENSOR_CLASSES = [
 const TILT_WORDS = ["tilt", "kipp", "opening", "window", "fenster", "griff", "handle"];
 const STRENGTH_WORDS = ["vibration", "erschuetter", "erschütter", "strength", "shock"];
 const KNOWN_TILTED = ["tilted", "tilt", "gekippt", "kippstellung"];
-
-const EDIT_STYLE = `
-  :host { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: flex-end; background: rgba(0,0,0,.35); }
-  .sheet { width: min(560px, 100%); height: 100%; overflow-y: auto; box-sizing: border-box; padding: 16px 18px 80px;
-    background: var(--card-background-color, #fff); color: var(--primary-text-color); box-shadow: -2px 0 8px rgba(0,0,0,.2); }
-  h2 { margin: 4px 0 12px; font-size: 1.2rem; font-weight: 500; }
-  label { display: block; font-size: .85rem; color: var(--secondary-text-color); margin: 12px 0 4px; }
-  input, select { font: inherit; box-sizing: border-box; width: 100%; padding: 7px 10px; border-radius: 6px;
-    border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
-  input.small { width: 110px; }
-  .row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--divider-color); }
-  .row .n { flex: 1; min-width: 0; }
-  .row .n small { display: block; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; }
-  .row select { width: 160px; }
-  .x { background: none; border: none; cursor: pointer; color: var(--secondary-text-color); font-size: 1.2rem; padding: 2px 6px; }
-  .results { max-height: 240px; overflow-y: auto; border: 1px solid var(--divider-color); border-radius: 6px; margin-top: 4px; }
-  .results div { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--divider-color); }
-  .results div:hover { background: var(--secondary-background-color); }
-  .results small { color: var(--secondary-text-color); }
-  .box { border: 1px solid var(--divider-color); border-radius: 8px; padding: 10px 12px; margin-top: 14px; }
-  .muted { color: var(--secondary-text-color); font-size: .85rem; }
-  .err { color: var(--error-color, #db4437); font-size: .9rem; margin-top: 6px; }
-  .bar { position: sticky; bottom: -80px; display: flex; gap: 8px; padding: 14px 0; background: var(--card-background-color); }
-  button.b { font: inherit; padding: 8px 16px; border-radius: 18px; cursor: pointer; border: 1px solid var(--divider-color);
-    background: var(--card-background-color); color: var(--primary-text-color); }
-  button.p { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
-  button.d { margin-left: auto; color: var(--error-color, #db4437); }
-  .inline { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
-  .inline > div { flex: none; }
-  .chk { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
-  .chk input { width: auto; }
-`;
 
 class HauswachtSensorEditor extends HTMLElement {
   // open({hass, settings, typeLabel, kind, item}) – kind: group | tilt | strength | always
@@ -733,10 +701,8 @@ class HauswachtSensorEditor extends HTMLElement {
               ? this._sensorForm()
               : this._alwaysForm();
     const del = this._deleteAction();
-    this.shadowRoot.innerHTML = `<style>${EDIT_STYLE}</style><div class="sheet">${body}
-      <div class="bar"><button class="b p" data-a="save" ${this._busy ? "disabled" : ""}>${e(this._busy ? this._t("saving") : this._t("save"))}</button>
-      <button class="b" data-a="cancel">${e(this._t("cancel"))}</button>
-      ${del ? `<button class="b d" data-a="delete">${e(this._t("delete"))}</button>` : ""}</div></div>`;
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE}</style><div class="sheet">${body}
+      ${saveBar((k) => this._t(k), { busy: this._busy, del: del ? this._t("delete") : "", attr: "data-a" })}</div>`;
     window.HauswachtDocs?.decorate(this.shadowRoot, this.helpKey, this._lang);
     // ⓘ an den Beschriftungen (0.62)
     window.HauswachtDocs?.explain?.(this.shadowRoot, Object.entries(this._t("info") || {}).map(([key, text]) => [this._t(key), text]), this._lang);
@@ -872,7 +838,6 @@ if (!customElements.get("hauswacht-sensor-editor")) {
 }
 
 // Für weitere Seitenblätter (Profile …): dieselbe Gestaltung
-window.HauswachtEditStyle = window.HauswachtEditStyle || EDIT_STYLE;
 
 // Nach einem abgelehnten Speichern: erste Fehlermeldung ins Bild holen. Die Dialoge sind lang;
 // ohne das stand die Meldung oft unten außer Sicht, und es sah aus, als würde nicht gespeichert.

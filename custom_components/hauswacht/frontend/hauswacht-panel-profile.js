@@ -596,7 +596,7 @@ const PROFILE_STYLE = `
 `;
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: pe, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: pe, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtProfileEditor extends HTMLElement {
   // open({hass, settings, profile}) – profile = null: neues Profil
@@ -1289,12 +1289,10 @@ ${this._returnSection(c, lim, t)}
   }
 
   _render() {
-    const style = (window.HauswachtEditStyle || "") + PROFILE_STYLE + (window.HauswachtAdvisor?.style || "");
+    const style = SHEET_STYLE + PROFILE_STYLE + (window.HauswachtAdvisor?.style || "");
     this.shadowRoot.innerHTML = `<style>${style}</style><div class="sheet">${this._form()}
       <div class="advice" data-advice></div>
-      <div class="bar"><button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${pe(this._busy ? this._t("saving") : this._t("save"))}</button>
-      <button class="b" data-act="cancel">${pe(this._t("cancel"))}</button>
-      ${this.profile ? `<button class="b d" data-act="delete">${pe(this._t("delete"))}</button>` : ""}</div></div>`;
+      ${saveBar((k) => this._t(k), { busy: this._busy, del: this.profile ? this._t("delete") : "" })}</div>`;
     window.HauswachtDocs?.decorate(this.shadowRoot, this.helpKey || "profiles", this._lang);
     this.onclick = (ev) => {
       if (ev.composedPath()[0] === this) this._close();

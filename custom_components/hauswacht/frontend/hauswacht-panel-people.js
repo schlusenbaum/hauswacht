@@ -6,7 +6,7 @@
 // Master-PIN gibt es weiter im Dialog.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: pe2, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: pe2, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const PT = {
   de: {
@@ -255,10 +255,8 @@ class HauswachtPersonEditor extends HTMLElement {
 
   _render() {
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
-    this.shadowRoot.innerHTML = `<style>${window.HauswachtEditStyle || ""}</style><div class="sheet">${this._form()}
-      <div class="bar"><button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${pe2(this._busy ? this._t("saving") : this._t("save"))}</button>
-      <button class="b" data-act="cancel">${pe2(this._t("cancel"))}</button>
-      ${this.person ? `<button class="b d" data-act="delete">${pe2(this._sure ? this._t("delSure") : this._t("del"))}</button>` : ""}</div></div>`;
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE}</style><div class="sheet">${this._form()}
+      ${saveBar((k) => this._t(k), { busy: this._busy, del: this.person ? this._t(this._sure ? "delSure" : "del") : "" })}</div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
     window.HauswachtDocs?.decorate(this.shadowRoot, "users", this._lang);
     // ⓘ an den Beschriftungen (0.62)

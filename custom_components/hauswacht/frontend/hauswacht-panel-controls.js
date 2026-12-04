@@ -278,7 +278,7 @@ const CT = {
 };
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: ce, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: ce, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtControlEditor extends HTMLElement {
   // open({hass, settings, kind, item, ctrlKind, presetName}) – kind: control | card | cardnew
@@ -568,10 +568,8 @@ class HauswachtControlEditor extends HTMLElement {
     const canDelete = (this.kind === "control" && this.item) || this.kind === "card";
     const style = `textarea { font: inherit; box-sizing: border-box; width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
       .warn { border: 1px solid var(--warning-color, #ffa600); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .9rem; }`;
-    this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + style}</style><div class="sheet">${body}
-      <div class="bar"><button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${ce(this._busy ? this._t("saving") : this._t("save"))}</button>
-      <button class="b" data-act="cancel">${ce(this._t("cancel"))}</button>
-      ${canDelete ? `<button class="b d" data-act="delete">${ce(this._sure ? this._t("delSure") : this._t("del"))}</button>` : ""}</div></div>`;
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE + style}</style><div class="sheet">${body}
+      ${saveBar((k) => this._t(k), { busy: this._busy, del: canDelete ? this._t(this._sure ? "delSure" : "del") : "" })}</div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
     const help = this.kind === "control" ? this._draft.kind : this.kind === "card" ? "card" : "cardNew";
     window.HauswachtDocs?.decorate(this.shadowRoot, help, this._lang);
