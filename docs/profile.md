@@ -833,6 +833,59 @@ hat → nach 30 s Alarm wie immer.
 - In der Push-Nachricht zur Eingangsverzögerung steht die verlängerte Zeit; das Ereignis
   `EntryDelayExtended` nennt, wer sich genähert hat.
 
+##### Nur in der Nähe: Höchstentfernung
+
+*Ab 0.73 ([ADR 0028](entwicklung/adr/0028-annaeherung-nur-in-der-naehe.md)).* Die Richtung
+allein sagt nichts über die Entfernung: Wer 500 km weg ist und 10 km Richtung Heimat fährt,
+„nähert sich“ auch. Und bei der Arbeit springt der Richtungssensor durch GPS-Zittern oft
+zwischen „nähert sich“ und „entfernt sich“. Die längere Eingangsverzögerung gälte dann für
+**jeden**, der die Tür öffnet – auch für einen Einbrecher.
+
+Darum zählt eine Annäherung nur, wenn die Person **beim Öffnen der Tür** höchstens die
+**Höchstentfernung** weg ist:
+
+| Einstellung | Wirkung | Standard |
+|---|---|---|
+| Annäherung zählt nur im Umkreis von | km (0–50, in Schritten von 0,1). **0 = eine Annäherung zählt nie** | 2 km |
+
+Die Entfernung nimmt Hauswacht in dieser Reihenfolge:
+
+1. einen **eigenen Entfernungs-Sensor**, eingetragen unter System → Anwesenheit → Person →
+   „Entfernung für die Annäherung“,
+2. den **Entfernungs-Sensor der Integration „Nähe“** (gehört zum Richtungssensor – wird
+   automatisch gefunden),
+3. die **Ortung der Person** (Abstand zur Zone „Zuhause“),
+4. die **Zone**, in der die Person gerade ist (Abstand ihrer Mitte zu „Zuhause“) – wer in einer
+   Zone weiter weg ist als die Höchstentfernung, zählt also nicht.
+
+Ist keine Entfernung bekannt, **zählt die Annäherung nie** – und das Profil bietet die
+Eingangsverzögerung nach Annäherung gar nicht erst an. Gerechnet wird nur live, gespeichert wird
+nichts.
+
+*Beispiel 1:* Christian sitzt bei der Arbeit, 15 km weg. Sein Richtungssensor meldet alle paar
+Minuten „nähert sich“ (GPS-Zittern). Um 10:16 öffnet jemand die Haustür → 15 km > 2 km, also
+**normale** 50 s Eingangsverzögerung. Der Check-up meldet den unruhigen Sensor und rät, in „Nähe“
+die Toleranz zu erhöhen (z. B. 100–200 m).
+
+*Beispiel 2:* Anna kommt aus dem Urlaub, 500 km weg. Auf der Autobahn „nähert sie sich“ seit
+Stunden. Zuhause bleibt es bei 50 s, bis sie wirklich vor der Tür steht – dann ist sie 0 km weg und
+bekommt die 130 s.
+
+*Beispiel 3 – ohne Ortung:* Ben hat keine Ortung im Handy, nur sein Auto meldet per Bluetooth an
+der Garage „kommt heim“. Ohne Entfernung zählt seine Annäherung nicht. Abhilfe: ein eigener
+Entfernungs-Sensor, z. B. eine Vorlage (Einstellungen → Geräte & Dienste → Helfer → Vorlage →
+Sensor, Einheit „km“):
+
+```jinja
+{{ 0 if is_state('binary_sensor.bens_auto_garage', 'on') else 99 }}
+```
+
+Diesen Sensor bei Ben als „Entfernung für die Annäherung“ eintragen – dann zählt Bens Annäherung,
+solange das Auto an der Garage ist.
+
+Ein „unbegrenzt“ gibt es bewusst nicht: Es würde die Lücke wieder öffnen. Wem 2 km zu knapp sind,
+stellt mehr ein, z. B. 10 km.
+
 > **Restrisiko:** Bricht jemand genau dann ein, wenn sich eine Person aus der Liste nähert, hat
 > er die längere Zeit. Das ist ein enges, seltenes Fenster.
 

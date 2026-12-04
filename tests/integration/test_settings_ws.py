@@ -220,6 +220,7 @@ async def test_apply_profile_save_return(hass: HomeAssistant, hass_ws_client: An
         "window": 5,
         "approach_delay": 0,
         "approach_valid": 15,
+        "approach_max": 2000,
         "min_away": 5,
     }
     refused = await _ws(
@@ -237,6 +238,7 @@ async def test_apply_profile_save_return(hass: HomeAssistant, hass_ws_client: An
         "window": 7,
         "approach_delay": 0,
         "approach_valid": 15,
+        "approach_max": 2000,
         "min_away": 5,
     }
     result = await _ws(

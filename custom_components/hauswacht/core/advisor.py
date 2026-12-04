@@ -84,6 +84,15 @@ class Facts:
     geofenced: frozenset[str] = frozenset()
     # Personen mit einem Richtungs-Signal („nähert sich“, z. B. Nähe/Proximity)
     direction: frozenset[str] = frozenset()
+    # Personen ohne bekannte Entfernung – eine Annäherung zählt für sie nie (ADR 0028)
+    no_distance: frozenset[str] = frozenset()
+    # Person -> wie oft „nähert sich“ weit weg von zuhause in 24 h (Sensor flattert, ADR 0028)
+    approach_noise: Mapping[str, int] = field(default_factory=dict)
+
+    def approaches(self, person: str) -> bool:
+        """Kann bei dieser Person eine Annäherung zählen? (Richtung und Entfernung)"""
+        return person in self.direction and person not in self.no_distance
+
     # Eingangstüren (Typ Tür) je Profil
     entry_doors: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     # Fenster (Typ Fenster) je Profil – für die Szenario-Vorschau
@@ -452,6 +461,41 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "phone as away by mistake.",
         },
     },  # Automationen mit Hauswacht (ADR 0026) – nur Hinweis, Hauswacht ändert keine Automation
+    "approach_noise": {
+        "de": {
+            "text": "{person}: Der Richtungssensor meldete in 24 h {count}× „nähert sich“, obwohl "
+            "{person} weit weg war.",
+            "why": "Das ist meist GPS-Zittern (z. B. bei der Arbeit). Hauswacht zählt solche "
+            "Annäherungen nicht (Höchstentfernung im Profil), aber der Sensor ist unruhig. "
+            "Abhilfe: In der Integration „Nähe“ die Toleranz erhöhen, z. B. auf 100–200 m "
+            "(Einstellungen → Geräte & Dienste → Nähe → Konfigurieren).",
+        },
+        "en": {
+            "text": "{person}: the direction sensor reported “towards” {count}× in 24 h although "
+            "{person} was far away.",
+            "why": "That is usually GPS jitter (e.g. at work). Hauswacht does not count such "
+            "approaches (maximum distance in the profile), but the sensor is restless. Remedy: "
+            "raise the tolerance in the Proximity integration, e.g. to 100–200 m (Settings → "
+            "Devices & services → Proximity → Configure).",
+        },
+    },
+    "approach_no_distance": {
+        "de": {
+            "text": "Profil {profile_name}: Für {person} ist keine Entfernung bekannt – eine "
+            "Annäherung verlängert die Eingangsverzögerung bei {person} nie.",
+            "why": "Seit 0.73 zählt eine Annäherung nur in der Nähe (Höchstentfernung). Die "
+            "Entfernung kommt aus der Integration „Nähe“, aus der Ortung der Person oder aus "
+            "einem eigenen Entfernungs-Sensor. Eintragen unter System → Anwesenheit → "
+            "{person} → „Entfernung für die Annäherung“.",
+        },
+        "en": {
+            "text": "Profile {profile_name}: no distance is known for {person} – an approach "
+            "never extends the entry delay for {person}.",
+            "why": "Since 0.73 an approach only counts nearby (maximum distance). The distance "
+            "comes from the Proximity integration, the person's location or your own distance "
+            "sensor. Enter it under System → Presence → {person} → “Distance for approaching”.",
+        },
+    },
     "push_entry_off": {
         "de": {
             "text": "Der Push-Knopf „Unscharf schalten“ ist an, die Nachricht „Tür geöffnet“ "
@@ -924,13 +968,13 @@ def _delays(
     # (0.70.2) – sie gilt nur für Personen, die sich vorher genähert haben
     def needed_over(item: tuple[str, Measured]) -> float:
         person, m = item
-        usable = max(delay, back.approach_delay) if person in facts.direction else delay
+        usable = max(delay, back.approach_delay) if facts.approaches(person) else delay
         return m.seconds - usable
 
     person, measured = max(persons, key=needed_over)
     if needed_over((person, measured)) > 0:
         entry_fix = _fix(
-            "set_entry_delay_all" if person in facts.direction else "set_entry_delay",
+            "set_entry_delay_all" if facts.approaches(person) else "set_entry_delay",
             lang,
             profile=pid,
             path="entry_delay",
@@ -940,7 +984,7 @@ def _delays(
             current=delay,
         )
         fixes = [entry_fix]
-        if person in facts.direction and measured.seconds <= MAX_APPROACH_DELAY:
+        if facts.approaches(person) and measured.seconds <= MAX_APPROACH_DELAY:
             fixes.insert(
                 0,
                 _fix(
@@ -1042,9 +1086,44 @@ def _push_entry(options: Mapping[str, Any], lang: str) -> list[dict[str, Any]]:
     return [_finding("push_entry_off", WARNING, lang, key="push_entry_off")]
 
 
+def _approach_checks(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
+    """Annäherung (ADR 0028): flatternder Richtungssensor, Annäherung ohne Entfernung."""
+    found: list[dict[str, Any]] = []
+    for person, count in sorted(facts.approach_noise.items()):
+        found.append(
+            _finding(
+                "approach_noise",
+                WARNING,
+                lang,
+                key=f"approach_noise:{person}",
+                person=facts.name(person),
+                count=count,
+            )
+        )
+    for pid in profile_ids(options):
+        back = parse_return(options, pid)
+        if not back.extends:
+            continue
+        for person in back.persons:
+            if person in facts.direction and person in facts.no_distance:
+                found.append(
+                    _finding(
+                        "approach_no_distance",
+                        TIP,
+                        lang,
+                        key=f"approach_no_distance:{pid}:{person}",
+                        profile=pid,
+                        person=facts.name(person),
+                        profile_name=profile_info(options, pid).name,
+                    )
+                )
+    return found
+
+
 def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
     found = _frozen(facts, lang)
     found.extend(_push_entry(options, lang))
+    found.extend(_approach_checks(options, facts, lang))
     found.extend(_conflicts(facts, lang))
     rules = parse_presence_rules(options)
     for person, rule in sorted(triggered(options).items()):

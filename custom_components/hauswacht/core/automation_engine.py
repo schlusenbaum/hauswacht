@@ -29,6 +29,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from .approach import within
 from .automation import AutoConfig, all_away_values, door_proof_ok
 from .returning import MAX_MIN_AWAY, RETURN_ALWAYS, RETURN_AUTO_ONLY, ReturnConfig
 from .state_machine import AlarmState
@@ -431,20 +432,35 @@ class AutomationEngine:
     def proof_active(profile_id: str, alarm: AlarmView) -> bool:
         return alarm.profile_id == profile_id and alarm.state in PROOF_STATES
 
-    def entry_extension(self, profile_id: str | None, now: float) -> tuple[int, list[str]]:
+    def entry_extension(
+        self,
+        profile_id: str | None,
+        now: float,
+        distances: Mapping[str, float | None] | None = None,
+    ) -> tuple[int, list[str]]:
         """Eingangsverzögerung nach Annäherung (Sekunden) und wer sich genähert hat.
 
         ``(0, [])``, wenn nichts verlängert wird: Profil ohne „Bei Rückkehr“ mit Tür, ohne
         eingestellte Verlängerung, oder niemand aus der Liste hat sich in der Gültigkeit genähert.
+
+        ``distances`` (Meter, ADR 0028): eine Annäherung zählt nur, wenn die Person jetzt
+        höchstens ``approach_max`` weit weg ist – ohne bekannte Entfernung nie. ``None`` nur in
+        der Vorschau (dort kommt die Person gerade heim).
         """
         back = self.returns.get(profile_id or "")
         if back is None or not back.extends:
             return 0, []
         valid = back.approach_valid * 60
+
+        def close(person: str) -> bool:
+            if distances is None:
+                return back.approach_max > 0
+            return within(distances.get(person), back.approach_max)
+
         near = [
             p
             for p in back.persons
-            if (at := self.approach_at.get(p)) is not None and now - at <= valid
+            if (at := self.approach_at.get(p)) is not None and now - at <= valid and close(p)
         ]
         return (back.approach_delay, near) if near else (0, [])
 

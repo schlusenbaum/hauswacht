@@ -32,7 +32,10 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
+from .approach_distance import distance as approach_distance
+from .approach_distance import manual_sensors
 from .const import OPT_HOMECOMING_SIGNALS, OPT_HOMECOMING_SSIDS
+from .core.approach import NOISE_WINDOW, noisy
 from .core.automation import (
     AutoConfig,
     combine,
@@ -96,7 +99,13 @@ from .core.presence_rules import (
     parse_presence_rules,
 )
 from .core.profiles import auto_enabled, profile_ids
-from .core.returning import RETURN_AUTO_ONLY, RETURN_OFF, ReturnConfig, parse_return
+from .core.returning import (
+    DEFAULT_APPROACH_MAX,
+    RETURN_AUTO_ONLY,
+    RETURN_OFF,
+    ReturnConfig,
+    parse_return,
+)
 from .core.state_machine import AlarmState
 from .core.texts import tr
 from .names import display_name
@@ -170,6 +179,7 @@ class AutomationRunner:
         self._doors: frozenset[str] = frozenset()
         self._unsub_doors: CALLBACK_TYPE | None = None
         self._refreshed: dict[str, float] = {}  # zuletzt aufgefrischt je Person (ADR 0027)
+        self._approach_noise: dict[str, list[float]] = {}  # „nähert sich“ weit weg (ADR 0028)
         # „weg“ nur mit Beleg (ADR 0015): Türöffnungen und belegte Abwesenheit je Person
         self.proof = AwayTracker()
         self._owners: dict[str, tuple[str, ...]] = {}  # Signal -> Personen (Tür + Signal)
@@ -725,6 +735,7 @@ class AutomationRunner:
         if new_state is not None and new_state.state in DIRECTION_APPROACH:
             for owner in self._owners.get(entity_id, ()):
                 self.engine.note_approach(owner, now)
+                self._note_noise(owner, now)
         self._evaluate(now)
 
     # --- Hinweis bei Widerspruch (ADR 0022) ---------------------------------------
@@ -966,8 +977,34 @@ class AutomationRunner:
     # --- Annäherung verlängert die Eingangsverzögerung (ADR 0015) -----------------
 
     def entry_extension(self, profile_id: str | None, now: float) -> tuple[int, list[str]]:
-        """Eingangsverzögerung nach Annäherung (Sekunden) und wer sich genähert hat."""
-        return self.engine.entry_extension(profile_id, now)
+        """Eingangsverzögerung nach Annäherung (Sekunden) und wer sich genähert hat – nur wer
+        jetzt nah genug ist (ADR 0028)."""
+        back = self.engine.returns.get(profile_id or "")
+        persons = back.persons if back is not None else ()
+        return self.engine.entry_extension(
+            profile_id, now, {p: self.person_distance(p) for p in persons}
+        )
+
+    def person_distance(self, person: str) -> float | None:
+        """Entfernung von zuhause in Metern (ADR 0028), ``None`` wenn unbekannt."""
+        return approach_distance(
+            self.hass, person, self.signals.get(person, ()), manual_sensors(self.runtime.options)
+        )
+
+    def approach_noise(self) -> dict[str, int]:
+        """Wie oft „nähert sich“ in 24 h, während die Person weit weg war (Check-up)."""
+        now = dt_util.utcnow().timestamp()
+        return {p: len(times) for p, times in self._approach_noise.items() if noisy(times, now)}
+
+    def _note_noise(self, person: str, now: float) -> None:
+        """„Nähert sich“, aber weiter weg als jede Höchstentfernung: zählt fürs Flattern."""
+        limits = [b.approach_max for b in self.engine.returns.values() if person in b.persons]
+        far = max(limits, default=DEFAULT_APPROACH_MAX)
+        dist = self.person_distance(person)
+        if dist is None or dist <= far:
+            return
+        times = [t for t in self._approach_noise.get(person, []) if now - t <= NOISE_WINDOW]
+        self._approach_noise[person] = [*times, now]
 
     # --- Türbeleg -------------------------------------------------------------
 

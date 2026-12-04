@@ -36,6 +36,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
+from .approach_distance import has_source as has_distance
+from .approach_distance import manual_sensors
 from .const import DOMAIN
 from .core.advisor import (
     LEVELS,
@@ -157,6 +159,13 @@ def build_facts(
         located=frozenset(p for p in persons if locatable(hass, p, _signals(options, p), geofence)),
         geofenced=frozenset(p for p in persons if _geofenced(hass, p, geofence)),
         direction=frozenset(p for p in persons if _has_direction(hass, _signals(options, p))),
+        # ADR 0028: Richtung ohne bekannte Entfernung, und flatternde Richtungssensoren
+        no_distance=frozenset(
+            p
+            for p in persons
+            if not has_distance(hass, p, _signals(options, p), manual_sensors(options))
+        ),
+        approach_noise=_approach_noise(main),
         entry_doors=doors,
         windows=windows,
         entry_needed=entry,
@@ -212,6 +221,17 @@ def _leave_needed(main: Any) -> dict[str, int]:
         for person, v in observer.departure_advice().items()
         if v.get("status") != "few" and v.get("needed_minutes") is not None
     }
+
+
+def _approach_noise(main: Any) -> dict[str, int]:
+    """„Nähert sich“ weit weg von zuhause, letzte 24 h (alle Bereiche)."""
+    found: dict[str, int] = {}
+    for area in getattr(main, "areas", {}).values():
+        runner = getattr(area, "automation", None)
+        if runner is not None and hasattr(runner, "approach_noise"):
+            for person, count in runner.approach_noise().items():
+                found[person] = max(found.get(person, 0), count)
+    return found
 
 
 def _conflict_summary(main: Any, options: Mapping[str, Any]) -> dict[str, Any]:

@@ -106,6 +106,12 @@ const ST = {
     conflictIntro: "Sagt Home Assistant (die Person) etwas anderes als Hauswacht – und das zu lange –, zeigt Hauswacht den Grund. Gilt nicht für „Home Assistant entscheidet“, dort folgt Hauswacht ohnehin der Entität.",
     conflictMinutes: "Hinweis nach (Minuten)",
     conflictNotify: "auch als Nachricht, wenn Home Assistant „weg“ sagt und Hauswacht nicht",
+    distLabel: "Entfernung für die Annäherung",
+    distAuto: "automatisch",
+    distAutoSensor: "Automatisch: „{s}“ (Integration „Nähe“).",
+    distAutoGps: "Automatisch: aus der Ortung der Person (Abstand zur Zone „Zuhause“).",
+    distAutoNone: "Keine Entfernung bekannt – eine Annäherung zählt für diese Person nicht. Trage einen Entfernungs-Sensor ein.",
+    distManual: "Von Hand gewählt – dieser Sensor gilt vor allem anderen.",
     refreshTitle: "Ortung auffrischen, wenn eine Eingangstür aufgeht",
     refreshOn: "beim Öffnen einer Eingangstür Standort, WLAN und Ping abfragen",
     refreshHow: "Geht eine Eingangstür auf, fragt Hauswacht die Signale aller beobachteten Personen sofort neu ab: Ping, Router und ähnliche werden aktualisiert, Handys mit der Companion-App bekommen eine stille Nachricht („Standort senden“, bei Android auch „Sensoren aktualisieren“). So kommt „zuhause“ bzw. „weg“ schneller. Je Person höchstens einmal pro Minute, es wird nichts gespeichert. iPhones schicken den Standort nicht immer sofort.",
@@ -199,6 +205,7 @@ const ST = {
       window: "Wie lange nach einer Türöffnung die Ortung außerhalb kommen darf – und wie alt eine Ortung höchstens sein darf, um allein zu zählen. Zu kurz: Wer weggeht, wird erst spät oder gar nicht als weg erkannt. Zu lang: eine alte Ortung kann zu lange zählen.",
     },
     fieldInfo: {
+      distance: "Eine Annäherung („nähert sich“) verlängert die Eingangsverzögerung nur, wenn die Person beim Öffnen der Tür nah genug ist (Höchstentfernung im Profil, Standard 2 km). Die Entfernung nimmt Hauswacht automatisch aus der Integration „Nähe“ oder aus der Ortung der Person. Hat die Person keine Ortung (z. B. nur ein Auto-Signal), trägst du hier einen eigenen Entfernungs-Sensor ein.",
       behavior: "Was nach einem Neustart von Home Assistant (Update, Stromausfall) passiert. „Vorherigen Zustand“ passt für die meisten.",
       continue_alarm: "Lief beim Neustart ein Alarm: An = er läuft weiter, die Sirenen gehen wieder an. Aus = keine Sirenen, aber eine wichtige Nachricht an die Alarm-Empfänger.",
       restart_profile: "Dieses Profil wird nach jedem Neustart scharf geschaltet – mit Prüfung offener Melder.",
@@ -426,6 +433,12 @@ const ST = {
     conflictIntro: "If Home Assistant (the person) says something different from Hauswacht – for too long –, Hauswacht shows the reason. Does not apply to “Home Assistant decides”, where Hauswacht follows the entity anyway.",
     conflictMinutes: "Hint after (minutes)",
     conflictNotify: "also as a message when Home Assistant says “away” and Hauswacht does not",
+    distLabel: "Distance for approaching",
+    distAuto: "automatic",
+    distAutoSensor: "Automatic: “{s}” (Proximity integration).",
+    distAutoGps: "Automatic: from the person's location (distance to the zone “Home”).",
+    distAutoNone: "No distance known – an approach does not count for this person. Enter a distance sensor.",
+    distManual: "Chosen by hand – this sensor wins over everything else.",
     refreshTitle: "Refresh location when an entry door opens",
     refreshOn: "when an entry door opens, request location, Wi-Fi and ping",
     refreshHow: "When an entry door opens, Hauswacht asks for fresh signals of all watched persons right away: ping, router and similar are updated, phones with the Companion app get a silent message (“send location”, on Android also “update sensors”). So “home” or “away” arrives sooner. At most once per minute per person, nothing is stored. iPhones do not always send the location immediately.",
@@ -519,6 +532,7 @@ const ST = {
       window: "How long after a door opening the location outside may come – and how old a location may be at most to count on its own. Too short: someone leaving is detected late or not at all. Too long: an old location may count for too long.",
     },
     fieldInfo: {
+      distance: "An approach (“towards”) only extends the entry delay if the person is close enough when the door opens (maximum distance in the profile, default 2 km). Hauswacht takes the distance automatically from the Proximity integration or from the person's location. If the person has no location (e.g. only a car signal), enter your own distance sensor here.",
       behavior: "What happens after a restart of Home Assistant (update, power cut). “Restore previous state” suits most.",
       continue_alarm: "If an alarm was running at the restart: on = it continues, the sirens go on again. Off = no sirens, but an important message to the alarm recipients.",
       restart_profile: "This profile is armed after every restart – with a check for open sensors.",
@@ -807,7 +821,7 @@ class HauswachtSystemEditor extends HTMLElement {
       <div class="muted">${se(this._t("wayHint")[rule.mode] || "")}</div>`;
     const way = withWay ? waySelect : "";
     if (rule.mode === "ha") {
-      return `${this._presenceUses(person, pname, d)}<div class="pres">${way}${this._haBlock(person, pname, rule, d)}</div>`;
+      return `${this._presenceUses(person, pname, d)}<div class="pres">${way}${this._haBlock(person, pname, rule, d)}${this._distanceBlock(person, d)}</div>`;
     }
     return `${this._presenceUses(person, pname, d)}<div class="pres">${way}<b>${se(this._t("presTitle"))}</b>${this._info("presence", person)}
       <div class="ptwrap"><table class="pt"><thead><tr><th>${se(this._t("presSignal"))}</th><th>${se(this._t("presArrive"))}</th><th>${se(this._t("presLeave"))}</th><th>${se(this._t("presNow"))}</th></tr></thead><tbody>${body}</tbody></table></div>
@@ -815,7 +829,18 @@ class HauswachtSystemEditor extends HTMLElement {
       ${one && !rule.door ? `<div class="warn">${se(this._t("presNoDoorWarn").replaceAll("{name}", pname))}</div>` : ""}
       ${this._presenceWarn(person, pname, rows, rule)}
       <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(this._presenceHow(person, pname, rows, rule, sname, d))}</div>
-      <div class="wi" data-wi="${se(person)}"></div></div>`;
+      <div class="wi" data-wi="${se(person)}"></div>${this._distanceBlock(person, d)}</div>`;
+  }
+
+  // Entfernung für die Annäherung (ADR 0028): automatisch oder eigener Sensor
+  _distanceBlock(person, d) {
+    const info = (d.distance || {})[person] || {};
+    const choices = d.distance_choices || [];
+    const own = info.manual && !choices.some((c) => c.id === info.manual) ? `<option value="${se(info.manual)}" selected>${se(info.manual)}</option>` : "";
+    const auto = info.auto === "gps" ? this._t("distAutoGps") : info.auto ? this._t("distAutoSensor").replace("{s}", info.auto_name || info.auto) : this._t("distAutoNone");
+    return `<label>${se(this._t("distLabel"))}${this._info("distance", person)}</label>
+      <select data-pdist="${se(person)}"><option value="">${se(this._t("distAuto"))}</option>${choices.map((c) => `<option value="${se(c.id)}" ${info.manual === c.id ? "selected" : ""}>${se(c.name)}</option>`).join("")}${own}</select>
+      <div class="muted">${se(info.manual ? this._t("distManual") : auto)}</div>`;
   }
 
   _haKind(entity) {
@@ -1393,6 +1418,10 @@ class HauswachtSystemEditor extends HTMLElement {
       root.querySelectorAll("[data-pthome]").forEach((el) => (this._presRule(el.dataset.pthome, d).trigger_home = values(el.value)));
       root.querySelectorAll("[data-ptattr]").forEach((el) => (this._presRule(el.dataset.ptattr, d).trigger_attr = el.value.trim() || null));
       root.querySelectorAll("[data-ptunk]").forEach((el) => (this._presRule(el.dataset.ptunk, d).trigger_unknown = el.checked));
+      root.querySelectorAll("[data-pdist]").forEach((el) => {
+        d.distance = d.distance || {};
+        d.distance[el.dataset.pdist] = { ...(d.distance[el.dataset.pdist] || {}), manual: el.value || null };
+      });
       root.querySelectorAll("[data-ptmin]").forEach((el) => {
         const n = Math.round(Number(el.value));
         this._presRule(el.dataset.ptmin, d).trigger_min = Number.isFinite(n) ? Math.max(0, Math.min(1800, n)) : 60;
@@ -1435,7 +1464,7 @@ class HauswachtSystemEditor extends HTMLElement {
         if (!this._person) return null;
       // eslint-disable-next-line no-fallthrough
       case "homecoming":
-        return ["homecoming_save", { persons: d.persons, ssids: d.ssids, signals: d.signals, proof_window: d.proof_window, proof_accuracy: d.proof_accuracy, proof_weak: d.proof_weak, proof_weak_window: d.proof_weak_window, proof_geofence: d.proof_geofence || [], presence: d.presence || {}, conflict_minutes: Number(d.conflict_minutes) || 10, conflict_notify: !!d.conflict_notify, refresh_on_door: !!d.refresh_on_door }];
+        return ["homecoming_save", { persons: d.persons, ssids: d.ssids, signals: d.signals, proof_window: d.proof_window, proof_accuracy: d.proof_accuracy, proof_weak: d.proof_weak, proof_weak_window: d.proof_weak_window, proof_geofence: d.proof_geofence || [], presence: d.presence || {}, conflict_minutes: Number(d.conflict_minutes) || 10, conflict_notify: !!d.conflict_notify, refresh_on_door: !!d.refresh_on_door, distance: Object.fromEntries(Object.entries(d.distance || {}).map(([p, v]) => [p, (v && v.manual) || null])) }];
       case "area":
         return ["area_save", { id: this.item, name: d.name, icon: d.icon }];
       case "page":

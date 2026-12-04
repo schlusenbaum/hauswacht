@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
+from .approach_distance import manual_sensors, proximity_sensor
 from .const import MASTER_USER_ID
 from .core.action_codes import ACTION_CODE_KEYS, ALL_KEYPADS, CodeAction, parse_action_codes
 from .core.advisor import person_uses
@@ -117,6 +118,23 @@ def _presence_rules(options: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
             "trigger_attr": rule.trigger_attr,
             "trigger_unknown": rule.trigger_unknown,
             "trigger_min": rule.trigger_min,
+        }
+    return result
+
+
+def _distances(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Je Person: eigener Entfernungs-Sensor (von Hand) und was Hauswacht sonst nimmt."""
+    manual = manual_sensors(options)
+    result: dict[str, dict[str, Any]] = {}
+    for person in _presence_persons(options):
+        signals = _signals(options, person)
+        found = proximity_sensor(hass, signals)
+        state = hass.states.get(person)
+        gps = state is not None and "latitude" in state.attributes
+        result[person] = {
+            "manual": manual.get(person),
+            "auto": found or ("gps" if gps else None),
+            "auto_name": display_name(hass, found) if found else None,
         }
     return result
 
@@ -386,6 +404,14 @@ def build_system_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
             "conflict_minutes": conflict_minutes(options),
             "conflict_notify": conflict_notify(options),
             "refresh_on_door": refresh_enabled(options),  # ADR 0027
+            # Entfernung für die Annäherung (ADR 0028): eigener Sensor und was gefunden wurde
+            "distance": _distances(hass, options),
+            "distance_choices": [
+                {"id": s.entity_id, "name": display_name(hass, s.entity_id)}
+                for s in sorted(hass.states.async_all("sensor"), key=lambda s: s.entity_id)
+                if s.attributes.get("device_class") == "distance"
+                or s.attributes.get("unit_of_measurement") in ("m", "km", "mi", "ft", "yd")
+            ],
             "signal_now": _signal_now(hass, options),
             "directions": _directions(hass, options),
             # „Home Assistant entscheidet“ (ADR 0022): wählbare Entitäten jeder Art

@@ -66,6 +66,8 @@ them even when no side sheet is open.
 | Something is set for a person under **Presence** (signals, ticks, "detect leaving"), but the person counts **nowhere**: in no "arm when all away" without own trigger, in no "On return", not in the observation (from 0.66.0b3) | 💡 Tip | – |
 | **"Door + signal"** is on although the person has a location | 💡 Tip | Turn off "door + signal" |
 | *From 0.70:* an enabled **automation or script asks for a profile that does not exist** – or names a Hauswacht entity that no longer exists ([more](automations.md#which-automations-use-hauswacht)) | ⚠️ Warning | – (change it in the automation; Hauswacht does not change automations) |
+| *From 0.73:* the **direction sensor** of a person reports "towards" at least 10× in 24 h while she is far away (GPS jitter) | ⚠️ Warning | – (raise the tolerance in Proximity) |
+| *From 0.73:* a person in a profile with [approach](profiles.md#only-nearby-maximum-distance) has a direction but **no distance** – her approach never counts | 💡 Tip | – (enter the distance under System → Presence) |
 | *From 0.72:* the **push button "Disarm"** is on, but the message **"Door opened"** is off – "Disarm" and "Let in" would only come with the alarm | ⚠️ Warning | – (switch on "Door opened (entry delay)" under notifications) |
 | *From 0.70:* you **rename a profile** that an automation still asks for by its old name – already in the profile sheet, before saving | ⚠️ Warning | – (change the automation after saving) |
 

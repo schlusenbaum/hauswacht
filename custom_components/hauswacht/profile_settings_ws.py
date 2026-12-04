@@ -14,6 +14,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
+from .approach_distance import has_source as has_distance
+from .approach_distance import manual_sensors
 from .core.always_active import DEFAULT_SETTLE, MAX_SETTLE, parse_arm_on_close
 from .core.areas import MAIN_AREA, parse_areas, profile_area
 from .core.automation import (
@@ -52,6 +54,7 @@ from .core.profiles import (
 from .core.reactions import DEFAULT_TONE, DEFAULT_VOLUME, parse_reaction
 from .core.returning import (
     MAX_APPROACH_DELAY,
+    MAX_APPROACH_MAX,
     MAX_APPROACH_VALID,
     MAX_MIN_AWAY,
     RETURN_MODES,
@@ -225,6 +228,8 @@ def _person_choice(
         "trigger": (rule.trigger or person) if ha else None,
         "trigger_name": display_name(hass, rule.trigger or person) if ha else None,
         "min": rule.trigger_min if ha else None,
+        # Entfernung bekannt? Sonst zählt eine Annäherung nie (ADR 0028)
+        "distance": has_distance(hass, person, _signals(options, person), manual_sensors(options)),
     }
 
 
@@ -336,6 +341,7 @@ def build_profile_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
             "exit_wait": MAX_WAIT,
             "exit_wait_expert": MAX_WAIT_EXPERT,
             "approach_valid": MAX_APPROACH_VALID,
+            "approach_max": MAX_APPROACH_MAX,
             "min_away": MAX_MIN_AWAY,
             "settle": MAX_SETTLE,
             "passage_duration": PASSAGE_MAX_DURATION,

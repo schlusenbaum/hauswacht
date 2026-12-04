@@ -14,6 +14,8 @@ Rein und ohne Home Assistant. Gespeichert unter ``profiles.<id>.return``:
   genähert hat (Richtung „nähert sich“); 0 = aus. Nur für ``door`` und ``passage`` – dort
   entscheidet das Handy-Signal nach der Tür. Gilt nur, wenn länger als die normale.
 - ``approach_valid``: so lange (Minuten) gilt eine Annäherung
+- ``approach_max``: Höchstentfernung in Metern (0–50 000, Standard 2 000, ADR 0028): eine
+  Annäherung zählt nur, wenn die Person beim Öffnen der Tür höchstens so weit weg ist; 0 = nie
 - ``min_away``: Rückkehr-Mindestzeit (Minuten, 0–15, Standard 5): so lange muss eine Person
   sicher weg gewesen sein, damit ihre Rückkehr bei ``always`` unscharf schaltet bzw. bei
   ``passage`` reinlässt. Schützt vor kurzen Ortungs-Sprüngen (bis 0.67 fest 5 Minuten).
@@ -53,6 +55,8 @@ DEFAULT_APPROACH_VALID = 15  # Minuten
 MAX_APPROACH_VALID = 60
 DEFAULT_MIN_AWAY = 5  # Minuten (Rückkehr-Mindestzeit, bis 0.67 fest)
 MAX_MIN_AWAY = 15
+DEFAULT_APPROACH_MAX = 2000  # Meter (ADR 0028)
+MAX_APPROACH_MAX = 50000
 KEY = "return"
 
 
@@ -64,6 +68,7 @@ class ReturnConfig:
     approach_delay: int = 0  # Sekunden, 0 = aus
     approach_valid: int = DEFAULT_APPROACH_VALID  # Minuten
     min_away: int = DEFAULT_MIN_AWAY  # Minuten (Rückkehr-Mindestzeit)
+    approach_max: int = DEFAULT_APPROACH_MAX  # Meter, 0 = Annäherung zählt nie (ADR 0028)
 
     @property
     def extends(self) -> bool:
@@ -120,6 +125,7 @@ def _approach(raw: Mapping[str, Any]) -> dict[str, int]:
         "approach_valid": _int_in(
             raw.get("approach_valid"), DEFAULT_APPROACH_VALID, 1, MAX_APPROACH_VALID
         ),
+        "approach_max": _int_in(raw.get("approach_max"), DEFAULT_APPROACH_MAX, 0, MAX_APPROACH_MAX),
     }
 
 
@@ -178,6 +184,7 @@ def return_to_storage(config: ReturnConfig) -> dict[str, Any]:
         "window": config.window,
         "approach_delay": config.approach_delay,
         "approach_valid": config.approach_valid,
+        "approach_max": config.approach_max,
         "min_away": config.min_away,
     }
 

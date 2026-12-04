@@ -10,6 +10,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from ..action_codes import is_action_code, parse_action_codes
+from ..approach import OPT_DISTANCE
 from ..areas import MAIN_AREA, parse_areas, profile_area
 from ..away_proof import (
     OPT_AWAY_ACCURACY,
@@ -184,6 +185,16 @@ def save_homecoming(options: Mapping[str, Any], data: Mapping[str, Any]) -> Chan
         new[OPT_CONFLICT_NOTIFY] = data["conflict_notify"] is True
     if "refresh_on_door" in data:  # Ortung auffrischen, wenn eine Tür aufgeht (ADR 0027)
         new[OPT_REFRESH] = data["refresh_on_door"] is True
+    distance = data.get("distance")
+    if isinstance(distance, Mapping):  # eigener Entfernungs-Sensor je Person (ADR 0028)
+        stored = options.get(OPT_DISTANCE)
+        merged = dict(stored) if isinstance(stored, Mapping) else {}
+        for person, entity in distance.items():
+            if isinstance(entity, str) and "." in entity.strip():
+                merged[str(person)] = entity.strip()
+            else:
+                merged.pop(str(person), None)
+        new[OPT_DISTANCE] = merged
     # Ankommen/Weggehen je Person (ADR 0021): nur übernehmen, wenn mitgeschickt
     if isinstance(data.get("presence"), Mapping):
         new.update(_presence(data["presence"], new[OPT_HOMECOMING_SIGNALS], default_way(new)))
