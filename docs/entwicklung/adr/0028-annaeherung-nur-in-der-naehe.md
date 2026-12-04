@@ -24,7 +24,8 @@ der Arbeit saß.
 - Eine Annäherung zählt nur, wenn die Person **beim Öffnen der Tür** höchstens so weit weg ist
   (nicht beim „nähert sich“ – sonst verpasst, wer erst weit weg „nähert sich“ meldet und dann
   ohne neue Meldung näher kommt).
-- Entfernung in dieser Reihenfolge: eigener Sensor (`presence_distance`, je Person, von Hand) →
+- Ein eigener Sensor (`presence_distance`, je Person, von Hand) gilt **allein** – liefert er
+  nichts, ist die Entfernung unbekannt (kein stiller Rückgriff). Sonst in dieser Reihenfolge:
   Entfernungs-Sensor der Integration „Nähe“ (gleiche `unique_id` wie der Richtungssensor, Endung
   `_dist_to_zone` statt `_dir_of_travel`) → Koordinaten der Person (Haversine zur Zone „Zuhause“)
   → Mitte der Zone, in der die Person ist. Einheiten m, km, mi, ft, yd.

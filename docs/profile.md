@@ -851,7 +851,9 @@ Darum zählt eine Annäherung nur, wenn die Person **beim Öffnen der Tür** hö
 Die Entfernung nimmt Hauswacht in dieser Reihenfolge:
 
 1. einen **eigenen Entfernungs-Sensor**, eingetragen unter System → Anwesenheit → Person →
-   „Entfernung für die Annäherung“,
+   „Entfernung für die Annäherung“. Er gilt dann **allein**: Liefert er nichts (unbekannt,
+   nicht verfügbar), ist die Entfernung unbekannt – Hauswacht nimmt dann nicht still „Nähe“ oder
+   die Ortung,
 2. den **Entfernungs-Sensor der Integration „Nähe“** (gehört zum Richtungssensor – wird
    automatisch gefunden),
 3. die **Ortung der Person** (Abstand zur Zone „Zuhause“),

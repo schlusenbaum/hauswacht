@@ -18,8 +18,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   0–50 km, Standard 2 km, 0 = nie). Bisher reichte die Richtung allein – dann bekam auch ein
   Einbrecher die längere Zeit, wenn jemand 500 km weg Richtung Heimat fuhr oder das GPS bei der
   Arbeit zitterte. **Bestehende Profile bekommen automatisch 2 km.**
-- Die Entfernung kommt aus einem eigenen Sensor (neu je Person unter System → Anwesenheit), aus
-  der Integration „Nähe“ (automatisch), aus der Ortung der Person oder aus ihrer Zone. Ohne
+- Die Entfernung kommt aus einem eigenen Sensor (neu je Person unter System → Anwesenheit – er
+  gilt dann allein), sonst aus der Integration „Nähe“ (automatisch), aus der Ortung der Person
+  oder aus ihrer Zone. Ohne
   Entfernung zählt eine Annäherung nie und wird im Profil nicht angeboten.
 
 ### Neu

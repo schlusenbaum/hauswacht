@@ -1,6 +1,6 @@
 """Entfernung einer Person für die Annäherung (ADR 0028).
 
-Reihenfolge (siehe ``core/approach.py``): eigener Sensor von Hand → Entfernungs-Sensor der
+Ein eigener Sensor (von Hand) gilt allein. Sonst in dieser Reihenfolge: Entfernungs-Sensor der
 Integration „Nähe“ (zum Richtungssensor) → Koordinaten der Person → Mitte ihrer Zone. Nur live
 gerechnet, nichts gespeichert.
 """
@@ -91,7 +91,13 @@ def has_source(
 def distance(
     hass: HomeAssistant, person: str, signals: Iterable[str], manual: Mapping[str, str]
 ) -> float | None:
-    """Entfernung der Person von zuhause in Metern (``None``: unbekannt)."""
+    """Entfernung der Person von zuhause in Metern (``None``: unbekannt).
+
+    Ein eigener Sensor ist die alleinige Wahrheit: Liefert er nichts (unbekannt, nicht
+    verfügbar), ist die Entfernung unbekannt – kein Rückgriff auf „Nähe“ oder die Ortung."""
+    own = manual.get(person)
+    if own is not None:
+        return _sensor(hass, own)
     state = hass.states.get(person)
     attributes = state.attributes if state is not None else {}
     zone = (
@@ -101,7 +107,6 @@ def distance(
     )
     return first(
         [
-            _sensor(hass, manual.get(person)),
             _sensor(hass, proximity_sensor(hass, signals)),
             _from_home(hass, _point(attributes)),
             _from_home(hass, zone),
