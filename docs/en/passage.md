@@ -168,8 +168,9 @@ There are two ways – depending on whether a **sensor in the house** is set:
 
 *From 0.71:* the list "sensors in the house" has a **search field** (name or entity ID), and
 under each name the **entity ID** is shown – so sensors with the same name can be told apart. If a
-sensor is missing from the list, enter its entity ID **by hand** (e.g.
-`binary_sensor.hall_motion`) and tap **Add**.
+sensor is missing from the list, type its entity ID into the search field (e.g.
+`binary_sensor.hall_motion`) and tap **“Use “binary_sensor.hall_motion””** (*from 0.74*, see
+[Choosing entities](settings-page.md#choosing-entities)).
 
 *From 0.66.0b12.* If the sensor in the house reported something **at most 2 minutes before the
 opening**, someone came from inside. Then the same happens as with the passage key "going out":

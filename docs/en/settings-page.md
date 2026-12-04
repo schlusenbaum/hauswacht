@@ -398,6 +398,28 @@ alarm announcement, quiet hours from–to; per event on/off, announcement or spe
 "also during quiet hours" and the text (with preview and "↺ default text"). See
 [speech](notifications.md#speech-speakers).
 
+## Choosing entities
+
+*From 0.74.* Wherever you choose entities, the choice looks the same: a **search field** at the
+top, below it a list with the **name** and – smaller underneath – the **entity ID**. That way even
+entities with the same name can be told apart. The search looks at name and entity ID.
+
+- **Choose several** (list with ticks), e.g. “Sensor in the house” in a profile, the sensors of a
+  trigger rule, persons and signals under presence: chosen ones are at the top, untick = removed.
+- **Choose one**, e.g. the entity for “everyone away”, “Home Assistant decides”, your own distance
+  sensor or adding a siren: type or click into the field, then click the entry. Empty field =
+  nothing chosen (for the distance sensor: search automatically).
+- **Not in the list?** Where your own entity is allowed, type its ID into the search field, e.g.
+  `binary_sensor.hall_motion`, and pick the entry **“Use “binary_sensor.hall_motion””**. Where
+  only certain entities fit (e.g. sensors of a trigger rule), there is no such entry.
+
+Example: Anna looks for the hall motion sensor for “Sensor in the house”. She types `hall` – the
+list shows “Hall motion” and “Basement hall motion”, each with its ID underneath. She ticks
+`binary_sensor.hall_motion`, done.
+
+Adding sensors to a sensor group has its own list with more details (state, group, “show all”) –
+see [Editing sensors](#editing-sensors).
+
 ## Good to know
 
 - The page **switches nothing** – no devices, no sirens; the only exception is the

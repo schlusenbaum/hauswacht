@@ -6,6 +6,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Geändert
+
+- **Entitäten auswählen sieht überall gleich aus:** Suchfeld, darunter Name und Entitäts-ID –
+  als Häkchen-Liste (mehrere) oder Klick-Liste (eine). Betrifft Profil („alle weg“-Entität, Melder
+  im Haus), Anwesenheit (Personen, Signale, „Home Assistant entscheidet“, Entfernungs-Sensor,
+  Netzwerk, Quelle), Bedienteile, Auslöseregeln und das Hinzufügen von Sirenen. Eine Entitäts-ID,
+  die nicht in der Liste steht, wird – wo erlaubt – über „„x.y“ übernehmen“ eingetragen
+  ([Entitäten auswählen](docs/einstellungsseite.md#entitäten-auswählen)).
+
 ## [0.73.1] - 2026-12-04
 
 ### Neu

@@ -6,7 +6,7 @@
 // Gespeichert wird über hauswacht/settings/apply (rule_save, rule_delete).
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: re, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: re, tr, errBox, SHEET_STYLE, saveBar, picker, pickValue, wirePickers } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const RT = {
   de: {
@@ -36,7 +36,6 @@ const RT = {
     count: "Wie viele?",
     groups: "Meldergruppen",
     sensors: "Einzelne Melder",
-    addSensor: "Melder hinzufügen – Namen tippen oder aus der Liste wählen",
     within: "Zeit bis zum nächsten Schritt (Sekunden)",
     addStep: "+ Schritt",
     up: "nach oben",
@@ -91,7 +90,6 @@ const RT = {
     count: "How many?",
     groups: "Sensor groups",
     sensors: "Single sensors",
-    addSensor: "Add sensor – type a name or pick from the list",
     within: "Time until the next step (seconds)",
     addStep: "+ Step",
     up: "move up",
@@ -129,9 +127,6 @@ const RULE_STYLE = `
   .sentence { border-left: 3px solid var(--primary-color); padding: 6px 10px; margin: 8px 0; background: var(--secondary-background-color); font-size: .95rem; }
   .step .head { display: flex; align-items: center; gap: 4px; }
   .step .head b { flex: 1; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
-  .chip { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--divider-color); border-radius: 14px; padding: 2px 4px 2px 10px; font-size: .9rem; }
-  .chip .x { font-size: 1rem; padding: 0 4px; }
   textarea.y { font-family: var(--code-font-family, monospace); font-size: .9rem; width: 100%; min-height: 320px; box-sizing: border-box;
     padding: 8px 10px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); tab-size: 2; }
   .grid { display: flex; flex-wrap: wrap; gap: 0 16px; }
@@ -305,10 +300,11 @@ class HauswachtRuleEditor extends HTMLElement {
       : `<div class="muted">${re(this._t("none"))}</div>`;
   }
 
+  // Melder eines Schritts: Suchfeld mit Häkchen-Liste (nur Hauswacht-Melder)
   _sensorChips(where, list) {
-    const chips = list.map((id, i) => `<span class="chip" title="${re(id)}">${re(this._sensorName(id))}<button class="x" data-rm="${where}:${i}">✕</button></span>`).join("");
-    return `<div class="chips">${chips}</div><input list="hw-rule-sensors" data-add="${re(where)}" placeholder="${re(this._t("addSensor"))}">`;
+    return picker({ attrs: `data-hws="${re(where)}"`, value: list, choices: this._choices.sensors, multi: true, free: false, lang: this._lang });
   }
+
 
   _stepHtml(step, i, total) {
     const groups = this._choices.groups.map((g) => [g, g]);
@@ -381,6 +377,11 @@ class HauswachtRuleEditor extends HTMLElement {
       const [i, key] = el.dataset.s.split(":");
       d.steps[Number(i)][key] = key === "mode" ? el.value : Number(el.value);
     });
+    root.querySelectorAll("[data-hws]").forEach((el) => {
+      const where = el.dataset.hws;
+      const list = where === "u" ? d.unless?.sensors : d.steps[Number(where.slice(1))]?.sensors;
+      if (list) list.splice(0, list.length, ...pickValue(el));
+    });
     d.steps.forEach((step, i) => {
       step.groups = [...root.querySelectorAll(`[data-sg="${i}"]`)].filter((el) => el.checked).map((el) => el.dataset.v);
     });
@@ -396,14 +397,6 @@ class HauswachtRuleEditor extends HTMLElement {
     if (boxes.length) this._profiles = [...boxes].filter((el) => el.checked).map((el) => el.dataset.p);
   }
 
-  _addSensor(where, value) {
-    const id = value.trim();
-    const match = this._choices.sensors.find((s) => s.id === id || s.name.toLowerCase() === id.toLowerCase());
-    if (!match) return false;
-    const list = where === "u" ? this._draft.unless.sensors : this._draft.steps[Number(where.slice(1))].sensors;
-    if (!list.includes(match.id)) list.push(match.id);
-    return true;
-  }
 
   // --- Speichern, Löschen ------------------------------------------------------------
 
@@ -455,7 +448,6 @@ class HauswachtRuleEditor extends HTMLElement {
       ${body}
       <label>${re(this._t("profiles"))}</label>${this._checks("data-p", this._profiles, profiles)}
       ${this._profiles.length ? "" : `<div class="muted">${re(this._t("noProfiles"))}</div>`}
-      <datalist id="hw-rule-sensors">${this._choices.sensors.map((s) => `<option value="${re(s.id)}">${re(s.name)}</option>`).join("")}</datalist>
       ${saveBar((k) => this._t(k), { busy: this._busy, del: this._ruleId ? this._t(this._sure ? "delSure" : "del") : "" })}
     </div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
@@ -471,6 +463,7 @@ class HauswachtRuleEditor extends HTMLElement {
 
   _wire() {
     const root = this.shadowRoot;
+    wirePickers(root);
     this.onclick = (ev) => {
       if (ev.composedPath()[0] === this) this._close();
     };
@@ -525,19 +518,11 @@ class HauswachtRuleEditor extends HTMLElement {
         redraw();
       })
     );
-    root.querySelectorAll("[data-rm]").forEach((el) =>
-      el.addEventListener("click", () => {
-        this._collect();
-        const [where, index] = el.dataset.rm.split(":");
-        const list = where === "u" ? this._draft.unless.sensors : this._draft.steps[Number(where.slice(1))].sensors;
-        list.splice(Number(index), 1);
-        redraw();
-      })
-    );
-    root.querySelectorAll("[data-add]").forEach((el) =>
+    // Melder gewählt oder abgewählt: neu prüfen (Satz und Hinweise), ohne neu zu zeichnen
+    root.querySelectorAll("[data-hws]").forEach((el) =>
       el.addEventListener("change", () => {
         this._collect();
-        if (this._addSensor(el.dataset.add, el.value)) redraw();
+        this._scheduleCheck();
       })
     );
     const unless = root.querySelector("[data-unless]");
@@ -553,7 +538,7 @@ class HauswachtRuleEditor extends HTMLElement {
     root.querySelectorAll("[data-p]").forEach((el) => el.addEventListener("change", redraw));
     // Alles andere: nur neu prüfen, nicht neu zeichnen (Cursor bleibt)
     root.querySelectorAll("input, select, textarea").forEach((el) => {
-      if (el.matches("[data-add], [data-unless], [data-p], [data-s$=':mode']")) return;
+      if (el.matches("[data-unless], [data-p], [data-s$=':mode']")) return;
       el.addEventListener("input", () => {
         this._collect();
         this._scheduleCheck();
