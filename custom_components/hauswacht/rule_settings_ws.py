@@ -38,7 +38,7 @@ from .core.rules import (
 from .core.sensor_types import MONITORED_DOMAINS
 from .core.sensors import parse_zones
 from .names import display_name
-from .runtime import entities_by_label
+from .runtime_common import entities_by_label
 
 WS_RULE_CHECK = f"{DOMAIN}/settings/rule_check"
 

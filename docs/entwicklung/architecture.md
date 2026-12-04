@@ -34,6 +34,7 @@ Assistant verbindet.
 | Modul | Version | Aufgabe |
 |---|---|---|
 | `core/state_machine.py` | 0.1.0 | Einzige maßgebliche Instanz für den Anlagenzustand |
+| `runtime.py`, `runtime_*.py` | 0.1.0 | Laufzeitschicht: verbindet die Zustandsmaschine mit Home Assistant. `runtime.py` hält Kern, Melder, Effekte und Timer; die Themen liegen als Mixins in `runtime_*.py` (Profil-Einstellungen, Neustart, Bedienung, Durchgang, Gastmodus, Stellung, Regeln, Simulation, Benachrichtigungen, Alarm), Gemeinsames in `runtime_common.py` (Optimierung Punkt 5) |
 | `core/siren_guard.py` | 0.1.0 | Entscheidet, welche Sirenenbefehle gesendet werden dürfen |
 | `core/models.py` | 0.3.0 | Profile, Zonen, Sensor-, Sirenen-, Personen-Register, Reaktionen |
 | `core/changes/` | 0.53.0 | Einstellungsregeln: Änderungen prüfen und anwenden – die einzige Stelle, über die die Einstellungsseite speichert ([ADR 0009](adr/0009-einrichtungsassistent.md)) |
