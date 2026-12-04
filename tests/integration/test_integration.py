@@ -26,7 +26,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.hauswacht.const import DOMAIN, EVENT_HAUSWACHT
 from custom_components.hauswacht.core.pin import hash_pin
 
-from .conftest import PANEL, TEST_MODE, make_entry, setup_entry
+from .conftest import PANEL, TEST_MODE, make_entry, panel_state, setup_entry
 
 
 async def _service(hass: HomeAssistant, domain: str, service: str, **data: Any) -> None:
@@ -37,12 +37,6 @@ async def _service(hass: HomeAssistant, domain: str, service: str, **data: Any) 
 async def _advance(hass: HomeAssistant, seconds: int) -> None:
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
     await hass.async_block_till_done()
-
-
-def _state(hass: HomeAssistant) -> str:
-    state = hass.states.get(PANEL)
-    assert state is not None
-    return state.state
 
 
 def _pin_options(pin: str = "4711", *, arm_required: bool = False) -> dict[str, Any]:
@@ -89,7 +83,7 @@ async def test_setup_starts_disarmed(hass: HomeAssistant) -> None:
     entry = make_entry()
     await setup_entry(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     test_mode = hass.states.get(TEST_MODE)
     assert test_mode is not None
     assert test_mode.state == "off"
@@ -108,7 +102,7 @@ async def test_unload(hass: HomeAssistant) -> None:
 async def test_arm_night_without_exit_delay(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     state = hass.states.get(PANEL)
     assert state is not None
     assert state.attributes["profile"] == "night"
@@ -117,32 +111,32 @@ async def test_arm_night_without_exit_delay(hass: HomeAssistant) -> None:
 async def test_arm_away_with_exit_delay(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMING
+    assert panel_state(hass) == AlarmControlPanelState.ARMING
     state = hass.states.get(PANEL)
     assert state is not None
     assert state.attributes["timer"] == "exit_delay"
     assert state.attributes["timer_ends_at"] is not None
 
     await _advance(hass, 30)
-    assert _state(hass) == AlarmControlPanelState.ARMING
+    assert panel_state(hass) == AlarmControlPanelState.ARMING
     await _advance(hass, 61)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_disarm_during_exit_delay(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     await _advance(hass, 120)  # alter Timer darf nichts mehr bewirken
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_profile_timings_from_options(hass: HomeAssistant) -> None:
     options = {"profiles": {"away": {"exit_delay": 0, "entry_delay": 10, "reaction_time": 60}}}
     await setup_entry(hass, make_entry(options))
     await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_arming_other_profile_while_armed_is_rejected(hass: HomeAssistant) -> None:
@@ -150,7 +144,7 @@ async def test_arming_other_profile_while_armed_is_rejected(hass: HomeAssistant)
     await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
     with pytest.raises(ServiceValidationError):
         await _service(hass, "alarm_control_panel", "alarm_arm_home", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 # --- PIN --------------------------------------------------------------------
@@ -161,9 +155,9 @@ async def test_disarm_requires_correct_pin(hass: HomeAssistant) -> None:
     await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
     with pytest.raises(ServiceValidationError):
         await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="1234")
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="4711")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_pin_for_arming_when_configured(hass: HomeAssistant) -> None:
@@ -174,7 +168,7 @@ async def test_pin_for_arming_when_configured(hass: HomeAssistant) -> None:
     with pytest.raises(ServiceValidationError):
         await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL, code="0000")
     await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL, code="4711")
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 async def test_without_pin_no_code_needed(hass: HomeAssistant) -> None:
@@ -222,7 +216,7 @@ async def test_restart_while_armed_comes_back_disarmed(
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await setup_entry(hass, entry)
 
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     restart = [e for e in events if e.data["type"] == "RestartedDisarmed"]
     assert restart
     assert restart[0].data["previous_profile_id"] == "away"
@@ -237,7 +231,7 @@ async def test_reload_while_armed_disarms(hass: HomeAssistant) -> None:
     await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 # --- Optionen ---------------------------------------------------------------
@@ -266,7 +260,7 @@ async def test_migration_turns_old_pin_into_user(hass: HomeAssistant) -> None:
 async def test_custom_profile(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _service(hass, "alarm_control_panel", "alarm_arm_custom_bypass", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_CUSTOM_BYPASS
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_CUSTOM_BYPASS
     state = hass.states.get(PANEL)
     assert state is not None
     assert state.attributes["profile"] == "custom"
@@ -287,13 +281,13 @@ async def test_pin_lock_after_five_wrong_entries(hass: HomeAssistant) -> None:
     # Gesperrt: auch der richtige PIN wird jetzt abgelehnt
     with pytest.raises(ServiceValidationError, match=r"."):
         await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="4711")
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     assert len(push) >= 3  # Warnungen ab dem 3. Fehlversuch
 
     await _advance(hass, 61)
     _shift_monotonic(hass, 61)
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL, code="4711")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 def _shift_monotonic(hass: HomeAssistant, seconds: float) -> None:

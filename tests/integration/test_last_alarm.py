@@ -14,11 +14,10 @@ from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.hauswacht.const import DOMAIN
 
-from .conftest import DOOR, PANEL, WINDOW, make_entry, set_sensor, setup_entry
+from .conftest import DOOR, PANEL, WINDOW, later, make_entry, set_sensor, setup_entry
 
 pytestmark = pytest.mark.parametrize("expected_lingering_timers", [True])
 
@@ -32,11 +31,6 @@ def _panel(hass: HomeAssistant) -> Any:
     state = hass.states.get(PANEL)
     assert state is not None
     return state
-
-
-async def _later(hass: HomeAssistant, seconds: float) -> None:
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
-    await hass.async_block_till_done()
 
 
 async def _alarm_by_window(hass: HomeAssistant) -> None:
@@ -57,7 +51,7 @@ async def test_last_alarm_stays_until_disarmed(
     await hass.async_block_till_done()
     assert _panel(hass).state == AlarmControlPanelState.PENDING
     assert _panel(hass).attributes["last_alarm_at"] is None
-    await _later(hass, 600)
+    await later(hass, 600)
     assert _panel(hass).state == AlarmControlPanelState.TRIGGERED
     first = _panel(hass).attributes["last_alarm_at"]
     assert first is not None
@@ -110,7 +104,7 @@ async def test_last_alarm_survives_reload_and_rearm(
     await hass.async_block_till_done()
     assert _panel(hass).state == AlarmControlPanelState.ARMED_NIGHT
     assert _panel(hass).attributes["last_alarm_at"] == when
-    await _later(hass, 200)  # Schonfrist nach dem Start
+    await later(hass, 200)  # Schonfrist nach dem Start
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
     assert _panel(hass).attributes["last_alarm_at"] is None
 

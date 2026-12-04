@@ -63,8 +63,14 @@ ZONE_OPTIONS: dict[str, Any] = {
 if importlib.util.find_spec("pytest_homeassistant_custom_component") is None:
     collect_ignore_glob = ["test_*.py"]
 else:
+    from datetime import timedelta
+
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import (
+        MockConfigEntry,
+        async_fire_time_changed,
+    )
 
     from custom_components.hauswacht.const import DOMAIN
 
@@ -99,3 +105,22 @@ else:
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+
+    async def later(hass: HomeAssistant, seconds: float) -> None:
+        """Uhr um ``seconds`` vorstellen und warten, bis alles abgearbeitet ist."""
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
+        await hass.async_block_till_done()
+
+    def panel_state(hass: HomeAssistant) -> str:
+        """Zustand des Bedienfelds (Hauptbereich)."""
+        state = hass.states.get(PANEL)
+        assert state is not None
+        return state.state
+
+    async def ws_call(hass: HomeAssistant, hass_ws_client: Any, **msg: Any) -> Any:
+        """Einen Websocket-Befehl schicken; muss gelingen, gibt das Ergebnis zurück."""
+        client = await hass_ws_client(hass)
+        await client.send_json_auto_id(msg)
+        response = await client.receive_json()
+        assert response["success"], response
+        return response["result"]

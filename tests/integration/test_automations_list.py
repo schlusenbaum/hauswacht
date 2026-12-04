@@ -11,7 +11,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from .conftest import PANEL, make_entry, setup_entry
+from .conftest import PANEL, make_entry, setup_entry, ws_call
 
 NEVER = {"trigger": "event", "event_type": "hauswacht_test_nie"}
 
@@ -59,21 +59,13 @@ SCRIPTS = {
 }
 
 
-async def _ws(hass: HomeAssistant, hass_ws_client: Any, **msg: Any) -> Any:
-    client = await hass_ws_client(hass)
-    await client.send_json_auto_id(msg)
-    response = await client.receive_json()
-    assert response["success"], response
-    return response["result"]
-
-
 async def test_list_and_checkup(hass: HomeAssistant, hass_ws_client: Any) -> None:
     await setup_entry(hass, make_entry())
     assert await async_setup_component(hass, "automation", {"automation": AUTOMATIONS})
     assert await async_setup_component(hass, "script", {"script": SCRIPTS})
     await hass.async_block_till_done()
 
-    result = await _ws(hass, hass_ws_client, type="hauswacht/automations/list")
+    result = await ws_call(hass, hass_ws_client, type="hauswacht/automations/list")
     items = {i["name"]: i for i in result["items"]}
     assert set(items) == {"Haustür abschließen", "Bei Hauswacht-Ereignis", "Urlaub scharf"}
     lock = items["Haustür abschließen"]
@@ -88,7 +80,7 @@ async def test_list_and_checkup(hass: HomeAssistant, hass_ws_client: Any) -> Non
     assert script["edit_id"] == "urlaub_scharf"
     assert script["unknown_profiles"] == ["Ferien"]
 
-    check = await _ws(hass, hass_ws_client, type="hauswacht/advisor/check", language="de")
+    check = await ws_call(hass, hass_ws_client, type="hauswacht/advisor/check", language="de")
     codes = [(f["code"], f["key"]) for f in check["findings"]]
     assert ("automation_profile_unknown", "automation.haustur_abschliessen:Gibtsnicht") in codes
     # Skripte sind „off“, solange sie nicht laufen – werden trotzdem geprüft
@@ -99,10 +91,10 @@ async def test_profile_rename_warns_before_saving(hass: HomeAssistant, hass_ws_c
     await setup_entry(hass, make_entry())
     assert await async_setup_component(hass, "automation", {"automation": AUTOMATIONS[:1]})
     await hass.async_block_till_done()
-    settings = await _ws(hass, hass_ws_client, type="hauswacht/settings/get")
+    settings = await ws_call(hass, hass_ws_client, type="hauswacht/settings/get")
     away = next(p for p in settings["profile_edit"]["profiles"] if p["name"] == "Abwesend")
     form = {**away, "name": "Weg"}
-    check = await _ws(
+    check = await ws_call(
         hass,
         hass_ws_client,
         type="hauswacht/advisor/check",

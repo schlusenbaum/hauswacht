@@ -6,30 +6,21 @@ Geräte, keine Sirenen.
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import Any
 
 import pytest
 from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 from homeassistant.core import HomeAssistant
-from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     async_capture_events,
-    async_fire_time_changed,
     async_mock_service,
 )
 
 from custom_components.hauswacht.const import DOMAIN, EVENT_HAUSWACHT
 
-from .conftest import DOOR, PANEL, WINDOW, make_entry, set_sensor, setup_entry
+from .conftest import DOOR, PANEL, WINDOW, later, make_entry, panel_state, set_sensor, setup_entry
 
 pytestmark = pytest.mark.parametrize("expected_lingering_timers", [True])
-
-
-def _state(hass: HomeAssistant) -> str:
-    state = hass.states.get(PANEL)
-    assert state is not None
-    return state.state
 
 
 def _stored(hass_storage: dict[str, Any], entry_id: str, data: dict[str, Any]) -> None:
@@ -39,11 +30,6 @@ def _stored(hass_storage: dict[str, Any], entry_id: str, data: dict[str, Any]) -
         "key": f"{DOMAIN}.{entry_id}",
         "data": data,
     }
-
-
-async def _later(hass: HomeAssistant, seconds: float) -> None:
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
-    await hass.async_block_till_done()
 
 
 async def test_restore_is_default_and_arms_again(
@@ -57,13 +43,13 @@ async def test_restore_is_default_and_arms_again(
     )
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await setup_entry(hass, entry)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     assert any(e.data["type"] == "RestoredAfterRestart" for e in events)
     assert not any(e.data["type"] == "RestartedDisarmed" for e in events)
     # wirklich scharf: ein Fenster löst aus
     set_sensor(hass, WINDOW, "on")
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_restore_from_older_version(
@@ -73,7 +59,7 @@ async def test_restore_from_older_version(
     entry = make_entry()
     _stored(hass_storage, entry.entry_id, {"armed_profile": "away"})
     await setup_entry(hass, entry)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY  # ohne Ausgangsverzögerung
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY  # ohne Ausgangsverzögerung
 
 
 async def test_restore_keeps_bypassed_sensors(
@@ -103,11 +89,11 @@ async def test_restore_entry_delay_starts_again(
         {"restore": {"profile": "away", "state": "pending", "trigger_sensor": DOOR}},
     )
     await setup_entry(hass, entry)
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
     await hass.services.async_call(
         "alarm_control_panel", "alarm_disarm", {"entity_id": PANEL}, blocking=True
     )
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_restore_never_continues_alarm(
@@ -121,7 +107,7 @@ async def test_restore_never_continues_alarm(
     )
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await setup_entry(hass, entry)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     assert not any(e.data["type"] == "ActivateReaction" for e in events)
     restored = [e for e in events if e.data["type"] == "RestoredAfterRestart"]
     assert restored[0].data["alarm_was_active"] is True
@@ -139,7 +125,7 @@ async def test_alarm_before_restart_goes_to_alarm_recipients(
     )
     await setup_entry(hass, entry)
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     assert any("restart" in c.data["title"].lower() for c in push)
 
 
@@ -152,7 +138,7 @@ async def test_restore_can_resume_alarm(hass: HomeAssistant, hass_storage: dict[
     )
     await setup_entry(hass, entry)
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_resume_only_while_reaction_was_running(
@@ -166,7 +152,7 @@ async def test_resume_only_while_reaction_was_running(
     )
     await setup_entry(hass, entry)
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 async def test_open_window_at_startup_is_bypassed_not_alarm(
@@ -185,18 +171,18 @@ async def test_open_window_at_startup_is_bypassed_not_alarm(
     assert WINDOW in state.attributes["bypassed_until_closed"]
     assert WINDOW in state.attributes["bypassed_sensors"]
     # nach der Startphase kurz weg und wieder offen gemeldet: weiter überbrückt, kein Alarm
-    await _later(hass, 130)
+    await later(hass, 130)
     set_sensor(hass, WINDOW, "unavailable")
     await hass.async_block_till_done()
     set_sensor(hass, WINDOW, "on")
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     # geschlossen und wieder geöffnet: normal überwacht
     set_sensor(hass, WINDOW, "off")
     await hass.async_block_till_done()
     set_sensor(hass, WINDOW, "on")
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_door_at_startup_starts_entry_delay(
@@ -208,7 +194,7 @@ async def test_door_at_startup_starts_entry_delay(
     await setup_entry(hass, entry, sensors=False)
     set_sensor(hass, DOOR, "on")
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
 
 
 async def test_no_sensor_lost_messages_during_startup(
@@ -222,7 +208,7 @@ async def test_no_sensor_lost_messages_during_startup(
     await hass.async_block_till_done()
     assert not any(e.data["type"] == "SensorUnavailable" for e in events)
     # nach der Startphase gemeldet, wenn er dann noch fehlt
-    await _later(hass, 130)
+    await later(hass, 130)
     assert any(e.data["type"] == "SensorUnavailable" for e in events)
 
 
@@ -233,32 +219,32 @@ async def test_restore_disarmed_stays_disarmed(
     _stored(hass_storage, entry.entry_id, {"armed_profile": None, "restore": None})
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await setup_entry(hass, entry)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     assert not any(e.data["type"] in ("RestoredAfterRestart", "RestartedDisarmed") for e in events)
 
 
 async def test_always_armed_after_start(hass: HomeAssistant) -> None:
     entry = make_entry({"restart_behavior": "armed", "restart_profiles": {"main": "night"}})
     await setup_entry(hass, entry)
-    assert _state(hass) == AlarmControlPanelState.DISARMED  # erst nach einer Minute
-    await _later(hass, 61)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED  # erst nach einer Minute
+    await later(hass, 61)
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 async def test_reload_does_not_apply_restart_setting(hass: HomeAssistant) -> None:
     """Nur nach echtem Neustart: Neuladen (z. B. nach dem Speichern) schaltet nicht scharf."""
     entry = make_entry({"restart_behavior": "armed", "restart_profiles": {"main": "night"}})
     await setup_entry(hass, entry)
-    await _later(hass, 61)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    await later(hass, 61)
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     await hass.services.async_call(
         "alarm_control_panel", "alarm_disarm", {"entity_id": PANEL}, blocking=True
     )
     await hass.async_block_till_done()
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    await _later(hass, 120)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    await later(hass, 120)
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_always_armed_refuses_open_sensors(hass: HomeAssistant) -> None:
@@ -266,8 +252,8 @@ async def test_always_armed_refuses_open_sensors(hass: HomeAssistant) -> None:
     await setup_entry(hass, entry)
     set_sensor(hass, WINDOW, "on")
     await hass.async_block_till_done()
-    await _later(hass, 61)
-    assert _state(hass) == AlarmControlPanelState.DISARMED  # normal geprüft
+    await later(hass, 61)
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED  # normal geprüft
 
 
 async def test_restart_saves_details(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
@@ -277,7 +263,7 @@ async def test_restart_saves_details(hass: HomeAssistant, hass_storage: dict[str
         "alarm_control_panel", "alarm_arm_night", {"entity_id": PANEL}, blocking=True
     )
     await hass.async_block_till_done()
-    await _later(hass, 1)
+    await later(hass, 1)
     saved = hass_storage[f"{DOMAIN}.{entry.entry_id}"]["data"]["restore"]
     assert saved["profile"] == "night"
     assert saved["state"] == "armed"
