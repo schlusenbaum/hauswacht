@@ -255,6 +255,8 @@ class HauswachtAlarmPanel(_PassageMixin, _SirenTestMixin, AlarmControlPanelEntit
             "test_mode": ctx.test_mode,
             "guest_mode": self.runtime.guest_active,
             "guest_until": guest_ends.isoformat() if guest_ends else None,
+            # Letzter Alarm (0.73): bleibt bis zum Unscharfschalten, übersteht Neustarts
+            "last_alarm_at": last.isoformat() if (last := self.runtime.last_alarm) else None,
             "timer": ctx.timer_kind.value if ctx.timer_kind else None,
             "timer_ends_at": ends_at.isoformat() if ends_at else None,
             "trigger_sensor": ctx.trigger_sensor,
@@ -425,6 +427,11 @@ class HauswachtAllPanel(_PassageMixin, _SirenTestMixin, AlarmControlPanelEntity)
                 for area in self.runtime.areas.values()
             },
             "test_mode": self.runtime.ctx.test_mode,
+            # Letzter Alarm aller Bereiche (0.73) – der jüngste
+            "last_alarm_at": max(
+                (a.last_alarm for a in self.runtime.areas.values() if a.last_alarm),
+                default=None,
+            ),
         }
 
     @property

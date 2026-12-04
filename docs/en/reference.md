@@ -87,6 +87,7 @@ in its attributes. For automations **`phase`** is the most important trigger.
 | `changed_by` | Who switched last (user and way) | `Anna (Keypad hallway)` |
 | `test_mode` | Test mode on | `false` |
 | `guest_mode`, `guest_until` | Guest mode on, end (empty = until switched off) | `true`, `2026-11-20T18:00:00+01:00` |
+| `last_alarm_at` | *From 0.73:* start of the last alarm (UTC). Stays after "end alarm" and re-arming and across restarts, cleared only on disarming; a new alarm replaces it. Empty = no alarm since the last disarm | `2026-12-04T10:16:10+00:00` |
 | `timer`, `timer_ends_at` | Running time (`exit_delay`, `entry_delay`, `reaction`) and its end | `entry_delay`, `…T22:31:05+01:00` |
 | `trigger_sensor` | Sensor that triggered the alarm (or the entry delay) | `binary_sensor.front_door` |
 | `alarm_cycles` | How often this alarm has triggered so far | `1` |
