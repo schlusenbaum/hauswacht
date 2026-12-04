@@ -278,7 +278,7 @@ const CT = {
 };
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: ce } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: ce, tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtControlEditor extends HTMLElement {
   // open({hass, settings, kind, item, ctrlKind, presetName}) – kind: control | card | cardnew
@@ -347,7 +347,7 @@ class HauswachtControlEditor extends HTMLElement {
   }
 
   _t(key) {
-    return CT[this._lang][key] ?? CT.en[key] ?? key;
+    return tr(CT, this._lang, key);
   }
 
   _err(key) {

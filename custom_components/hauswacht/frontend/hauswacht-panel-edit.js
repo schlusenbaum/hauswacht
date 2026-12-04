@@ -6,6 +6,9 @@
 // Nur stabile Bausteine: eigene Elemente, ha-icon, Farben des Themas. Keine internen
 // Formular-Bausteine von Home Assistant.
 
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+
 const ET = {
   de: {
     info: {
@@ -307,7 +310,7 @@ class HauswachtSensorEditor extends HTMLElement {
   }
 
   _t(key) {
-    return ET[this._lang][key] ?? ET.en[key] ?? key;
+    return tr(ET, this._lang, key);
   }
 
   _entity(id) {

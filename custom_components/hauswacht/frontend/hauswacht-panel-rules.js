@@ -5,6 +5,9 @@
 // Hauswacht selbst (hauswacht/settings/rule_check) – dieselben Regeln wie im Dialog.
 // Gespeichert wird über hauswacht/settings/apply (rule_save, rule_delete).
 
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+
 const RT = {
   de: {
     info: {
@@ -187,7 +190,7 @@ class HauswachtRuleEditor extends HTMLElement {
   }
 
   _t(key) {
-    return RT[this._lang][key] ?? RT.en[key] ?? key;
+    return tr(RT, this._lang, key);
   }
 
   _toForm(rule) {

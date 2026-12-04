@@ -742,7 +742,7 @@ const PANEL_STYLE = `
 `;
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: escHtml } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: escHtml, tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtPanel extends HTMLElement {
   constructor() {
@@ -887,7 +887,7 @@ class HauswachtPanel extends HTMLElement {
   }
 
   _t(key) {
-    return TEXTS[this._lang][key] ?? TEXTS.en[key] ?? key;
+    return tr(TEXTS, this._lang, key);
   }
 
   async _start() {

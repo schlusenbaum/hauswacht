@@ -5,6 +5,9 @@
 // PINs werden nie angezeigt – nur „gesetzt“ oder „nicht gesetzt“. Karten anlernen und den
 // Master-PIN gibt es weiter im Dialog.
 
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+
 const PT = {
   de: {
     info: {
@@ -159,7 +162,7 @@ class HauswachtPersonEditor extends HTMLElement {
   }
 
   _t(key) {
-    return PT[this._lang][key] ?? PT.en[key] ?? key;
+    return tr(PT, this._lang, key);
   }
 
   _err(key) {

@@ -677,7 +677,7 @@ const HELP = {
 };
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: se } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: se, tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 // Befunde der gemeinsamen Prüfung, die zum Seitenblatt „Anwesenheit“ gehören
 const PRESENCE_CODES = ["presence_unused", "away_never", "return_never", "weak_not_needed", "approach_without_direction", "location_frozen", "values_inverted", "way_unset"];
@@ -724,7 +724,7 @@ class HauswachtSystemEditor extends HTMLElement {
   }
 
   _t(key) {
-    return ST[this._lang][key] ?? ST.en[key] ?? key;
+    return tr(ST, this._lang, key);
   }
 
   _err(key) {

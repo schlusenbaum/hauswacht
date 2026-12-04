@@ -7,3 +7,9 @@
 /** Text sicher in HTML einsetzen (auch in Attributen mit "…" oder '…'). */
 export const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/**
+ * Text aus einer Tabelle { de: {…}, en: {…} } holen: erst die Sprache, dann Englisch,
+ * sonst der Schlüssel selbst (so fällt ein fehlender Text sofort auf).
+ */
+export const tr = (table, lang, key) => table[lang]?.[key] ?? table.en[key] ?? key;
