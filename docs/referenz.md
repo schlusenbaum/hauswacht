@@ -87,7 +87,7 @@ in seinen Attributen. Für Automationen ist **`phase`** der wichtigste Auslöser
 | `changed_by` | Wer zuletzt geschaltet hat (Benutzer und Weg) | `Anna (Keypad Flur)` |
 | `test_mode` | Testmodus an | `false` |
 | `guest_mode`, `guest_until` | Gastmodus an, Ende (leer = bis zum Ausschalten) | `true`, `2026-11-20T18:00:00+01:00` |
-| `last_alarm_at` | *Ab 0.73:* Beginn des letzten Alarms (UTC). Bleibt nach „Alarm beenden“ und erneutem Scharfschalten und über Neustarts stehen, gelöscht erst beim Unscharfschalten; ein neuer Alarm ersetzt ihn. Leer = kein Alarm seit dem letzten Unscharf | `2026-12-04T10:16:10+00:00` |
+| `last_alarm_at` | *Ab 0.73.1:* Beginn des letzten Alarms (UTC). Bleibt nach „Alarm beenden“ und erneutem Scharfschalten und über Neustarts stehen, gelöscht erst beim Unscharfschalten; ein neuer Alarm ersetzt ihn. Leer = kein Alarm seit dem letzten Unscharf | `2026-12-04T10:16:10+00:00` |
 | `timer`, `timer_ends_at` | Laufende Zeit (`exit_delay`, `entry_delay`, `reaction`) und ihr Ende | `entry_delay`, `…T22:31:05+01:00` |
 | `trigger_sensor` | Melder, der den Alarm (bzw. die Eingangsverzögerung) ausgelöst hat | `binary_sensor.haustuer` |
 | `alarm_cycles` | Wie oft in diesem Alarm schon ausgelöst wurde | `1` |

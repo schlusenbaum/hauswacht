@@ -377,7 +377,7 @@ class HauswachtRuntime:
         self._unsub_resume: CALLBACK_TYPE | None = None
         # Gastmodus: keine automatische Scharfschaltung (None = aus; GUEST_UNTIL_OFF = bis aus)
         self.guest_until: float | None = None
-        # Letzter Alarm (0.73): gesetzt beim Alarmbeginn, bleibt nach „Alarm beenden“ und
+        # Letzter Alarm (0.73.1): gesetzt beim Alarmbeginn, bleibt nach „Alarm beenden“ und
         # erneutem Scharfschalten, gelöscht erst beim Unscharfschalten. Gespeichert.
         self.last_alarm_at: float | None = None
         self._resuming = False
@@ -633,7 +633,7 @@ class HauswachtRuntime:
 
     @callback
     def _note_last_alarm(self, effect: StateChanged) -> None:
-        """Letzter Alarm (0.73): neuer Alarm setzt die Zeit, nur Unscharf löscht sie."""
+        """Letzter Alarm (0.73.1): neuer Alarm setzt die Zeit, nur Unscharf löscht sie."""
         alarm = (AlarmState.TRIGGERED, AlarmState.ALARM_HOLD)
         if effect.new is AlarmState.TRIGGERED and effect.old not in alarm:
             if self._resuming and self.last_alarm_at is not None:

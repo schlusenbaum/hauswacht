@@ -6,6 +6,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.73.1] - 2026-12-04
+
+### Neu
+
+- **Letzter Alarm** als Attribut `last_alarm_at` am Bedienfeld: gesetzt beim Alarmbeginn, bleibt
+  nach „Alarm beenden“, erneutem Scharfschalten und über Neustarts stehen, gelöscht erst beim
+  Unscharfschalten; ein neuer Alarm ersetzt ihn. Gespeichert in Hauswacht – auf allen Geräten
+  gleich, für eigene Karten (siehe Referenz).
+
 ## [0.73.0] - 2026-12-04
 
 **Annäherung zählt nur in der Nähe**
@@ -25,10 +34,6 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Neu
 
-- **Letzter Alarm** als Attribut `last_alarm_at` am Bedienfeld: gesetzt beim Alarmbeginn, bleibt
-  nach „Alarm beenden“, erneutem Scharfschalten und über Neustarts stehen, gelöscht erst beim
-  Unscharfschalten; ein neuer Alarm ersetzt ihn. Gespeichert in Hauswacht – auf allen Geräten
-  gleich, für eigene Karten (siehe Referenz).
 - **Check-up** warnt bei einem flatternden Richtungssensor (≥ 10× „nähert sich“ in 24 h, weit
   weg) und gibt einen Tipp, wenn eine Person eine Richtung, aber keine Entfernung hat.
 
