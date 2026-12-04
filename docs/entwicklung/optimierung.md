@@ -5,8 +5,12 @@ Doppeltes, kleinere Dateien, überall dieselben Bausteine.
 
 ## Vorgehen
 
-- Je Thema ein eigener, kurzer Branch `optimierung/<thema>`, ein PR, Merge nach `main`.
-  Neue Funktionen laufen normal daneben (kurze Branches, kleine Schritte, wenige Konflikte).
+- Alles nach dem letzten Release läuft im Entwicklungs-Branch der nächsten Version, derzeit
+  `entwicklung/0.74` (ab 0.73.1, `f780816`). `main` bleibt auf dem Stand des letzten Releases.
+- Je Thema ein eigener, kurzer Branch `optimierung/<thema>` (bzw. `fix/…`, `feature/…`), ein PR,
+  Merge nach `entwicklung/0.74` – nicht nach `main`.
+- Vor dem Release wird der Entwicklungsstand auf der echten Anlage getestet (Dateien einspielen,
+  Neustart). Erst danach geht `entwicklung/0.74` gesammelt nach `main`, und das Release entsteht.
 - Verhalten bleibt gleich. Alle Tests vorher und nachher grün; fehlen Tests für eine Stelle,
   kommen sie **vor** dem Umbau.
 - Im CHANGELOG als „Intern“ nur, wenn ohnehin eine Version ansteht.
