@@ -99,7 +99,7 @@ def _members(
     hass: HomeAssistant, options: Mapping[str, Any]
 ) -> tuple[dict[str, tuple[str, ...]], dict[str, tuple[str, ...]]]:
     """Eingangstüren und Fenster je Profil (Melder der Meldergruppen, ohne Ausgenommene)."""
-    from .runtime import device_class_of, entities_by_label  # noqa: PLC0415 – Import-Kreis
+    from .runtime_common import device_class_of, entities_by_label  # noqa: PLC0415 – Import-Kreis
 
     zones = parse_zones(options)
     labels = entities_by_label(hass)

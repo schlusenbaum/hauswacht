@@ -75,7 +75,7 @@ from .people_settings_ws import build_people_settings, ha_user_choices, to_iso
 from .presence_whatif_ws import async_register_whatif_websocket
 from .profile_settings_ws import build_profile_settings
 from .rule_settings_ws import build_rule_settings, ws_rule_check
-from .runtime import device_class_of, entities_by_label
+from .runtime_common import device_class_of, entities_by_label
 from .system_settings_ws import build_cards, build_system_settings, keypad_topic
 
 WS_GET = f"{DOMAIN}/settings/get"

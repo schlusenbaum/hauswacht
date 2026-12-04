@@ -103,7 +103,7 @@ def _place(hass: HomeAssistant, entity_id: str) -> str:
 
 def _sensors(hass: HomeAssistant, options: Mapping[str, Any]) -> tuple[SensorInfo, ...]:
     """Türen, Fenster, Bewegung: in Gruppen und frei (frei nur Binärsensoren mit passender Art)."""
-    from .runtime import device_class_of, entities_by_label  # noqa: PLC0415 – Import-Kreis
+    from .runtime_common import device_class_of, entities_by_label  # noqa: PLC0415 – Import-Kreis
 
     labels = entities_by_label(hass)
     types = effective_types(options)
@@ -143,7 +143,7 @@ def _sensors(hass: HomeAssistant, options: Mapping[str, Any]) -> tuple[SensorInf
 
 
 def _motion_groups(hass: HomeAssistant, options: Mapping[str, Any]) -> frozenset[str]:
-    from .runtime import device_class_of, entities_by_label  # noqa: PLC0415 – Import-Kreis
+    from .runtime_common import device_class_of, entities_by_label  # noqa: PLC0415 – Import-Kreis
 
     labels = entities_by_label(hass)
     types = effective_types(options)
@@ -238,7 +238,7 @@ def _revision(options: Mapping[str, Any]) -> str:
 
 
 def _labels(hass: HomeAssistant) -> Mapping[str, frozenset[str]]:
-    from .runtime import entities_by_label  # noqa: PLC0415
+    from .runtime_common import entities_by_label  # noqa: PLC0415
 
     return entities_by_label(hass)
 
