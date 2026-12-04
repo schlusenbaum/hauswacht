@@ -755,6 +755,16 @@ class HauswachtPanel extends HTMLElement {
       this._tab = "overview";
     }
     if (!TABS.includes(this._tab)) this._tab = "overview";
+    // Beim Neuladen kann Home Assistant die Seite erzeugen und ihr panel/narrow/hass geben, bevor
+    // diese Datei fertig ist (sie wartet kurz auf hauswacht-shared.js). Dann hängen die Werte als
+    // einfache Eigenschaften am Element und die Setter unten liefen nie – die Seite bliebe leer.
+    // Deshalb hier übernehmen (hass zuletzt, es startet die Seite).
+    for (const key of ["panel", "narrow", "hass"]) {
+      if (!Object.prototype.hasOwnProperty.call(this, key)) continue;
+      const value = this[key];
+      delete this[key];
+      this[key] = value;
+    }
   }
 
   set hass(hass) {
