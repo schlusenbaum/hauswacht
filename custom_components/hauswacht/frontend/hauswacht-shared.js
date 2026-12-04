@@ -107,8 +107,30 @@ export const picker = ({ attrs = "", value, choices = [], multi = false, free = 
     <div class="hwp-list"${multi ? "" : " hidden"}>${list}</div></div>`;
 };
 
-/** Gewählter Wert: ID (Einzelauswahl, "" = nichts) oder Liste von IDs (Mehrfachauswahl). */
-export const pickValue = (el) => JSON.parse(el.dataset.sel || '""');
+// Getipptes auswerten: leer = nichts, sonst genau passender Name oder ID, sonst (wo erlaubt) eine
+// gültige Entitäts-ID, sonst bleibt die bisherige Auswahl
+function typedValue(data, text, current) {
+  const t = text.trim();
+  if (!t) return "";
+  const lower = t.toLowerCase();
+  const hit = data.choices.find((c) => c.id === t) || data.choices.find((c) => c.name.toLowerCase() === lower);
+  if (hit) return hit.id;
+  if (data.free && ENTITY_ID.test(lower)) return lower;
+  return current;
+}
+
+/**
+ * Gewählter Wert: ID (Einzelauswahl, "" = nichts) oder Liste von IDs (Mehrfachauswahl).
+ * Noch nicht übernommener getippter Text zählt schon – wer tippt und gleich „Speichern“ klickt,
+ * bekommt das Getippte, nicht die alte Auswahl.
+ */
+export const pickValue = (el) => {
+  const value = JSON.parse(el.dataset.sel || '""');
+  const data = pickData.get(el.dataset.hwp);
+  const input = el.querySelector?.(".hwp-q");
+  if (!data || data.multi || !input?.dataset.typed) return value;
+  return typedValue(data, input.value, value);
+};
 
 // Liste zeichnen: gewählte zuerst (Mehrfachauswahl), dann die Treffer
 function pickItems(data, sel, filter) {
@@ -119,7 +141,8 @@ function pickItems(data, sel, filter) {
   const rest = choices.filter((c) => (!multi || !sel.includes(c.id)) && fits(c));
   const shown = rest.slice(0, PICK_LIMIT);
   const row = (c) => {
-    const text = `${esc(c.name)}${c.name !== c.id ? `<small>${esc(c.id)}</small>` : ""}`;
+    // Einträge wie „überspringen“ (ID mit „__“) sind keine Entitäten – ohne ID darunter
+    const text = `${esc(c.name)}${c.name !== c.id && !c.id.startsWith("__") ? `<small>${esc(c.id)}</small>` : ""}`;
     return multi
       ? `<label class="hwp-i"><input type="checkbox" data-hwid="${esc(c.id)}" ${sel.includes(c.id) ? "checked" : ""}><span>${text}</span></label>`
       : `<button type="button" tabindex="-1" class="hwp-i${c.id === sel ? " on" : ""}" data-hwid="${esc(c.id)}"><span>${text}</span></button>`;
@@ -150,7 +173,7 @@ export function wirePickers(root) {
     box._hwpWired = true;
     const input = box.querySelector(".hwp-q");
     const list = box.querySelector(".hwp-list");
-    const sel = () => pickValue(box);
+    const sel = () => JSON.parse(box.dataset.sel || '""');
     const set = (value) => {
       box.dataset.sel = JSON.stringify(value);
       box.dispatchEvent(new Event("change", { bubbles: true }));
@@ -191,14 +214,7 @@ export function wirePickers(root) {
     };
     // Getipptes übernehmen: leer = nichts, sonst genau passender Name oder ID, sonst eine gültige ID
     const resolve = () => {
-      const text = input.value.trim();
-      if (!input.dataset.typed) return;
-      if (!text) return choose("");
-      const lower = text.toLowerCase();
-      const hit = data.choices.find((c) => c.id === text) || data.choices.find((c) => c.name.toLowerCase() === lower);
-      if (hit) return choose(hit.id);
-      if (data.free && ENTITY_ID.test(lower)) return choose(lower);
-      choose(sel());
+      if (input.dataset.typed) choose(typedValue(data, input.value, sel()));
     };
     input.addEventListener("focus", () => {
       draw();
