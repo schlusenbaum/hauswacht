@@ -1,6 +1,6 @@
 """Gemeinsame Prüfung (ADR 0017): Fakten aus Home Assistant sammeln und der Websocket-Befehl.
 
-Die Regeln stehen in ``core/advisor.py``. Hier wird nur eingesammelt, was dafür aus Home
+Die Regeln stehen im Paket ``core/advisor/``. Hier wird nur eingesammelt, was dafür aus Home
 Assistant kommt: wer geortet werden kann, wer ein Richtungs-Signal hat, die Eingangstüren je
 Profil und die Messwerte der Heimkehr-Beobachtung.
 
