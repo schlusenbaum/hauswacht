@@ -377,6 +377,10 @@ class HauswachtRuntime:
         self._unsub_resume: CALLBACK_TYPE | None = None
         # Gastmodus: keine automatische Scharfschaltung (None = aus; GUEST_UNTIL_OFF = bis aus)
         self.guest_until: float | None = None
+        # Letzter Alarm (0.73): gesetzt beim Alarmbeginn, bleibt nach „Alarm beenden“ und
+        # erneutem Scharfschalten, gelöscht erst beim Unscharfschalten. Gespeichert.
+        self.last_alarm_at: float | None = None
+        self._resuming = False
         self._unsub_guest: CALLBACK_TYPE | None = None
         # Wann Karten ("card:<ID>") und PINs ("pin:<Benutzer>") zuletzt geschaltet haben
         # (nur im Hauptbereich gepflegt; gespeichert, nicht in den Einstellungen)
@@ -602,6 +606,51 @@ class HauswachtRuntime:
         self._store.async_delay_save(self._storage_data, 0)
         self._notify()
 
+    def _load_choices(self, data: Mapping[str, Any]) -> None:
+        """Gewähltes Profil (Karte) und zuletzt bearbeitetes Profil (Einstellungen)."""
+        selected = data.get("selected_profile")
+        self._selected_profile = selected if isinstance(selected, str) else None
+        edit = data.get("edit_profile")
+        self._edit_profile = edit if isinstance(edit, str) else None
+
+    def _load_last_alarm(self, raw: Any, plan: RestartPlan | None = None) -> None:
+        """Beim Start: gespeicherten letzten Alarm lesen – bzw. (mit ``plan``) verwerfen, wenn
+        die Anlage nach dem Neustart unscharf ist (eingestellt oder schon vorher)."""
+        if plan is None:
+            if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+                self.last_alarm_at = float(raw)
+        elif self.ctx.state is AlarmState.DISARMED and plan.kind is not RestartKind.ARM:
+            self.last_alarm_at = None
+
+    @callback
+    def _note_session(self, effect: StateChanged) -> None:
+        """Scharfschaltung (Push-Knöpfe gelten nur für sie) und letzter Alarm."""
+        if effect.old is AlarmState.DISARMED:
+            self._session = secrets.token_hex(8)
+        if effect.new is AlarmState.DISARMED:
+            self._session = None
+        self._note_last_alarm(effect)
+
+    @callback
+    def _note_last_alarm(self, effect: StateChanged) -> None:
+        """Letzter Alarm (0.73): neuer Alarm setzt die Zeit, nur Unscharf löscht sie."""
+        alarm = (AlarmState.TRIGGERED, AlarmState.ALARM_HOLD)
+        if effect.new is AlarmState.TRIGGERED and effect.old not in alarm:
+            if self._resuming and self.last_alarm_at is not None:
+                return  # fortgesetzter Alarm von vor dem Neustart
+            self.last_alarm_at = dt_util.utcnow().timestamp()
+        elif effect.new is AlarmState.DISARMED and self.last_alarm_at is not None:
+            self.last_alarm_at = None
+        else:
+            return
+        self._store.async_delay_save(self._storage_data, 0)
+
+    @property
+    def last_alarm(self) -> datetime | None:
+        if self.last_alarm_at is None:
+            return None
+        return dt_util.utc_from_timestamp(self.last_alarm_at)
+
     @callback
     def save_soon(self) -> None:
         """Gespeicherten Stand bald schreiben (z. B. Rückblick „Widerspruch“)."""
@@ -688,11 +737,9 @@ class HauswachtRuntime:
         data = await self._store.async_load() or {}
         self.automation.conflicts.load(data.get("presence_conflicts"))
         self.automation.load_memory(data.get("presence_memory"))
-        selected = data.get("selected_profile")
-        self._selected_profile = selected if isinstance(selected, str) else None
-        edit = data.get("edit_profile")
-        self._edit_profile = edit if isinstance(edit, str) else None
+        self._load_choices(data)
         previous = data.get("armed_profile")
+        self._load_last_alarm(data.get("last_alarm_at"))
         # Erster Start in diesem Lauf von Home Assistant oder nur neu geladen?
         started: set[str] = self.hass.data.setdefault(f"{DOMAIN}_started", set())
         start_key = f"{self.entry.entry_id}:{self.area_id}"
@@ -717,6 +764,7 @@ class HauswachtRuntime:
             self._restore(plan)
         elif plan.kind is RestartKind.ARM and plan.profile_id is not None:
             self._schedule_restart_arm(plan.profile_id)
+        self._load_last_alarm(None, plan)
         # Eigene Sirenen, die vor dem Neustart an waren, nach dem Hochfahren ausschalten
         hidden = data.get("code_entities_hidden")
         if isinstance(hidden, list):
@@ -828,11 +876,15 @@ class HauswachtRuntime:
         if self.ctx.state is not AlarmState.ARMED:
             return  # inzwischen unscharf oder schon ein neuer Alarm
         _LOGGER.warning("Alarm von vor dem Neustart wird fortgesetzt")
-        self._dispatch(
-            AlwaysActiveTriggered(
-                sensor_key=sensor or "restart", profile=always_runtime(self.always)
+        self._resuming = True  # derselbe Alarm: „letzter Alarm“ behält seine Zeit
+        try:
+            self._dispatch(
+                AlwaysActiveTriggered(
+                    sensor_key=sensor or "restart", profile=always_runtime(self.always)
+                )
             )
-        )
+        finally:
+            self._resuming = False
 
     @callback
     def _start_grace_timer(self, _hass: HomeAssistant) -> None:
@@ -3409,6 +3461,7 @@ class HauswachtRuntime:
             "sirens": self.sirens.snapshot(),
             "last_used": self.last_used,
             "guest_until": self.guest_until,
+            "last_alarm_at": self.last_alarm_at,
             "code_entities_hidden": self.code_entities_hidden,
             "selected_profile": self._selected_profile,
             "edit_profile": self._edit_profile,
@@ -3434,19 +3487,16 @@ class HauswachtRuntime:
                 _LOGGER.info(
                     "Zustand %s -> %s (%s)", effect.old.value, effect.new.value, effect.cause
                 )
-                if effect.old is AlarmState.DISARMED:
-                    self._session = secrets.token_hex(8)
+                self._note_session(effect)
                 if (
                     effect.old is AlarmState.PENDING and effect.new is not AlarmState.PENDING
                 ) or effect.new in (AlarmState.DISARMED, AlarmState.TRIGGERED):
                     self.exit.end()
                 if effect.new is AlarmState.PENDING:
                     self._on_entry_delay()
-                if effect.new is AlarmState.DISARMED:
-                    self._session = None
-                    if self._pushed_targets:
-                        self.notifier.clear(self._pushed_targets, PUSH_TAG)
-                        self._pushed_targets.clear()
+                if effect.new is AlarmState.DISARMED and self._pushed_targets:
+                    self.notifier.clear(self._pushed_targets, PUSH_TAG)
+                    self._pushed_targets.clear()
                 self._notify_state_change(effect)
             case ActivateReaction():
                 self._on_alarm(effect)
