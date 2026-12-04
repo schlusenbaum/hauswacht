@@ -5,22 +5,19 @@ notify-Dienste sind ATTRAPPEN, Sensoren und Indikatoren nur Testzustände. Keine
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 from homeassistant.core import Context, HomeAssistant, ServiceCall
-from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockUser,
-    async_fire_time_changed,
     async_mock_service,
 )
 
 from custom_components.hauswacht.automation_runner import REASON_TIME
 from custom_components.hauswacht.const import PUSH_ACTION_EVENT, PUSH_STATE_TAG, PUSH_TAG
 
-from .conftest import PANEL, WINDOW, make_entry, set_sensor, setup_entry
+from .conftest import PANEL, WINDOW, later, make_entry, set_sensor, setup_entry
 
 PHONE = "mobile_app_testhandy"
 Z2M = "binary_sensor.zigbee2mqtt_bridge_connection_state"
@@ -30,11 +27,6 @@ LOST_TAG = f"hauswacht_lost_{WINDOW}"
 
 async def _service(hass: HomeAssistant, domain: str, service: str, **data: Any) -> None:
     await hass.services.async_call(domain, service, data, blocking=True)
-    await hass.async_block_till_done()
-
-
-async def _later(hass: HomeAssistant, seconds: float) -> None:
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
     await hass.async_block_till_done()
 
 
@@ -120,7 +112,7 @@ async def test_auto_arm_with_exit_delay_reports_once_when_armed(hass: HomeAssist
     await hass.async_block_till_done()
     assert _panel(hass) == AlarmControlPanelState.ARMING
     assert _messages(push) == []
-    await _later(hass, 61)
+    await later(hass, 61)
     assert _panel(hass) == AlarmControlPanelState.ARMED_AWAY
     messages = _messages(push)
     assert len(messages) == 1
@@ -184,7 +176,7 @@ async def test_sensor_lost_once_and_cleared_when_back(hass: HomeAssistant) -> No
     set_sensor(hass, WINDOW, "unavailable")
     await hass.async_block_till_done()
     assert _messages(push) == []  # erst nach kurzer Wartezeit
-    await _later(hass, 11)
+    await later(hass, 11)
     lost = _messages(push)
     assert len(lost) == 1
     assert _tag(lost[0]) == LOST_TAG
@@ -193,7 +185,7 @@ async def test_sensor_lost_once_and_cleared_when_back(hass: HomeAssistant) -> No
     # Nochmal weg ohne Wiederkehr: keine zweite Nachricht
     set_sensor(hass, WINDOW, "unknown")
     await hass.async_block_till_done()
-    await _later(hass, 11)
+    await later(hass, 11)
     assert len(_messages(push)) == 1
 
     set_sensor(hass, WINDOW, "off")
@@ -210,7 +202,7 @@ async def test_sensor_back_quickly_sends_nothing(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     set_sensor(hass, WINDOW, "off")
     await hass.async_block_till_done()
-    await _later(hass, 11)
+    await later(hass, 11)
     assert _messages(push) == []
 
 
@@ -224,7 +216,7 @@ async def test_infrastructure_fault_replaces_single_sensor_messages(hass: HomeAs
     await hass.async_block_till_done()
     hass.states.async_set(Z2M, "off", {"device_class": "connectivity"})
     await hass.async_block_till_done()
-    await _later(hass, 11)
+    await later(hass, 11)
     messages = _messages(push)
     assert len(messages) == 1
     assert _tag(messages[0]) != LOST_TAG  # nur die Störung, nicht zusätzlich der Melder

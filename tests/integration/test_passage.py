@@ -14,10 +14,8 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockUser,
-    async_fire_time_changed,
     async_mock_service,
 )
 
@@ -32,7 +30,7 @@ from custom_components.hauswacht.const import (
 from custom_components.hauswacht.core.passage import PASSAGE_TARGET
 from custom_components.hauswacht.core.pin import hash_pin
 
-from .conftest import DOOR, MOTION, PANEL, WINDOW, make_entry, set_sensor, setup_entry
+from .conftest import DOOR, MOTION, PANEL, WINDOW, later, make_entry, set_sensor, setup_entry
 
 PIN = "1357"
 DURESS = "9999"
@@ -105,11 +103,6 @@ async def _set(hass: HomeAssistant, entity_id: str, state: str) -> None:
     await hass.async_block_till_done()
 
 
-async def _later(hass: HomeAssistant, seconds: float) -> None:
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
-    await hass.async_block_till_done()
-
-
 def _panel(hass: HomeAssistant) -> str:
     state = hass.states.get(PANEL)
     assert state is not None
@@ -151,7 +144,7 @@ async def test_coming_in_with_any_profile_key_stays_armed(hass: HomeAssistant) -
     await _set(hass, MOTION, "on")
     await _set(hass, MOTION, "off")
     assert _panel(hass) == AlarmControlPanelState.ARMED_NIGHT
-    await _later(hass, 11)
+    await later(hass, 11)
     assert _passage(hass) is None
     await _set(hass, MOTION, "on")
     assert _panel(hass) == AlarmControlPanelState.TRIGGERED
@@ -234,7 +227,7 @@ async def test_going_out_frees_first_door_for_the_time(hass: HomeAssistant) -> N
     await _set(hass, MOTION, "on")  # Weg frei
     await _set(hass, MOTION, "off")
     assert _panel(hass) == AlarmControlPanelState.ARMED_NIGHT
-    await _later(hass, 5 * 60 + 1)
+    await later(hass, 5 * 60 + 1)
     assert _passage(hass) is None
     await _set(hass, DOOR, "on")  # vorbei: wieder Eingangsverzögerung
     assert _panel(hass) == AlarmControlPanelState.PENDING
@@ -283,7 +276,7 @@ async def test_going_out_door_open_at_end_warns(hass: HomeAssistant) -> None:
     await _arm_night(hass)
     await _key(hass, "pass")
     await _set(hass, DOOR, "on")
-    await _later(hass, 5 * 60 + 1)
+    await later(hass, 5 * 60 + 1)
     assert _panel(hass) == AlarmControlPanelState.ARMED_NIGHT  # kein Alarm
     warning = _messages(push)[-1]
     assert "still open" in warning.data["message"]
