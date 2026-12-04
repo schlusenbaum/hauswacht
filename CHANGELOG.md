@@ -4,6 +4,18 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.74.0b2] - 2026-12-04
+
+**Einheitliche Entitätsauswahl** – wie 0.74.0b1, dazu:
+
+### Behoben
+
+- Wer in einer Auswahl mit einem Eintrag einen Namen oder eine Entitäts-ID eintippt und gleich
+  auf „Speichern“ oder „Weiter“ klickt, ohne in der Liste zu wählen, bekam noch die alte Auswahl.
+  Jetzt zählt das Getippte sofort. Der Fehler steckte nur in 0.74.0b1.
+- Beim Wiederherstellen standen unter „überspringen“ und „wie gesichert lassen“ interne Kürzel
+  wie eine Entitäts-ID. Sie werden nicht mehr angezeigt.
+
 ## [0.74.0b1] - 2026-12-04
 
 **Einheitliche Entitätsauswahl**
