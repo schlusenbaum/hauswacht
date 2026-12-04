@@ -55,6 +55,7 @@ from .core.conflicts import conflict_minutes, summary
 from .core.homecoming import DIRECTION_AWAY, DIRECTION_HOME, DIRECTION_NEUTRAL, door_proof_advice
 from .core.homecoming import entry_stats as entry_stats_of
 from .core.presence_rules import MODE_HA, ha_value, parse_presence_rules
+from .core.presence_rules import person_signals as _signals
 from .core.profiles import active_options, profile_behaviour, profile_ids
 from .core.returning import parse_return
 from .core.scenarios import scenarios
@@ -76,12 +77,6 @@ WS_PRESENCE = f"{DOMAIN}/presence/status"
 # Nur diese Änderungen lassen sich vorab prüfen (Seitenblätter Profil und Anwesenheit)
 CHECK_ACTIONS = ("profile_save", "homecoming_save")
 _DIRECTIONS = DIRECTION_HOME | DIRECTION_AWAY | DIRECTION_NEUTRAL
-
-
-def _signals(options: Mapping[str, Any], person: str) -> tuple[str, ...]:
-    raw = options.get("homecoming_signals", {})
-    entities = raw.get(person, []) if isinstance(raw, Mapping) else []
-    return tuple(e for e in entities if isinstance(e, str))
 
 
 def _persons(options: Mapping[str, Any]) -> list[str]:
@@ -315,9 +310,10 @@ def _language(hass: HomeAssistant, wanted: str | None) -> str:
 def ws_advisor_check(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    from .settings_ws import _main, apply_change  # noqa: PLC0415
+    from .lookup import main_runtime  # noqa: PLC0415
+    from .settings_ws import apply_change  # noqa: PLC0415
 
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -413,9 +409,10 @@ def fix_change(hass: HomeAssistant, main: Any, fix: Mapping[str, Any]) -> Change
 def ws_advisor_apply(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    from .settings_ws import _main, revision  # noqa: PLC0415
+    from .lookup import main_runtime  # noqa: PLC0415
+    from .settings_ws import revision  # noqa: PLC0415
 
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -453,9 +450,9 @@ def ws_advisor_scenarios(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Szenario-Vorschau „Was passiert, wenn …?“ – nur gerechnet, nichts geschaltet."""
-    from .settings_ws import _main  # noqa: PLC0415
+    from .lookup import main_runtime  # noqa: PLC0415
 
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
@@ -474,9 +471,9 @@ def ws_presence_status(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """„Wer gilt gerade als zuhause?“ – jetzt, mit Grund und was fehlt (ADR 0018). Nur lesen."""
-    from .settings_ws import _main  # noqa: PLC0415
+    from .lookup import main_runtime  # noqa: PLC0415
 
-    main = _main(hass)
+    main = main_runtime(hass)
     if main is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return

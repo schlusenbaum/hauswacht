@@ -36,6 +36,7 @@ from .core.presence_rules import (
     leaves_by_door,
     parse_presence_rules,
 )
+from .core.presence_rules import person_signals as _signals
 from .core.profiles import (
     DEFAULT_ALARM_CYCLES,
     DEFAULT_ENTRY_DELAY,
@@ -162,12 +163,6 @@ def _speaker_choices(hass: HomeAssistant) -> list[dict[str, str]]:
         if device is not None:
             found[device.id] = device.name_by_user or device.name or device.id
     return [{"id": k, "name": v} for k, v in sorted(found.items(), key=lambda i: i[1].casefold())]
-
-
-def _signals(options: Mapping[str, Any], person: str) -> tuple[str, ...]:
-    raw = options.get("homecoming_signals", {})
-    entities = raw.get(person, []) if isinstance(raw, Mapping) else []
-    return tuple(e for e in entities if isinstance(e, str))
 
 
 def _return_advice(main: Any) -> dict[str, Any]:
