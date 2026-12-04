@@ -277,8 +277,8 @@ const CT = {
   },
 };
 
-const ce = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc: ce } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtControlEditor extends HTMLElement {
   // open({hass, settings, kind, item, ctrlKind, presetName}) – kind: control | card | cardnew

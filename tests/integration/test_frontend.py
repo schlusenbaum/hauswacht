@@ -15,6 +15,7 @@ from custom_components.hauswacht.frontend import (
     PANEL_FILE,
     PANEL_FILES,
     PANEL_URL_PATH,
+    SHARED_FILE,
     TEST_CARD_FILE,
     async_register_card,
     async_register_panel,
@@ -35,7 +36,7 @@ async def test_card_registered_once(hass: HomeAssistant) -> None:
     assert http.async_register_static_paths.await_count == 1
     configs = http.async_register_static_paths.await_args.args[0]
     assert [c.url_path for c in configs] == [
-        f"/hauswacht/{name}" for name in (*CARD_FILES, *PANEL_FILES)
+        f"/hauswacht/{name}" for name in (SHARED_FILE, *CARD_FILES, *PANEL_FILES)
     ]
     assert all(Path(c.path).is_file() for c in configs)
     urls = [call.args[1] for call in add_js.call_args_list]

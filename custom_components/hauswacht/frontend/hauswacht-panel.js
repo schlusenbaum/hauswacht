@@ -741,8 +741,8 @@ const PANEL_STYLE = `
   button.e:disabled { opacity: .5; cursor: not-allowed; }
 `;
 
-const escHtml = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc: escHtml } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtPanel extends HTMLElement {
   constructor() {
