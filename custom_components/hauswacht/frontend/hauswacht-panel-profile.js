@@ -56,10 +56,6 @@ const PT = {
     exitWait: "Stille Wartezeit (Minuten)",
     exitInside: "Melder im Haus (empfohlen)",
     exitInsideNone: "Keine passenden Melder gefunden (Bewegungsmelder, Lichter, Schalter).",
-    exitInsideSearch: "Suchen (Name oder Entitäts-ID)",
-    exitInsideAdd: "Entität von Hand, z. B. binary_sensor.flur_bewegung",
-    exitInsideAddBtn: "Hinzufügen",
-    exitInsideBad: "Das ist keine Entitäts-ID (Form: bereich.name, z. B. light.flur).",
     exitInsideUnknown: "Hinweis: {id} gibt es in Home Assistant gerade nicht.",
     exitNoInside: "Ohne Melder im Haus gilt die stille Wartezeit für jede Öffnung der Eingangstür, solange jemand zuhause ist – auch für einen Einbruch: Die Sirene käme erst nach der Wartezeit. Die Nachricht mit „Alarm jetzt“ kommt trotzdem sofort. Empfehlung: einen Bewegungsmelder im Flur oder an der Treppe oder das Treppenlicht eintragen.",
     exitExpert: "Längere Wartezeit erlauben (bis 15 Minuten, Expertenoption)",
@@ -113,7 +109,6 @@ const PT = {
     awayEntity: "Eigener Auslöser für „alle weg“ (statt der Personen oben)",
     awayEntityNone: "Keiner – es gelten die Personen oben.",
     awayEntitySearch: "Aus der Liste wählen oder Name/Entität tippen …",
-    awayEntityNoHit: "Nichts gefunden.",
     awayEntityKinds: { input_boolean: "Schalter (Helfer)", binary_sensor: "Binärsensoren", group: "Gruppen" },
     awayEntityChosen: "Gewählt:",
     awayEntityClear: "Entfernen",
@@ -330,10 +325,6 @@ const PT = {
     exitWait: "Silent waiting time (minutes)",
     exitInside: "Sensor in the house (recommended)",
     exitInsideNone: "No suitable sensors found (motion sensors, lights, switches).",
-    exitInsideSearch: "Search (name or entity ID)",
-    exitInsideAdd: "Entity by hand, e.g. binary_sensor.hall_motion",
-    exitInsideAddBtn: "Add",
-    exitInsideBad: "That is not an entity ID (form: domain.name, e.g. light.hall).",
     exitInsideUnknown: "Note: {id} does not exist in Home Assistant right now.",
     exitNoInside: "Without a sensor in the house the silent waiting time applies to every opening of the entry door while someone is home – also to a break-in: the siren would only come after the waiting time. The message with “Alarm now” still comes immediately. Recommendation: add a motion sensor in the hallway or on the stairs, or the stair light.",
     exitExpert: "Allow a longer waiting time (up to 15 minutes, expert option)",
@@ -387,7 +378,6 @@ const PT = {
     awayEntity: "Own trigger for “all away” (instead of the persons above)",
     awayEntityNone: "None – the persons above apply.",
     awayEntitySearch: "Choose from the list or type a name/entity …",
-    awayEntityNoHit: "Nothing found.",
     awayEntityKinds: { input_boolean: "Switches (helpers)", binary_sensor: "Binary sensors", group: "Groups" },
     awayEntityChosen: "Chosen:",
     awayEntityClear: "Remove",
@@ -556,19 +546,8 @@ const PT = {
 };
 
 const PROFILE_STYLE = `
-  .eid { font-size: 0.85em; word-break: break-all; }
-  .add-row { display: flex; gap: 8px; margin-top: 6px; }
-  .add-row input { flex: 1; }
-  .scroll { max-height: 220px; overflow-y: auto; border: 1px solid var(--divider-color); border-radius: 8px; padding: 4px 8px; }
-  .picker { position: relative; }
-  .pick-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--divider-color); border-radius: 8px; margin-top: 4px; background: var(--card-background-color); }
-  .pick-head { position: sticky; top: 0; font-size: .78rem; padding: 4px 10px; background: var(--secondary-background-color); color: var(--secondary-text-color); }
-  .pick-item { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 10px; font: inherit; color: var(--primary-text-color); cursor: pointer; }
-  .pick-item:hover, .pick-item:focus { background: var(--secondary-background-color); }
-  .pick-item .muted { font-size: .8rem; }
   .meas { font-size: .85rem; color: var(--secondary-text-color); margin: 4px 0; }
   .meas .b { padding: 2px 10px; font-size: .8rem; }
-  .pick-empty { padding: 6px 10px; }
   .sec { font-weight: 500; margin: 18px 0 2px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .days { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -596,7 +575,7 @@ const PROFILE_STYLE = `
 `;
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: pe, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: pe, tr, errBox, SHEET_STYLE, saveBar, picker, pickValue, wirePickers } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtProfileEditor extends HTMLElement {
   // open({hass, settings, profile}) – profile = null: neues Profil
@@ -727,76 +706,12 @@ class HauswachtProfileEditor extends HTMLElement {
   // Eigener Auslöser für „alle weg“: Liste zum Durchblättern UND Suchen in einem.
   // Klick ins Feld zeigt alle (nach Art sortiert), Tippen filtert nach Name oder Entitäts-ID.
   _awayEntityPick(c, a) {
-    const choices = c.away_entities || [];
-    const current = choices.find((x) => x.id === a.auto_away_entity);
-    const shown = current ? current.name : a.auto_away_entity || "";
     const chosen = a.auto_away_entity
       ? `<div class="muted">${pe(this._t("awayEntityChosen"))} ${pe(a.auto_away_entity)} <button type="button" class="b" data-act="away-entity-clear">${pe(this._t("awayEntityClear"))}</button></div>`
       : `<div class="muted">${pe(this._t("awayEntityNone"))}</div>`;
-    return `<div class="picker"><input data-awayent value="${pe(shown)}" placeholder="${pe(this._t("awayEntitySearch"))}" autocomplete="off">
-      <div class="pick-list" hidden>${this._pickItems(choices, "")}</div></div>${chosen}`;
+    return picker({ attrs: "data-awayent", value: a.auto_away_entity || "", choices: c.away_entities || [], kinds: this._t("awayEntityKinds"), lang: this._lang, placeholder: this._t("awayEntitySearch") }) + chosen;
   }
 
-  _pickItems(choices, filter) {
-    const f = filter.trim().toLowerCase();
-    const hits = choices.filter((x) => !f || x.name.toLowerCase().includes(f) || x.id.toLowerCase().includes(f));
-    if (!hits.length) return `<div class="muted pick-empty">${pe(this._t("awayEntityNoHit"))}</div>`;
-    const groups = this._t("awayEntityKinds");
-    let last = null;
-    return hits
-      .map((x) => {
-        const domain = x.id.split(".")[0];
-        const head = domain !== last ? `<div class="pick-head">${pe(groups[domain] || domain)}</div>` : "";
-        last = domain;
-        return `${head}<button type="button" class="pick-item" data-pick-id="${pe(x.id)}">${pe(x.name)} <span class="muted">${pe(x.id)}</span></button>`;
-      })
-      .join("");
-  }
-
-  _wirePicker() {
-    const root = this.shadowRoot;
-    const input = root.querySelector("[data-awayent]");
-    const list = root.querySelector(".pick-list");
-    if (!input || !list) return;
-    const choices = this.settings?.profile_edit?.choices?.away_entities || [];
-    const show = () => {
-      // Ist schon etwas gewählt, zeigt der Klick zuerst die ganze Liste (nicht nur den Treffer)
-      const filter = input.dataset.typed ? input.value : "";
-      list.innerHTML = this._pickItems(choices, filter);
-      list.hidden = false;
-    };
-    input.addEventListener("focus", show);
-    input.addEventListener("input", () => {
-      input.dataset.typed = "1";
-      show();
-    });
-    input.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape") list.hidden = true;
-    });
-    input.addEventListener("blur", () => setTimeout(() => (list.hidden = true), 150));
-    // mousedown statt click: sonst schließt das Verlassen des Feldes die Liste vor dem Klick
-    list.addEventListener("mousedown", (ev) => {
-      const item = ev.target.closest("[data-pick-id]");
-      if (!item) return;
-      ev.preventDefault();
-      this._collect();
-      this._draft.automation.auto_away_entity = item.dataset.pickId;
-      const top = root.querySelector(".sheet").scrollTop;
-      this._render();
-      root.querySelector(".sheet").scrollTop = top;
-    });
-  }
-
-  _awayEntityValue(text) {
-    // Getippt oder gewählt: Name (eindeutig) oder Entitäts-ID; leer = kein eigener Auslöser
-    const value = (text || "").trim();
-    if (!value) return null;
-    const choices = this.settings?.profile_edit?.choices?.away_entities || [];
-    const lower = value.toLowerCase();
-    const hit = choices.find((x) => x.id === value) || choices.find((x) => x.name.toLowerCase() === lower);
-    if (hit) return hit.id;
-    return /^[a-z_]+\.[a-z0-9_]+$/.test(value) ? value : this._draft.automation.auto_away_entity || null;
-  }
 
   _more(id, body) {
     // Seltenere Einstellungen: nur mit „Alle Einstellungen zeigen“ (ADR 0023)
@@ -975,18 +890,10 @@ ${this._returnSection(c, lim, t)}
   _exitSection(c, d, lim, inf) {
     d.exit_detect = d.exit_detect || { enabled: false, wait: 3, expert: false, inside: [] };
     const x = d.exit_detect;
-    // Von Hand eingetragene Entitäten stehen oben, auch wenn sie nicht in der Auswahl sind
-    const known = new Set((c.inside || []).map((e) => e.id));
-    const items = [...x.inside.filter((id) => !known.has(id)).map((id) => ({ id, name: id, own: true })), ...(c.inside || [])];
     const max = x.expert ? lim.exit_wait_expert : lim.exit_wait;
-    // Name und darunter die Entitäts-ID – gleich benannte Melder lassen sich so unterscheiden
-    const inside = items.length
-      ? items.map((e) => `<div class="chk" data-row="${pe(`${e.name} ${e.id}`.toLowerCase())}"><input type="checkbox" data-xm="inside" value="${pe(e.id)}" ${x.inside.includes(e.id) ? "checked" : ""}><span>${pe(e.name)}${e.own ? "" : `<br><span class="muted eid">${pe(e.id)}</span>`}</span></div>`).join("")
-      : `<div class="muted">${pe(this._t("exitInsideNone"))}</div>`;
     const unknown = x.inside.filter((id) => this.hass && !this.hass.states[id]);
-    const pick = `<input data-filter placeholder="${pe(this._t("exitInsideSearch"))}" autocomplete="off"><div class="scroll">${inside}</div>
-      <div class="add-row"><input data-xadd placeholder="${pe(this._t("exitInsideAdd"))}" autocomplete="off"><button type="button" class="b" data-act="inside-add">${pe(this._t("exitInsideAddBtn"))}</button></div>
-      ${this._insideBad ? `<div class="warn">${pe(this._t("exitInsideBad"))}</div>` : ""}
+    // Name und darunter die Entitäts-ID – gleich benannte Melder lassen sich so unterscheiden
+    const pick = `${picker({ attrs: "data-xin", value: x.inside, choices: c.inside || [], multi: true, lang: this._lang, empty: this._t("exitInsideNone") })}
       ${unknown.map((id) => `<div class="muted">${pe(this._t("exitInsideUnknown").replace("{id}", id))}</div>`).join("")}`;
     return `<div class="chk" style="margin-top:12px"><input type="checkbox" data-x="enabled" ${x.enabled ? "checked" : ""}><span><b>${pe(this._t("exitOn"))}</b>${inf("exit_enabled")}</span></div>
       ${x.enabled && !Number(d.entry_delay) ? `<div class="warn">${pe(this._t("exitNoDelay"))}</div>` : ""}
@@ -1189,7 +1096,7 @@ ${this._returnSection(c, lim, t)}
     }
     root.querySelectorAll("[data-a]").forEach((el) => (d.automation[el.dataset.a] = el.dataset.num ? Number(el.value) : el.value || null));
     const awayEnt = root.querySelector("[data-awayent]");
-    if (awayEnt) d.automation.auto_away_entity = this._awayEntityValue(awayEnt.value);
+    if (awayEnt) d.automation.auto_away_entity = pickValue(awayEnt) || null;
     const am = {};
     root.querySelectorAll("[data-am]").forEach((el) => {
       am[el.dataset.am] = am[el.dataset.am] || [];
@@ -1214,9 +1121,8 @@ ${this._returnSection(c, lim, t)}
       root.querySelectorAll("[data-x]").forEach((el) => {
         d.exit_detect[el.dataset.x] = el.type === "checkbox" ? el.checked : Number(el.value) || 1;
       });
-      if (root.querySelector('[data-xm="inside"]')) {
-        d.exit_detect.inside = [...root.querySelectorAll('[data-xm="inside"]')].filter((el) => el.checked).map((el) => el.value);
-      }
+      const inside = root.querySelector("[data-xin]");
+      if (inside) d.exit_detect.inside = pickValue(inside);
     }
     root.querySelectorAll("[data-r]").forEach((el) => (d.return[el.dataset.r] = el.dataset.num ? Number(el.value) : el.value));
     root.querySelectorAll("[data-rkm]").forEach((el) => {
@@ -1261,33 +1167,6 @@ ${this._returnSection(c, lim, t)}
     return d;
   }
 
-  // Melder im Haus von Hand eintragen (Entitäts-ID)
-  _insideAdd() {
-    const field = this.shadowRoot.querySelector("[data-xadd]");
-    const id = (field?.value || "").trim().toLowerCase();
-    this._collect();
-    this._insideBad = !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id);
-    if (!this._insideBad && !this._draft.exit_detect.inside.includes(id)) this._draft.exit_detect.inside.push(id);
-    const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
-    this._render();
-    const sheet = this.shadowRoot.querySelector(".sheet");
-    if (sheet) sheet.scrollTop = top;
-  }
-
-  // Suchfeld über einer Liste: blendet Zeilen aus, die weder im Namen noch in der ID passen
-  _wireFilters() {
-    this.shadowRoot.querySelectorAll("[data-filter]").forEach((input) => {
-      const list = input.nextElementSibling;
-      if (!list) return;
-      input.addEventListener("input", () => {
-        const f = input.value.trim().toLowerCase();
-        list.querySelectorAll("[data-row]").forEach((row) => {
-          row.style.display = f && !row.dataset.row.includes(f) ? "none" : "";
-        });
-      });
-    });
-  }
-
   _render() {
     const style = SHEET_STYLE + PROFILE_STYLE + (window.HauswachtAdvisor?.style || "");
     this.shadowRoot.innerHTML = `<style>${style}</style><div class="sheet">${this._form()}
@@ -1303,7 +1182,6 @@ ${this._returnSection(c, lim, t)}
         if (act === "cancel") this._close();
         else if (act === "refresh") this._refreshChoices();
         else if (act === "presence") this._gotoPresence();
-        else if (act === "inside-add") this._insideAdd();
         else if (act === "save") {
           this._collect();
           this._apply("profile_save", this._payload());
@@ -1372,10 +1250,12 @@ ${this._returnSection(c, lim, t)}
       this._render();
       this.shadowRoot.querySelector(".sheet").scrollTop = top;
     });
+    this.shadowRoot.querySelector("[data-xin]")?.addEventListener("change", (ev) => {
+      if (!pickValue(ev.currentTarget).length !== !(this._draft.exit_detect?.inside || []).length) redraw();
+    });
     // Personen bei „alle weg“: ob ein Bestätigungsfenster nötig ist, hängt davon ab (ADR 0022)
     this.shadowRoot.querySelectorAll('[data-am="auto_away_persons"]').forEach((el) => el.addEventListener("change", redraw));
-    this._wirePicker();
-    this._wireFilters();
+    wirePickers(this.shadowRoot);
     this.shadowRoot.querySelector('[data-act="away-entity-clear"]')?.addEventListener("click", () => {
       this._collect();
       this._draft.automation.auto_away_entity = null;
@@ -1393,7 +1273,7 @@ ${this._returnSection(c, lim, t)}
       })
     );
     // Gruppen ändern die Listen "Ausgenommen" und "Ausgangstüren", der Modus bei Rückkehr die Felder
-    this.shadowRoot.querySelectorAll('[data-m="zones"], [data-r="mode"], [data-c="enabled"], [data-p="enabled"], [data-x="enabled"], [data-x="expert"], [data-xm="inside"]').forEach((el) =>
+    this.shadowRoot.querySelectorAll('[data-m="zones"], [data-r="mode"], [data-c="enabled"], [data-p="enabled"], [data-x="enabled"], [data-x="expert"]').forEach((el) =>
       el.addEventListener("change", () => {
         const top = this.shadowRoot.querySelector(".sheet").scrollTop;
         this._collect();

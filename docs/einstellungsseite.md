@@ -410,6 +410,29 @@ Wiederholung der Alarm-Durchsage, Nachtruhe von–bis; je Ereignis an/aus, Durch
 eigene Lautsprecher, „auch in der Nachtruhe“ und der Text (mit Vorschau und „↺ Standardtext“).
 Siehe [Sprachausgabe](benachrichtigungen.md#sprachausgabe-lautsprecher).
 
+## Entitäten auswählen
+
+*Ab 0.74.* Überall, wo du Entitäten wählst, sieht die Auswahl gleich aus: oben ein **Suchfeld**,
+darunter eine Liste mit dem **Namen** und – kleiner darunter – der **Entitäts-ID**. So lassen sich
+auch gleich benannte Entitäten auseinanderhalten. Gesucht wird in Name und Entitäts-ID.
+
+- **Mehrere wählen** (Häkchen-Liste), z. B. „Melder im Haus“ im Profil, Melder einer
+  Auslöseregel, Personen und Signale unter Anwesenheit: Gewählte stehen oben, Häkchen weg = abgewählt.
+- **Eine wählen**, z. B. die Entität für „alle weg“, „Home Assistant entscheidet“, der eigene
+  Entfernungs-Sensor oder eine Sirene hinzufügen: ins Feld tippen oder klicken, dann den Eintrag
+  anklicken. Feld leeren = nichts gewählt (beim Entfernungs-Sensor: automatisch suchen).
+- **Nicht in der Liste?** Wo eine eigene Entität erlaubt ist, tippst du ihre ID ins Suchfeld,
+  z. B. `binary_sensor.flur_bewegung`, und wählst den Eintrag **„„binary_sensor.flur_bewegung“
+  übernehmen“**. Wo nur bestimmte Entitäten passen (z. B. Melder einer Auslöseregel), gibt es
+  diesen Eintrag nicht.
+
+Beispiel: Anna sucht für „Melder im Haus“ den Bewegungsmelder im Flur. Sie tippt `flur` – die
+Liste zeigt „Flur Bewegung“ und „Kellerflur Bewegung“, jeweils mit ID darunter. Sie hakt
+`binary_sensor.flur_bewegung` an, fertig.
+
+Das Hinzufügen von Meldern zu einer Meldergruppe hat seine eigene Liste mit mehr Angaben (Zustand,
+Gruppe, „alle zeigen“) – siehe [Melder bearbeiten](#melder-bearbeiten).
+
 ## Gut zu wissen
 
 - Die Seite **schaltet nichts** – keine Geräte, keine Sirenen; einzige Ausnahme ist der

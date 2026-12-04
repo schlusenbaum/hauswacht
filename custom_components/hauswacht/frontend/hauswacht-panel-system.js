@@ -33,7 +33,6 @@ const ST = {
     observation: "Beobachtung",
     network: "Funknetz und Gateways",
     networkHint: "Sensoren, die melden, ob ein Funknetz oder Gateway läuft (z. B. Zigbee2MQTT-Bridge). Fällt es aus, meldet Hauswacht eine Störung. Art „Problem“: an = Störung, sonst: an = in Ordnung.",
-    addEntity: "Sensor hinzufügen – Namen tippen oder aus der Liste wählen",
     homecoming: "Anwesenheit – allgemein",
     homecomingIntro: "Welche Personen Hauswacht kennt und was für alle gilt. Wie Hauswacht bei einer Person entscheidet, stellst du in der Karte „Anwesenheit“ bei der Person ein.",
     observe: "Heimkehr beobachten (schaltet nichts, misst nur)",
@@ -186,7 +185,6 @@ const ST = {
     weakRecDefault: "Empfehlung: 5 Minuten.",
     weakRecMeasured: "Empfehlung: {r} Minuten – gemessen: ein Signal meldete „weg“ bis zu {m} Minuten nach der Tür, plus 2 Minuten Puffer.",
     proofTitle: "Wann gilt jemand als weg?",
-    addPerson: "Person hinzufügen – Namen tippen oder aus der Liste wählen",
     proofIntro: "Gilt nur für Personen mit „Erweitert“ oder „Spezial“ – bei „Einfach“ entscheidet Home Assistant. Ein schlafendes Handy (WLAN weg) macht niemanden abwesend – es braucht einen Beleg: eine Ortung außerhalb (Companion App, iCloud3, GPS-Tracker). WLAN, Ping und Bluetooth bestätigen nur – außer du stellst bei der Person „auch Tür + Signal“ ein.",
     proofAccuracy: "Ortung außerhalb prüfen",
     proofAccuracies: { strict: "genau prüfen (empfohlen)", simple: "einfach" },
@@ -360,7 +358,6 @@ const ST = {
     observation: "Observation",
     network: "Radio networks and gateways",
     networkHint: "Sensors that report whether a radio network or gateway is running (e.g. Zigbee2MQTT bridge). If it fails, Hauswacht reports a fault. Class “problem”: on = fault, otherwise: on = OK.",
-    addEntity: "Add sensor – type a name or pick from the list",
     homecoming: "Presence – general",
     homecomingIntro: "Which persons Hauswacht knows and what applies to all. How Hauswacht decides for a person is set in the card “Presence” at the person.",
     observe: "Observe homecoming (switches nothing, only measures)",
@@ -513,7 +510,6 @@ const ST = {
     weakRecDefault: "Recommendation: 5 minutes.",
     weakRecMeasured: "Recommendation: {r} minutes – measured: a signal reported “away” up to {m} minutes after the door, plus 2 minutes buffer.",
     proofTitle: "When does someone count as away?",
-    addPerson: "Add person – type a name or pick from the list",
     proofIntro: "Only applies to persons with “Advanced” or “Special” – with “Simple” Home Assistant decides. A sleeping phone (Wi-Fi gone) makes nobody away – it needs proof: a location outside (Companion app, iCloud3, GPS tracker). Wi-Fi, ping and Bluetooth only confirm – unless you set “also door + signal” for the person.",
     proofAccuracy: "Check location outside",
     proofAccuracies: { strict: "check precisely (recommended)", simple: "simple" },
@@ -677,7 +673,7 @@ const HELP = {
 };
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: se, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: se, tr, errBox, SHEET_STYLE, saveBar, picker, pickValue, wirePickers } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 // Befunde der gemeinsamen Prüfung, die zum Seitenblatt „Anwesenheit“ gehören
 const PRESENCE_CODES = ["presence_unused", "away_never", "return_never", "weak_not_needed", "approach_without_direction", "location_frozen", "values_inverted", "way_unset"];
@@ -833,10 +829,9 @@ class HauswachtSystemEditor extends HTMLElement {
   _distanceBlock(person, d) {
     const info = (d.distance || {})[person] || {};
     const choices = d.distance_choices || [];
-    const own = info.manual && !choices.some((c) => c.id === info.manual) ? `<option value="${se(info.manual)}" selected>${se(info.manual)}</option>` : "";
     const auto = info.auto === "gps" ? this._t("distAutoGps") : info.auto ? this._t("distAutoSensor").replace("{s}", info.auto_name || info.auto) : this._t("distAutoNone");
     return `<label>${se(this._t("distLabel"))}${this._info("distance", person)}</label>
-      <select data-pdist="${se(person)}"><option value="">${se(this._t("distAuto"))}</option>${choices.map((c) => `<option value="${se(c.id)}" ${info.manual === c.id ? "selected" : ""}>${se(c.name)}</option>`).join("")}${own}</select>
+      ${picker({ attrs: `data-pdist="${se(person)}"`, value: info.manual || "", choices, lang: this._lang, placeholder: this._t("distAuto") })}
       <div class="muted">${se(info.manual ? this._t("distManual") : auto)}</div>`;
   }
 
@@ -867,7 +862,6 @@ class HauswachtSystemEditor extends HTMLElement {
     // „Home Assistant entscheidet“ (ADR 0022): eine Entität, Werte für „weg“, Mindestdauer
     const choices = d.trigger_choices || [];
     const entity = rule.trigger || person;
-    const shown = choices.find((c) => c.id === entity)?.name || entity;
     const kind = this._haKind(entity);
     const state = this.hass?.states?.[entity];
     const raw = state ? (rule.trigger_attr ? state.attributes?.[rule.trigger_attr] : state.state) : null;
@@ -894,7 +888,7 @@ class HauswachtSystemEditor extends HTMLElement {
     const inverted = rule.trigger_away.length === 1 && rule.trigger_away[0] === "on" && !rule.trigger_home.length;
     const expertOpen = rule.trigger_attr || rule.trigger_home.length || rule.trigger_unknown;
     return `<label>${se(this._t("haEntity"))}</label>
-      <input list="hw-sys-trig" data-ptrig="${se(person)}" value="${se(shown)}" placeholder="${se(this._t("haPick"))}">
+      ${picker({ attrs: `data-ptrig="${se(person)}"`, value: entity, choices, lang: this._lang, placeholder: this._t("haPick") })}
       ${kind === "onoff" ? `<div class="chk"><input type="checkbox" data-ptinv="${se(person)}" ${inverted ? "checked" : ""}><span>${se(this._t("haInvert"))}</span></div>
       <div class="muted">${se(this._t(inverted ? "haInvertOn" : "haInvertOff").replaceAll("{name}", pname))}</div>` : ""}
       <label>${se(this._t("haAway"))}</label>
@@ -911,8 +905,7 @@ class HauswachtSystemEditor extends HTMLElement {
         ${rule.trigger_unknown ? `<div class="warn">${se(this._t("haUnknownWarn").replaceAll("{name}", pname))}</div>` : ""}
       </details>
       <div class="muted">${se(this._t("haNow").replace("{raw}", rawText).replace("{v}", vtext))}</div>
-      <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(how)}</div>
-      ${this._datalist("trig", choices)}`;
+      <div class="how"><b>${se(this._t("howLabel"))}</b> ${se(how)}</div>`;
   }
 
   _duration(seconds) {
@@ -1184,23 +1177,16 @@ class HauswachtSystemEditor extends HTMLElement {
     return `<select data-f="${se(field)}">${entries.map(([v, l]) => `<option value="${se(v)}" ${v === value ? "selected" : ""}>${se(l)}</option>`).join("")}</select>`;
   }
 
-  // Liste von Entitäten mit ✕ und Eingabe mit Vorschlägen
+  // Mehrere Entitäten wählen (Suchfeld mit Häkchen-Liste) – nur aus der Liste
   _entityList(where, list, choices) {
-    const name = (id) => (choices.find((c) => c.id === id) || { name: id }).name;
-    const chips = list.map((id, i) => `<span class="chip" title="${se(id)}">${se(name(id))}<button class="x" data-rm="${where}:${i}">✕</button></span>`).join("");
-    return `<div class="chips">${chips}</div><input list="hw-sys-${where.split(":")[0]}" data-add="${se(where)}" placeholder="${se(this._t(where === "per" ? "addPerson" : "addEntity"))}">`;
+    return picker({ attrs: `data-hwl="${se(where)}"`, value: list, choices, multi: true, free: false, lang: this._lang });
   }
 
-  // Eine Entität wählen: Eingabe mit Vorschlägen (Name oder ID)
+  // Eine Entität wählen: Suchfeld mit Liste; eine passende Entitäts-ID geht auch von Hand
   _entityPick(field, value, choices) {
-    this._picks = { ...(this._picks || {}), [field]: choices };
-    const shown = (choices.find((c) => c.id === value) || { name: value || "" }).name;
-    return `<input data-pick="${se(field)}" list="hw-sys-pick-${field}" value="${se(shown)}" placeholder="${se(this._t("addEntity"))}">${this._datalist(`pick-${field}`, choices)}`;
+    return picker({ attrs: `data-pick="${se(field)}"`, value: value || "", choices, lang: this._lang });
   }
 
-  _datalist(id, choices) {
-    return `<datalist id="hw-sys-${id}">${choices.map((c) => `<option value="${se(c.id)}">${se(c.name)}</option>`).join("")}</datalist>`;
-  }
 
   _form() {
     const d = this._draft;
@@ -1228,12 +1214,12 @@ class HauswachtSystemEditor extends HTMLElement {
     }
     if (k === "network") {
       return `<h2>${se(this._t("network"))}${this._info("network", "", true)}</h2><div class="muted">${se(this._t("networkHint"))}</div>
-        ${this._entityList("net", d.entities, d.choices)}${this._datalist("net", d.choices)}`;
+        ${this._entityList("net", d.entities, d.choices)}`;
     }
     if (k === "homecoming") {
       // Anwesenheit – allgemein (ADR 0025): Personen und was für alle gilt
       return `<h2>${se(this._t("homecoming"))}</h2><div class="muted">${se(this._t("homecomingIntro"))}</div>
-        ${this._lab("persons", this._t("persons"))}${this._entityList("per", d.persons, d.person_choices)}${this._datalist("per", d.person_choices)}
+        ${this._lab("persons", this._t("persons"))}${this._entityList("per", d.persons, d.person_choices)}
         ${this._proofForm(d)}`;
     }
     if (k === "person") {
@@ -1258,7 +1244,7 @@ class HauswachtSystemEditor extends HTMLElement {
       const index = this._persons(d).indexOf(person);
       const extra = rule.mode === "ha"
         ? ""
-        : `${this._lab("signals", this._t("signals"))}${this._entityList(`sig:${index}`, d.signals[person] || [], d.signal_choices)}${this._datalist("sig", d.signal_choices)}
+        : `${this._lab("signals", this._t("signals"))}${this._entityList(`sig:${index}`, d.signals[person] || [], d.signal_choices)}
           ${this._lab("ssids", this._t("ssids"))}<input data-f="ssids" value="${se((Array.isArray(d.ssids) ? d.ssids : [d.ssids]).join(", "))}">`;
       return `<h2>${se(pname)}</h2>
         <label>${se(this._t("wayQuestion").replace("{name}", pname))}</label><div class="ways">${cards}</div>
@@ -1335,10 +1321,10 @@ class HauswachtSystemEditor extends HTMLElement {
     const d = this._draft;
     root.querySelectorAll("[data-f]").forEach((el) => (d[el.dataset.f] = el.value));
     root.querySelectorAll("[data-b]").forEach((el) => (d[el.dataset.b] = el.checked));
-    root.querySelectorAll("[data-pick]").forEach((el) => {
-      const value = el.value.trim();
-      const match = (this._picks?.[el.dataset.pick] || []).find((c) => c.name === value || c.id === value);
-      d[el.dataset.pick] = match ? match.id : value;
+    root.querySelectorAll("[data-pick]").forEach((el) => (d[el.dataset.pick] = pickValue(el)));
+    root.querySelectorAll("[data-hwl]").forEach((el) => {
+      const list = this._list(el.dataset.hwl);
+      list.splice(0, list.length, ...pickValue(el));
     });
     root.querySelectorAll("[data-rp]").forEach((el) => {
       if (el.value) d.profiles[el.dataset.rp] = el.value;
@@ -1400,10 +1386,7 @@ class HauswachtSystemEditor extends HTMLElement {
       root.querySelectorAll("[data-pdoor]").forEach((el) => (this._presRule(el.dataset.pdoor, d).door = el.checked));
       const values = (text) => [...new Set(String(text || "").split(",").map((v) => v.trim()).filter(Boolean))];
       root.querySelectorAll("[data-ptrig]").forEach((el) => {
-        const value = el.value.trim();
-        const rule = this._presRule(el.dataset.ptrig, d);
-        const match = (d.trigger_choices || []).find((c) => c.id === value || c.name === value);
-        rule.trigger = match ? match.id : value.includes(".") ? value : el.dataset.ptrig;
+        this._presRule(el.dataset.ptrig, d).trigger = pickValue(el) || el.dataset.ptrig;
       });
       root.querySelectorAll("[data-ptaway]").forEach((el) => (this._presRule(el.dataset.ptaway, d).trigger_away = values(el.value)));
       root.querySelectorAll("[data-ptinv]").forEach((el) => {
@@ -1417,7 +1400,7 @@ class HauswachtSystemEditor extends HTMLElement {
       root.querySelectorAll("[data-ptunk]").forEach((el) => (this._presRule(el.dataset.ptunk, d).trigger_unknown = el.checked));
       root.querySelectorAll("[data-pdist]").forEach((el) => {
         d.distance = d.distance || {};
-        d.distance[el.dataset.pdist] = { ...(d.distance[el.dataset.pdist] || {}), manual: el.value || null };
+        d.distance[el.dataset.pdist] = { ...(d.distance[el.dataset.pdist] || {}), manual: pickValue(el) || null };
       });
       root.querySelectorAll("[data-ptmin]").forEach((el) => {
         const n = Math.round(Number(el.value));
@@ -1440,11 +1423,6 @@ class HauswachtSystemEditor extends HTMLElement {
     return d.signals[person];
   }
 
-  _choices(where) {
-    const d = this._draft;
-    const kind = where.split(":")[0];
-    return kind === "net" ? d.choices : kind === "per" ? d.person_choices : d.signal_choices;
-  }
 
   _payload() {
     const d = this._draft;
@@ -1507,10 +1485,7 @@ class HauswachtSystemEditor extends HTMLElement {
   _render() {
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
     const canSave = this._payload() !== null;
-    const style = `.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
-      .chip { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--divider-color); border-radius: 14px; padding: 2px 4px 2px 10px; font-size: .9rem; }
-      .chip .x { font-size: 1rem; padding: 0 4px; }
-      .warn { border: 1px solid var(--warning-color, #ffa600); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .9rem; }
+    const style = `.warn { border: 1px solid var(--warning-color, #ffa600); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .9rem; }
       .info { border: none; background: none; color: var(--primary-color); cursor: help; font-size: 1rem; padding: 0 2px; }
       .tip[hidden] { display: none; }
       .tip { display: block; font-size: .85rem; margin: 4px 0 6px; padding: 8px 10px; border-radius: 6px; background: var(--secondary-background-color); font-weight: normal; }
@@ -1595,6 +1570,7 @@ class HauswachtSystemEditor extends HTMLElement {
   }
 
   _wire() {
+    wirePickers(this.shadowRoot);
     const root = this.shadowRoot;
     const redraw = () => {
       this._collect();
@@ -1625,28 +1601,6 @@ class HauswachtSystemEditor extends HTMLElement {
         this._apply(action, { id: this.item });
       });
     }
-    root.querySelectorAll("[data-rm]").forEach((el) =>
-      el.addEventListener("click", () => {
-        this._collect();
-        const [kind, a, b] = el.dataset.rm.split(":");
-        const where = b === undefined ? kind : `${kind}:${a}`;
-        const index = Number(b === undefined ? a : b);
-        this._list(where).splice(index, 1);
-        this._render();
-      })
-    );
-    root.querySelectorAll("[data-add]").forEach((el) =>
-      el.addEventListener("change", () => {
-        this._collect();
-        const where = el.dataset.add;
-        const value = el.value.trim();
-        const match = this._choices(where).find((c) => c.id === value || c.name.toLowerCase() === value.toLowerCase());
-        if (!match) return;
-        const list = this._list(where);
-        if (!list.includes(match.id)) list.push(match.id);
-        this._render();
-      })
-    );
     // ⓘ antippen klappt die Erklärung auf
     root.querySelectorAll("[data-info]").forEach((btn) =>
       btn.addEventListener("click", () => {
@@ -1667,16 +1621,6 @@ class HauswachtSystemEditor extends HTMLElement {
       .querySelectorAll("[data-pa], [data-pl], [data-plon], [data-pmode], [data-pway], [data-pdoor], [data-ptrig], [data-ptaway], [data-ptinv], [data-pthome], [data-ptattr], [data-ptunk], [data-ptmin]")
       .forEach((el) => el.addEventListener("change", redraw));
     root.querySelectorAll("[data-geo]").forEach((el) => el.addEventListener("change", () => this._scheduleAdvice?.()));
-    // Entität aus der Liste gewählt: gleich neu zeichnen (z. B. „Werte umkehren“ einblenden)
-    root.querySelectorAll("[data-ptrig]").forEach((el) =>
-      el.addEventListener("input", (ev) => {
-        // Nur bei Auswahl aus der Liste (oder fertig getippter Entitäts-ID) – nicht mitten im Tippen
-        const value = el.value.trim();
-        const picked = ev.inputType === "insertReplacementText" || !ev.inputType;
-        const choices = this._draft.trigger_choices || [];
-        if ((picked && choices.some((c) => c.id === value || c.name === value)) || choices.some((c) => c.id === value)) redraw();
-      })
-    );
     root.querySelector('[data-f="proof_window"]')?.addEventListener("input", (ev) => {
       const how = root.querySelector("[data-how]");
       if (how) how.textContent = this._proofHow({ ...this._draft, proof_window: Number(ev.target.value) || this._draft.proof_window });

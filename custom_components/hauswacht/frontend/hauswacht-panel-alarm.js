@@ -6,7 +6,7 @@
 // Die Dialoge hier schalten nie eine Sirene; den Sirenentest gibt es in der Karte „Sirenentest“ der Seite und in der Testkarte.
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { esc: ae, tr, errBox, SHEET_STYLE, saveBar } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: ae, tr, errBox, SHEET_STYLE, saveBar, picker, pickValue, wirePickers } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const AT = {
   de: {
@@ -340,7 +340,7 @@ class HauswachtAlarmEditor extends HTMLElement {
       .join("");
     const free = s.candidates.filter((c) => !d.sirens.includes(c.id));
     const list = free.length
-      ? `<div class="results">${free.map((c) => `<div data-pick="${ae(c.id)}">${ae(c.name)}<br><small>${ae(c.id)} · ${ae(c.state)}</small></div>`).join("")}</div>`
+      ? picker({ attrs: "data-sirenadd", value: "", choices: free, free: false, lang: this._lang })
       : `<div class="muted">${ae(this._t("noCandidates"))}</div>`;
     const turningOn = d.hardware_enabled && !s.hardware_enabled;
     return `
@@ -590,13 +590,14 @@ class HauswachtAlarmEditor extends HTMLElement {
       this._collect();
       this._apply();
     });
-    root.querySelectorAll("[data-pick]").forEach((el) =>
-      el.addEventListener("click", () => {
-        this._collect();
-        this._draft.sirens.push(el.dataset.pick);
-        this._render();
-      })
-    );
+    wirePickers(root);
+    root.querySelector("[data-sirenadd]")?.addEventListener("change", (ev) => {
+      const id = pickValue(ev.currentTarget);
+      if (!id) return;
+      this._collect();
+      if (!this._draft.sirens.includes(id)) this._draft.sirens.push(id);
+      this._render();
+    });
     root.querySelectorAll("[data-remove]").forEach((el) =>
       el.addEventListener("click", () => {
         this._collect();
