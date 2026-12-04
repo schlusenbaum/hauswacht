@@ -32,4 +32,30 @@ Rund 35 000 Zeilen Python, 13 200 Zeilen Frontend-JavaScript. Größte Dateien:
 | 5 | `runtime.py` | in Teile verschieben: Durchgang, Bedienung, Neustart, Regeln, Stellung, Simulation … | erledigt: Mixins in `runtime_*.py` (profile_settings, restart, controls, passage, guest, position, rules, simulation, notify, alarm) und `runtime_common.py`; `runtime.py` 3 975 → 1 189 Zeilen |
 | 6 | Große Frontend-Dateien | Panel, System, Profil je Reiter bzw. Art aufteilen (nach 2) | erledigt: 6a Texte von Panel, System und Profil in eigene Dateien (`*-texts.js`) – Panel 2 192 → 1 567, System 1 655 → 1 004, Profil 1 358 → 819 Zeilen. Weiter je Reiter aufteilen lohnt bei dieser Größe nicht (Klassen über mehrere Dateien, Ladereihenfolge) |
 | 7 | Test-Helfer | `_ws`, `_later`, `_person` u. a. aus den Integrationstests bündeln | erledigt: `later`, `panel_state`, `ws_call` in `conftest.py` (vorher 5×, 4× und 2× gleich kopiert); `_setup`/`_options` sind je Datei verschieden und bleiben |
-| 8 | Altlasten | Umrechnungen alter Einstellungen (bis 0.60/0.66, `homecoming_observe`) – nur nach Absprache, der Import alter Sicherungen braucht manches noch | Absprache |
+| 8 | Altlasten | Umrechnungen alter Einstellungen (bis 0.60/0.66, `homecoming_observe`) | zurückgestellt: nicht in 0.74, später als eigenes kleines Release (siehe unten) |
+
+## Altlasten (Punkt 8) – zurückgestellt
+
+Entschieden am 2026-12-04: nicht in 0.74. Der Gewinn ist klein (grob 60–100 Zeilen), die
+Umstellung läuft aber bei jeder Installation über die gespeicherten Einstellungen und berührt PIN
+und „Bei Rückkehr“. 0.74 ist schon ein großer Umbau; Fehler sind leichter zu finden, wenn sich nur
+der Aufbau ändert. Später als eigenes, kleines Release, gezielt auf der Anlage getestet.
+
+Grundlage: unterstützt wird die Aktualisierung ab 0.60. Sicherungen gibt es erst seit 0.68 –
+das Einspielen muss nichts Älteres kennen.
+
+1. Neue Umstellung 5.3: „Heimkehr beobachten“ (`homecoming_observe`) wird zu „Messwerte sammeln“
+   (`measure_enabled`); die alten Rückkehr-Schlüssel und die alte Einzel-PIN (`pin`) kommen aus den
+   Einstellungen. Bisher wird `homecoming_observe` nie umgestellt, nur im Betrieb ersatzweise
+   gelesen.
+2. Danach entfallen die Ersatzabfragen: `homecoming_observe` in `core/homecoming.py`,
+   `core/areas.py`, `advisor_ws.py`, `core/changes/system.py` (auch der Speicherweg des alten
+   Dialogs); `legacy_return` beim Lesen (bleibt nur für die Umstellung); alte Einzel-PIN in
+   `core/users.py`.
+3. **Bleibt:** Überschreiben der alten Datei mit Koordinaten in `presence_proof.py` (bis 0.66) –
+   Datenschutz: wer von einer alten Version direkt aktualisiert, hätte sonst noch Koordinaten auf
+   der Platte.
+4. **Bleibt:** „Weggehen erst seit 0.60 gemessen“ in `homecoming_observer.py` – drei harmlose
+   Zeilen, schützen alte Messdaten.
+5. **Bleiben immer:** die Umstellungen Version 1 → 5.2 in `async_migrate_entry` (klein,
+   HA-Standard, laufen nur einmal).
