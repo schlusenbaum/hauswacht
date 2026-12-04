@@ -13,3 +13,10 @@ export const esc = (value) =>
  * sonst der Schlüssel selbst (so fällt ein fehlender Text sofort auf).
  */
 export const tr = (table, lang, key) => table[lang]?.[key] ?? table.en[key] ?? key;
+
+/**
+ * Fehlerkasten unter einem Feld. `errors` ist die Fehlertext-Tabelle, `code` der Fehlercode
+ * (leer = kein Kasten). `fill(text, code)` ergänzt bei Bedarf Einzelheiten.
+ */
+export const errBox = (errors, code, fill = (text) => text) =>
+  code ? `<div class="err">${esc(fill(errors[code] || code, code))}</div>` : "";

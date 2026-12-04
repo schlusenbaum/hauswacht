@@ -6,7 +6,7 @@
 // Gespeichert wird über hauswacht/settings/apply (rule_save, rule_delete).
 
 // Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
-const { tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+const { esc: re, tr, errBox } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const RT = {
   de: {
@@ -136,9 +136,6 @@ const RULE_STYLE = `
     padding: 8px 10px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); tab-size: 2; }
   .grid { display: flex; flex-wrap: wrap; gap: 0 16px; }
 `;
-
-const re = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // --- Umwandeln: YAML-Form (wie im Dialog) <-> Formular ------------------------
 
@@ -365,8 +362,7 @@ class HauswachtRuleEditor extends HTMLElement {
   }
 
   _err(key) {
-    const k = this._errors[key];
-    return k ? `<div class="err">${re(this._t("errors")[k] || k)}</div>` : "";
+    return errBox(this._t("errors"), this._errors[key]);
   }
 
   _collect() {
