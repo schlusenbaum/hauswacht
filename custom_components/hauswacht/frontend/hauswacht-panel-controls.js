@@ -277,8 +277,8 @@ const CT = {
   },
 };
 
-const ce = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc: ce, tr, errBox, SHEET_STYLE, saveBar, picker, pickValue, wirePickers } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtControlEditor extends HTMLElement {
   // open({hass, settings, kind, item, ctrlKind, presetName}) – kind: control | card | cardnew
@@ -347,14 +347,11 @@ class HauswachtControlEditor extends HTMLElement {
   }
 
   _t(key) {
-    return CT[this._lang][key] ?? CT.en[key] ?? key;
+    return tr(CT, this._lang, key);
   }
 
   _err(key) {
-    const code = this._errors[key];
-    if (!code) return "";
-    const text = (this._t("errors")[code] || code).replace("{c}", this._details.conflict || "");
-    return `<div class="err">${ce(text)}</div>`;
+    return errBox(this._t("errors"), this._errors[key], (text) => text.replace("{c}", this._details.conflict || ""));
   }
 
   _select(field, value, entries) {
@@ -368,12 +365,11 @@ class HauswachtControlEditor extends HTMLElement {
     return withNone ? [["", this._t("none")], ...list] : list;
   }
 
-  // Auswahl aus vielen Einträgen: Eingabe mit Vorschlägen (Name oder ID)
-  _picker(field, value, choices, listId) {
-    const shown = (choices.find((c) => c.id === value) || { name: value || "" }).name;
-    return `<input data-pick="${ce(field)}" list="${listId}" value="${ce(shown)}" placeholder="${ce(this._t("pick"))}">
-      <datalist id="${listId}">${choices.map((c) => `<option value="${ce(c.name)}">${ce(c.id)}</option>`).join("")}</datalist>`;
+  // Auswahl aus vielen Einträgen: Suchfeld mit Liste (Name oder ID); eine Entitäts-ID geht auch von Hand
+  _picker(field, value, choices, free = true) {
+    return picker({ attrs: `data-pick="${ce(field)}"`, value: value || "", choices, free, lang: this._lang, placeholder: this._t("pick") });
   }
+
 
   _wordsText(words) {
     if (typeof words === "string") return words;
@@ -403,7 +399,7 @@ class HauswachtControlEditor extends HTMLElement {
     const areas = [[ch.all_areas, this._t("allAreas")], ...sys.areas.map((a) => [a.id, a.name])];
     let fields = "";
     if (d.kind === "keypad") {
-      fields = `<label>${ce(this._t("keypadDevice"))}</label>${this._picker("keypad_device", d.keypad_device, ch.mqtt_devices, "hw-mqtt")}${this._err("keypad_device")}
+      fields = `<label>${ce(this._t("keypadDevice"))}</label>${this._picker("keypad_device", d.keypad_device, ch.mqtt_devices, false)}${this._err("keypad_device")}
         <label>${ce(this._t("topic"))}</label><input data-f="topic" value="${ce(d.topic || "")}">
         ${ch.arm_keys.map((k) => `<label>${ce(this._t("keys")[k] || k)}</label>${this._select(`btn:${k}`, d.buttons[k] || "", this._profiles(true, true))}`).join("")}
         <label>${ce(this._t("login"))}</label>${this._select("login", d.login || "pin_or_card", ["pin_or_card", "card_and_pin"].map((v) => [v, this._t("logins")[v]]))}
@@ -434,7 +430,7 @@ class HauswachtControlEditor extends HTMLElement {
     } else if (d.kind === "sticker" || d.kind === "reader") {
       fields = (d.kind === "sticker"
         ? `<label>${ce(this._t("tag"))}</label><input data-f="tag" value="${ce(d.tag || "")}">${this._err("tag")}`
-        : `<label>${ce(this._t("device"))}</label>${this._picker("device", d.device, ch.devices, "hw-dev")}${this._err("device")}
+        : `<label>${ce(this._t("device"))}</label>${this._picker("device", d.device, ch.devices, false)}${this._err("device")}
            <label>${ce(this._t("login"))}</label>${this._select("login", d.login || "card", ["card", "card_and_pin"].map((v) => [v, this._t("logins")[v]]))}`) +
         `<label>${ce(this._t("action"))}</label>${this._select("action", d.action || "disarm", ["disarm", "arm", "toggle", "passage"].map((v) => [v, this._t("actions")[v]]))}
         <label>${ce(this._t("profile"))}</label>${this._select("profile", d.profile || "", this._profiles())}${this._err("profile")}`;
@@ -443,14 +439,14 @@ class HauswachtControlEditor extends HTMLElement {
       const rows = types.length
         ? types.map((t) => `<label>${ce(t)}</label>${this._select(`press:${t}`, d.presses[t] || "", this._profiles())}`).join("")
         : this._pressRows.map(([p, pid], i) => `<div class="inline"><div style="flex:1"><label>${ce(this._t("pressValue"))}</label><input data-pv="${i}" value="${ce(p)}"></div><div style="flex:1"><label>&nbsp;</label>${this._select(`pp:${i}`, pid, this._profiles())}</div></div>`).join("");
-      fields = `<label>${ce(this._t("entity"))}</label>${this._picker("entity", d.entity, ch.button_entities, "hw-btn")}${this._err("entity")}
+      fields = `<label>${ce(this._t("entity"))}</label>${this._picker("entity", d.entity, ch.button_entities)}${this._err("entity")}
         <label>${ce(this._t("presses"))}</label><div class="muted">${ce(this._t("pressesHint"))}</div>${rows}`;
     } else if (d.kind === "lock") {
-      fields = `<label>${ce(this._t("lockEntity"))}</label>${this._picker("entity", d.entity, ch.locks, "hw-lock")}${this._err("entity")}
+      fields = `<label>${ce(this._t("lockEntity"))}</label>${this._picker("entity", d.entity, ch.locks)}${this._err("entity")}
         <label>${ce(this._t("source"))}</label>${this._select("source", d.source || "nuki_mqtt", ["nuki_mqtt", "generic"].map((v) => [v, this._t("sources")[v]]))}
         ${(d.source || "nuki_mqtt") === "nuki_mqtt"
           ? `<label>${ce(this._t("lockTopic"))}</label><input data-f="topic" value="${ce(d.topic || "")}">${this._err("topic")}`
-          : `<label>${ce(this._t("who"))}</label>${this._picker("who", d.who, ch.who_entities, "hw-who")}${this._err("who")}`}
+          : `<label>${ce(this._t("who"))}</label>${this._picker("who", d.who, ch.who_entities)}${this._err("who")}`}
         <label>${ce(this._t("lockProfile"))}</label>${this._select("profile", d.profile || "", this._profiles())}
         <label>${ce(this._t("lockUnlock"))}</label>${this._select("action", d.action || "disarm", ["disarm", "passage"].map((v) => [v, this._t("unlocks")[v]]))}`;
     }
@@ -500,8 +496,6 @@ class HauswachtControlEditor extends HTMLElement {
     const root = this.shadowRoot;
     if (!root) return;
     const d = this._draft;
-    const ch = this.settings.system.controls.choices;
-    const lists = { keypad_device: ch.mqtt_devices, device: ch.devices, entity: d.kind === "lock" ? ch.locks : ch.button_entities, who: ch.who_entities };
     root.querySelectorAll("[data-f]").forEach((el) => {
       const field = el.dataset.f;
       if (field.startsWith("btn:")) {
@@ -518,12 +512,7 @@ class HauswachtControlEditor extends HTMLElement {
     });
     root.querySelectorAll("[data-pv]").forEach((el) => (this._pressRows[Number(el.dataset.pv)][0] = el.value));
     root.querySelectorAll("[data-gb]").forEach((el) => (this._btnRows[Number(el.dataset.gb)][0] = el.value));
-    root.querySelectorAll("[data-pick]").forEach((el) => {
-      const field = el.dataset.pick;
-      const value = el.value.trim();
-      const match = (lists[field] || []).find((c) => c.name === value || c.id === value);
-      d[field] = match ? match.id : value;
-    });
+    root.querySelectorAll("[data-pick]").forEach((el) => (d[el.dataset.pick] = pickValue(el)));
     root.querySelectorAll("[data-b]").forEach((el) => (d[el.dataset.b] = el.checked));
     const radio = root.querySelector('input[name="card"]:checked');
     if (radio) d.card = radio.value;
@@ -571,16 +560,15 @@ class HauswachtControlEditor extends HTMLElement {
     const canDelete = (this.kind === "control" && this.item) || this.kind === "card";
     const style = `textarea { font: inherit; box-sizing: border-box; width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
       .warn { border: 1px solid var(--warning-color, #ffa600); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .9rem; }`;
-    this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + style}</style><div class="sheet">${body}
-      <div class="bar"><button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${ce(this._busy ? this._t("saving") : this._t("save"))}</button>
-      <button class="b" data-act="cancel">${ce(this._t("cancel"))}</button>
-      ${canDelete ? `<button class="b d" data-act="delete">${ce(this._sure ? this._t("delSure") : this._t("del"))}</button>` : ""}</div></div>`;
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE + style}</style><div class="sheet">${body}
+      ${saveBar((k) => this._t(k), { busy: this._busy, del: canDelete ? this._t(this._sure ? "delSure" : "del") : "" })}</div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
     const help = this.kind === "control" ? this._draft.kind : this.kind === "card" ? "card" : "cardNew";
     window.HauswachtDocs?.decorate(this.shadowRoot, help, this._lang);
     // ⓘ an den Beschriftungen (0.62)
     window.HauswachtDocs?.explain?.(this.shadowRoot, Object.entries(this._t("info") || {}).map(([key, text]) => [this._t(key), text]), this._lang);
     const root = this.shadowRoot;
+    wirePickers(root);
     this.onclick = (ev) => {
       if (ev.composedPath()[0] === this) this._close();
     };

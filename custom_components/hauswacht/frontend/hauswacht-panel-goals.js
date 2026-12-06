@@ -7,6 +7,9 @@
 // Revision, Bestätigung bei Überschreiben oder Abschwächen). Es wird nichts geschaltet und keine
 // Sirene freigegeben.
 
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc: ge, SHEET_STYLE } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+
 const GOALS_TEXT = {
   de: {
     title: "Einrichten nach Zielen",
@@ -206,9 +209,6 @@ const GOALS_STYLE = `
   .sc { margin: 4px 0; }
   .chk { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
 `;
-
-const ge = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 class HauswachtGoalsSheet extends HTMLElement {
   // open({hass}) – lädt Haushalt und Vorschläge, dann Schritt für Schritt
@@ -491,7 +491,7 @@ class HauswachtGoalsSheet extends HTMLElement {
   }
 
   _render() {
-    const style = (window.HauswachtEditStyle || "") + GOALS_STYLE;
+    const style = SHEET_STYLE + GOALS_STYLE;
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
     let body;
     if (!this._info) body = `<div class="muted">${ge(this._message || this._t("loading"))}</div>`;

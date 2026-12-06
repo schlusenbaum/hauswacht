@@ -174,8 +174,9 @@ Es gibt zwei Wege – je nachdem, ob ein **Melder im Haus** eingetragen ist:
 
 *Ab 0.71:* Die Liste „Melder im Haus“ hat ein **Suchfeld** (Name oder Entitäts-ID), unter jedem
 Namen steht die **Entitäts-ID** – so lassen sich gleich benannte Melder unterscheiden. Fehlt ein
-Melder in der Liste, trägst du seine Entitäts-ID **von Hand** ein (z. B.
-`binary_sensor.flur_bewegung`) und tippst auf **Hinzufügen**.
+Melder in der Liste, tippst du seine Entitäts-ID ins Suchfeld (z. B. `binary_sensor.flur_bewegung`)
+und tippst auf **„„binary_sensor.flur_bewegung“ übernehmen“** (*ab 0.74*, siehe
+[Entitäten auswählen](einstellungsseite.md#entitäten-auswählen)).
 
 *Ab 0.66.0b12.* Hat der Melder im Haus **höchstens 2 Minuten vor dem Öffnen** etwas gemeldet, kam
 jemand von innen. Dann passiert dasselbe wie mit der Durchgang-Taste „rausgehen“: Die Tür, die

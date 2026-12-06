@@ -19,7 +19,16 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.hauswacht.const import EVENT_HAUSWACHT
 
-from .conftest import DOOR, PANEL, TEST_MODE, WINDOW, make_entry, set_sensor, setup_entry
+from .conftest import (
+    DOOR,
+    PANEL,
+    TEST_MODE,
+    WINDOW,
+    make_entry,
+    panel_state,
+    set_sensor,
+    setup_entry,
+)
 
 A = "person.a"
 B = "person.b"
@@ -28,12 +37,6 @@ B = "person.b"
 async def _service(hass: HomeAssistant, domain: str, service: str, **data: Any) -> None:
     await hass.services.async_call(domain, service, data, blocking=True)
     await hass.async_block_till_done()
-
-
-def _state(hass: HomeAssistant) -> str:
-    state = hass.states.get(PANEL)
-    assert state is not None
-    return state.state
 
 
 async def _at(hass: HomeAssistant, hour: int, minute: int, days: int = 1) -> None:
@@ -92,15 +95,15 @@ async def test_arm_and_disarm_by_time(hass: HomeAssistant, freezer: FrozenDateTi
     arm_at = _next(dt_util.now(), 23, 0)
     freezer.move_to(arm_at)
     await _fire(hass, arm_at)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     disarm_at = _next(arm_at, 6, 30)
     freezer.move_to(disarm_at)
     await _fire(hass, disarm_at)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     again = _next(disarm_at, 23, 0)
     freezer.move_to(again)
     await _fire(hass, again)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_time_on_other_weekday_does_nothing(hass: HomeAssistant) -> None:
@@ -108,14 +111,14 @@ async def test_time_on_other_weekday_does_nothing(hass: HomeAssistant) -> None:
     other = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"][(today + 1) % 7]
     await _setup(hass, auto_arm_time="23:00:00", auto_weekdays=[other])
     await _at(hass, 23, 0)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_automatic_arming_never_overrides_other_profile(hass: HomeAssistant) -> None:
     await _setup(hass, auto_arm_time="23:00:00")
     await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
     await _at(hass, 23, 0)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 async def test_disarm_time_does_not_end_running_alarm(hass: HomeAssistant) -> None:
@@ -124,7 +127,7 @@ async def test_disarm_time_does_not_end_running_alarm(hass: HomeAssistant) -> No
     set_sensor(hass, WINDOW, "on")
     await hass.async_block_till_done()
     await _at(hass, 6, 30, days=2)
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_automatic_arming_fails_with_open_window(hass: HomeAssistant) -> None:
@@ -133,7 +136,7 @@ async def test_automatic_arming_fails_with_open_window(hass: HomeAssistant) -> N
     set_sensor(hass, WINDOW, "on")
     await hass.async_block_till_done()
     await _at(hass, 23, 0)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     assert [e for e in events if e.data["type"] == "AutoArmFailed"]
 
 
@@ -145,9 +148,9 @@ async def test_arm_when_all_away_at_once(hass: HomeAssistant) -> None:
     await _setup(hass, auto_away_persons=[A, B], auto_away_delay=15)
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _person(hass, A, "not_home")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     await _person(hass, B, "Arbeit")
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     assert [e for e in events if e.data["type"] == "AutoArmConfirmed"]
 
 
@@ -162,7 +165,7 @@ async def test_return_cancels_window(hass: HomeAssistant) -> None:
     await _person(hass, B, "home")  # doch noch da
     assert [e for e in events if e.data["type"] == "AutoArmCancelled"]
     await _later(hass, 20)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_window_expires_without_confirmation(hass: HomeAssistant) -> None:
@@ -174,7 +177,7 @@ async def test_window_expires_without_confirmation(hass: HomeAssistant) -> None:
     await _later(hass, 2)
     assert [e for e in events if e.data["type"] == "AutoArmExpired"]
     await _person(hass, A, "not_home")  # jetzt mit Ortung – aber zu spät
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 # --- 0.61: „weg“ nur mit Beleg (ADR 0015) -------------------------------------
@@ -187,7 +190,7 @@ async def test_away_without_location_never_arms(hass: HomeAssistant) -> None:
     hass.states.async_set(A, "not_home")
     await hass.async_block_till_done()
     await _later(hass, 5)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     assert not [e for e in events if e.data["type"] == "AutoArmConfirmed"]
 
 
@@ -202,7 +205,7 @@ async def test_gps_jump_in_house_needs_door(hass: HomeAssistant) -> None:
     hass.states.async_set(A, "not_home", near)
     await hass.async_block_till_done()
     await _later(hass, 5)
-    assert _state(hass) == AlarmControlPanelState.DISARMED  # GPS-Sprung im Haus
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED  # GPS-Sprung im Haus
     hass.states.async_set(A, "home")
     await hass.async_block_till_done()
     set_sensor(hass, DOOR, "on")
@@ -211,7 +214,7 @@ async def test_gps_jump_in_house_needs_door(hass: HomeAssistant) -> None:
     hass.states.async_set(A, "not_home", near)  # nach der Tür geortet
     await hass.async_block_till_done()
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_weak_proof_door_then_wifi_gone(hass: HomeAssistant) -> None:
@@ -223,7 +226,7 @@ async def test_weak_proof_door_then_wifi_gone(hass: HomeAssistant) -> None:
     hass.states.async_set(SIGNAL, "off")  # WLAN fällt ohne Tür weg: schlafendes Handy
     await hass.async_block_till_done()
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     hass.states.async_set(SIGNAL, "on")
     await hass.async_block_till_done()
     set_sensor(hass, DOOR, "on")
@@ -232,7 +235,7 @@ async def test_weak_proof_door_then_wifi_gone(hass: HomeAssistant) -> None:
     hass.states.async_set(SIGNAL, "off")  # nach der Tür
     await hass.async_block_till_done()
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_one_signal_after_door_arms_while_person_entity_still_home(
@@ -246,7 +249,7 @@ async def test_one_signal_after_door_arms_while_person_entity_still_home(
     hass.states.async_set(SIGNAL, "off")  # ohne Tür: schlafendes Handy
     await hass.async_block_till_done()
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     hass.states.async_set(SIGNAL, "on")
     await hass.async_block_till_done()
     set_sensor(hass, DOOR, "on")
@@ -255,7 +258,7 @@ async def test_one_signal_after_door_arms_while_person_entity_still_home(
     hass.states.async_set(SIGNAL, "off")  # nach der Tür; person.* sagt weiter „home“
     await hass.async_block_till_done()
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_one_signal_arms_at_once(hass: HomeAssistant) -> None:
@@ -268,7 +271,7 @@ async def test_one_signal_arms_at_once(hass: HomeAssistant) -> None:
     set_sensor(hass, DOOR, "off")
     hass.states.async_set(SIGNAL, "off")
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_person_trigger_replaces_signals(hass: HomeAssistant) -> None:
@@ -279,10 +282,10 @@ async def test_person_trigger_replaces_signals(hass: HomeAssistant) -> None:
     hass.states.async_set("input_boolean.a_weg", "on")
     await hass.async_block_till_done()
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     hass.states.async_set("input_boolean.a_weg", "unavailable")  # unbekannt: nie weg …
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY  # … aber schaltet nichts zurück
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY  # … aber schaltet nichts zurück
 
 
 async def test_simple_accuracy_counts_gps_jump(hass: HomeAssistant) -> None:
@@ -295,7 +298,7 @@ async def test_simple_accuracy_counts_gps_jump(hass: HomeAssistant) -> None:
     hass.states.async_set(A, "not_home", near)
     await hass.async_block_till_done()
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_unknown_person_is_not_away(hass: HomeAssistant) -> None:
@@ -303,7 +306,7 @@ async def test_unknown_person_is_not_away(hass: HomeAssistant) -> None:
     await _person(hass, A, "not_home")
     await _person(hass, B, "unknown")
     await _later(hass, 5)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_disarm_on_arrival_only_if_armed_automatically(hass: HomeAssistant) -> None:
@@ -311,9 +314,9 @@ async def test_disarm_on_arrival_only_if_armed_automatically(hass: HomeAssistant
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     await _person(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_arrival_does_not_disarm_manual_arming(hass: HomeAssistant) -> None:
@@ -322,7 +325,7 @@ async def test_arrival_does_not_disarm_manual_arming(hass: HomeAssistant) -> Non
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
     await _person(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 # --- Optionen ---------------------------------------------------------------
@@ -349,7 +352,7 @@ async def _armed_and_away(hass: HomeAssistant, **auto: Any) -> None:
     await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_door_proof_disarms_during_entry_delay(hass: HomeAssistant) -> None:
@@ -357,9 +360,9 @@ async def test_door_proof_disarms_during_entry_delay(hass: HomeAssistant) -> Non
     await _armed_and_away(hass)
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _door(hass)
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
     await _person(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     disarmed = [e for e in events if e.data["type"] == "AutoDisarmed"]
     assert disarmed[0].data["reason"] == "Rückkehr mit Türbeleg"
 
@@ -396,14 +399,14 @@ async def test_approach_extends_entry_delay(hass: HomeAssistant) -> None:
     hass.states.async_set(DIRECTION, "towards")
     await hass.async_block_till_done()
     await _door(hass)
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
     extended = [e for e in events if e.data["type"] == "EntryDelayExtended"]
     assert extended[0].data["seconds"] == 90
     assert extended[0].data["persons"] == [A]
     await _seconds(hass, 45)
-    assert _state(hass) == AlarmControlPanelState.PENDING  # normal wäre schon Alarm
+    assert panel_state(hass) == AlarmControlPanelState.PENDING  # normal wäre schon Alarm
     await _seconds(hass, 95)
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_far_away_approach_does_not_extend(hass: HomeAssistant) -> None:
@@ -413,7 +416,7 @@ async def test_far_away_approach_does_not_extend(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     await _door(hass)
     await _seconds(hass, 35)
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
     assert not [e for e in events if e.data["type"] == "EntryDelayExtended"]
 
 
@@ -429,7 +432,7 @@ async def test_approach_without_distance_does_not_extend(hass: HomeAssistant) ->
     await hass.async_block_till_done()
     await _door(hass)
     await _seconds(hass, 35)
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
     assert not [e for e in events if e.data["type"] == "EntryDelayExtended"]
 
 
@@ -466,7 +469,7 @@ async def test_no_approach_keeps_normal_entry_delay(hass: HomeAssistant) -> None
     events = await _approach_setup(hass)
     await _door(hass)
     await _seconds(hass, 35)
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
     assert not [e for e in events if e.data["type"] == "EntryDelayExtended"]
 
 
@@ -474,10 +477,10 @@ async def test_door_proof_arrival_first_then_door(hass: HomeAssistant) -> None:
     """Ortung vor der Tür (manuell scharf geschaltet): unscharf, sobald die Tür aufgeht."""
     await _armed_and_away(hass)
     await _person(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY  # ohne Tür passiert nichts
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY  # ohne Tür passiert nichts
     await _later(hass, 3)
     await _door(hass)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_phantom_arrival_without_door_does_nothing(
@@ -487,27 +490,27 @@ async def test_phantom_arrival_without_door_does_nothing(
     await _person(hass, A, "home")
     freezer.tick(timedelta(minutes=10))
     await _later(hass, 0)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     # Eine Tür weit außerhalb des Zeitfensters zählt nicht als Beleg
     await _door(hass)
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
 
 
 async def test_door_without_arrival_still_alarms(hass: HomeAssistant) -> None:
     await _armed_and_away(hass)
     await _door(hass)
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_door_proof_never_ends_running_alarm(hass: HomeAssistant) -> None:
     await _armed_and_away(hass)
     await _door(hass)
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
     await _person(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_door_proof_needs_known_absence(hass: HomeAssistant) -> None:
@@ -517,7 +520,7 @@ async def test_door_proof_needs_known_absence(hass: HomeAssistant) -> None:
     await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
     await _door(hass)
     await _person(hass, A, "home")  # unverändert zuhause
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
 
 
 async def test_signal_keeps_person_home(hass: HomeAssistant) -> None:
@@ -532,10 +535,10 @@ async def test_signal_keeps_person_home(hass: HomeAssistant) -> None:
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     await _person(hass, SIGNAL, "off")
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_unavailable_signal_is_not_away(hass: HomeAssistant) -> None:
@@ -549,7 +552,7 @@ async def test_unavailable_signal_is_not_away(hass: HomeAssistant) -> None:
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_earliest_signal_counts_as_arrival(hass: HomeAssistant) -> None:
@@ -566,7 +569,7 @@ async def test_earliest_signal_counts_as_arrival(hass: HomeAssistant) -> None:
     await _person(hass, B, "not_home")
     await _door(hass)
     await _person(hass, SIGNAL, "on")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_old_settings_are_migrated_to_return(hass: HomeAssistant) -> None:
@@ -621,12 +624,12 @@ async def test_guest_mode_blocks_automatic_arming(hass: HomeAssistant) -> None:
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
     await _later(hass, 6)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     # von Hand geht weiterhin
     await hass.services.async_call(
         "hauswacht", "arm", {"entity_id": PANEL, "profile": "away"}, blocking=True
     )
-    assert _state(hass) != AlarmControlPanelState.DISARMED
+    assert panel_state(hass) != AlarmControlPanelState.DISARMED
 
 
 async def test_guest_mode_until_ends_by_itself(hass: HomeAssistant) -> None:
@@ -647,7 +650,7 @@ async def test_guest_mode_until_ends_by_itself(hass: HomeAssistant) -> None:
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
     await _later(hass, 6)
-    assert _state(hass) != AlarmControlPanelState.DISARMED
+    assert panel_state(hass) != AlarmControlPanelState.DISARMED
 
 
 async def test_guest_mode_from_alarm_card(hass: HomeAssistant, hass_ws_client: Any) -> None:
@@ -686,27 +689,27 @@ async def test_schedule_arms_and_disarms(hass: HomeAssistant) -> None:
     await _setup(hass, auto_schedule=SCHEDULE)
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _schedule(hass, "on", next_in=3600)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     assert any(e.data["type"] == "AutoArmed" and e.data["reason"] == "Zeitplan" for e in events)
     await _schedule(hass, "off", next_in=3600)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_schedule_gap_at_midnight_is_continuous(hass: HomeAssistant) -> None:
     hass.states.async_set(SCHEDULE, "off")
     await _setup(hass, auto_schedule=SCHEDULE)
     await _schedule(hass, "on", next_in=3600)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     # Block bis 24:00, nächster ab 0:00: kurz "aus" -> bleibt scharf
     await _schedule(hass, "off", next_in=1)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_schedule_after_restart_does_not_arm(hass: HomeAssistant) -> None:
     hass.states.async_set(SCHEDULE, "unavailable")
     await _setup(hass, auto_schedule=SCHEDULE)
     await _schedule(hass, "on")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_schedule_respects_guest_mode(hass: HomeAssistant) -> None:
@@ -714,16 +717,16 @@ async def test_schedule_respects_guest_mode(hass: HomeAssistant) -> None:
     await _setup(hass, auto_schedule=SCHEDULE)
     await _service(hass, "hauswacht", "guest_mode", entity_id=PANEL, **{"on": True})
     await _schedule(hass, "on")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_schedule_end_leaves_other_profile_armed(hass: HomeAssistant) -> None:
     hass.states.async_set(SCHEDULE, "on")
     await _setup(hass, auto_schedule=SCHEDULE)
     await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     await _schedule(hass, "off")
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 async def test_direction_towards_is_no_arrival(hass: HomeAssistant) -> None:
@@ -740,14 +743,14 @@ async def test_direction_towards_is_no_arrival(hass: HomeAssistant) -> None:
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     # Fahrt in der Umgebung Richtung Zuhause: bleibt scharf
     await _person(hass, direction, "towards")
     await _later(hass, 1)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     # Angekommen in der Zone: das ist ein Beleg
     await _person(hass, direction, "arrived")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_direction_stationary_does_not_block_all_away(hass: HomeAssistant) -> None:
@@ -760,7 +763,7 @@ async def test_direction_stationary_does_not_block_all_away(hass: HomeAssistant)
     await _person(hass, A, "not_home")
     await _person(hass, B, "not_home")
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 # --- 0.63: Anwesenheit in der Testkarte (ADR 0016) ----------------------------
@@ -813,9 +816,9 @@ async def test_simulated_away_arms_at_once(hass: HomeAssistant) -> None:
     assert hass.states.get(A).state == "home"  # Person in Home Assistant unverändert
     status = _presence(hass)
     assert status["persons"][A]["reason"]["kind"] == "simulated"
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     await _sim_presence(hass, B, "away")
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     assert [e for e in events if e.data["type"] == "PresenceSimulated"]
 
 
@@ -825,7 +828,7 @@ async def test_simulated_away_without_proof_never_arms(hass: HomeAssistant) -> N
     await _sim_presence(hass, A, "away_no_proof")
     await _sim_presence(hass, B, "away_no_proof")
     await _later(hass, 5)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     assert len(_presence(hass)["profiles"][0]["waiting"]) == 2
 
 
@@ -840,7 +843,7 @@ async def test_test_mode_off_resets_presence(hass: HomeAssistant) -> None:
     assert status["persons"][A]["state"] == "home"
     assert not status["profiles"][0]["due"]
     await _later(hass, 20)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_simulated_return_disarms(hass: HomeAssistant) -> None:
@@ -848,9 +851,9 @@ async def test_simulated_return_disarms(hass: HomeAssistant) -> None:
     await _test_mode(hass)
     await _sim_presence(hass, A, "away")
     await _sim_presence(hass, B, "away")
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     await _sim_presence(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_simulated_home_after_approaching_ends_approach(hass: HomeAssistant) -> None:
@@ -886,31 +889,31 @@ async def _sim_armed(hass: HomeAssistant, mode: str = "door") -> None:
     await _sim_presence(hass, A, "away")
     await _sim_presence(hass, B, "away")
     await _service(hass, "hauswacht", "skip_wait", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_simulated_door_counts_for_return(hass: HomeAssistant) -> None:
     """Testmodus: simulierte Haustür + simuliertes „Zuhause“ = Türbeleg, unscharf."""
     await _sim_armed(hass)
     await _sim_door(hass, "on")
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
     line = _presence(hass)["profiles"][0]
     assert line["armed"] is True
     assert line["return"]["door_until"]
     assert not line["return"]["arrival_until"]
     await _sim_presence(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_simulated_home_then_door_disarms(hass: HomeAssistant) -> None:
     await _sim_armed(hass)
     await _sim_presence(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     line = _presence(hass)["profiles"][0]
     assert line["auto"] is True
     assert line["return"]["arrival_until"]
     await _sim_door(hass, "on")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_profile_line_without_armed_profile(hass: HomeAssistant) -> None:
@@ -939,7 +942,7 @@ async def test_geofence_signal_counts_as_location(hass: HomeAssistant) -> None:
     hass.states.async_set(geo, "not_home")  # Geofence verlassen
     await hass.async_block_till_done()
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_geofence_unmarked_is_only_a_signal(hass: HomeAssistant) -> None:
@@ -950,7 +953,7 @@ async def test_geofence_unmarked_is_only_a_signal(hass: HomeAssistant) -> None:
     hass.states.async_set(geo, "not_home")
     await hass.async_block_till_done()
     await _later(hass, 5)
-    assert _state(hass) == AlarmControlPanelState.DISARMED  # kein Beleg ohne Markierung
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED  # kein Beleg ohne Markierung
 
 
 async def test_own_trigger_for_all_away(hass: HomeAssistant) -> None:
@@ -965,11 +968,11 @@ async def test_own_trigger_for_all_away(hass: HomeAssistant) -> None:
         auto_away_persons=[A],
     )
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.DISARMED  # A ist zuhause, Schalter aus
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED  # A ist zuhause, Schalter aus
     hass.states.async_set(switch, "on")
     await hass.async_block_till_done()
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_own_trigger_unavailable_is_never_away(hass: HomeAssistant) -> None:
@@ -979,7 +982,7 @@ async def test_own_trigger_unavailable_is_never_away(hass: HomeAssistant) -> Non
     hass.states.async_set(switch, "unavailable")
     await hass.async_block_till_done()
     await _later(hass, 3)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_conflict_hint_after_threshold(hass: HomeAssistant) -> None:
@@ -1014,7 +1017,7 @@ async def test_no_conflict_with_home_assistant_decides(hass: HomeAssistant) -> N
     await hass.async_block_till_done()
     await _later(hass, 2)
     assert not [e for e in events if e.data["type"] == "PresenceConflict"]
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY  # nach der Mindestdauer
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY  # nach der Mindestdauer
 
 
 async def test_conflict_hint_for_return_only_profile(hass: HomeAssistant) -> None:
@@ -1088,7 +1091,7 @@ async def _night_and_away(hass: HomeAssistant) -> None:
         ),
     )
     await _schedule(hass, "on", next_in=3600)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 async def test_all_away_waits_for_night_and_arms_after_it_ends(hass: HomeAssistant) -> None:
@@ -1100,10 +1103,10 @@ async def test_all_away_waits_for_night_and_arms_after_it_ends(hass: HomeAssista
     await _later(hass, 2)  # Mindestdauer
     await _person(hass, B, "not_home")
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     assert [e for e in events if e.data["type"] == "AutoArmWaiting"]
     await _schedule(hass, "off", next_in=3600)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     assert [e for e in events if e.data["type"] == "AutoArmRecheck"]
 
 
@@ -1114,16 +1117,16 @@ async def test_manual_disarm_of_night_while_all_away_stays_disarmed(hass: HomeAs
     await _later(hass, 2)  # Mindestdauer
     await _person(hass, B, "not_home")
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     await _later(hass, 10)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     # Anna kommt heim und fährt wieder: jetzt wie gewohnt
     await _person(hass, A, "home")
     await _person(hass, A, "not_home")
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
 
 
 async def test_return_min_away_zero_disarms_at_once(hass: HomeAssistant) -> None:
@@ -1136,7 +1139,7 @@ async def test_return_min_away_zero_disarms_at_once(hass: HomeAssistant) -> None
     await _later(hass, 2)  # Mindestdauer: sicher weg
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _person(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     assert not [e for e in events if e.data["type"] == "ReturnTooShort"]
 
 
@@ -1149,7 +1152,7 @@ async def test_return_too_short_is_reported(hass: HomeAssistant) -> None:
     await _later(hass, 2)
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _person(hass, A, "home")
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     found = [e for e in events if e.data["type"] == "ReturnTooShort"]
     assert found
     assert found[0].data["need"] == 15
@@ -1178,7 +1181,7 @@ async def test_manual_disarm_while_all_away_survives_reload(
     await _later(hass, 2)
     await _person(hass, B, "not_home")
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
     await _later(hass, 1)  # speichern
     saved = hass_storage[f"hauswacht.{entry.entry_id}"]["data"]["presence_memory"]
@@ -1187,7 +1190,7 @@ async def test_manual_disarm_while_all_away_survives_reload(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     await _later(hass, 5)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_return_while_unloaded_disarms(
@@ -1214,7 +1217,7 @@ async def test_return_while_unloaded_disarms(
     await _later(hass, 2)
     await _person(hass, B, "not_home")
     await _later(hass, 2)
-    assert _state(hass) == AlarmControlPanelState.ARMED_AWAY
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     # Wie beim Herunterfahren: ausstehende Speicherungen schreiben
     hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
     await hass.async_block_till_done()
@@ -1228,7 +1231,7 @@ async def test_return_while_unloaded_disarms(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     await _later(hass, 1)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
     types = [d["type"] for d in _presence(hass)["decisions"]]
     assert "AutoArmed" in types
     await _later(hass, 3)  # Schonfrist nach dem Start ablaufen lassen

@@ -49,7 +49,8 @@ def _panel_attributes() -> set[str]:
     for block in re.findall(r"def extra_state_attributes.*?\n    def ", text, re.DOTALL):
         keys.update(re.findall(r'"([a-z_]+)":', block))
     keys.discard("state")  # nur innerhalb von "areas"
-    guard = (CODE / "runtime.py").read_text(encoding="utf-8")
+    # Laufzeitschicht ist auf runtime*.py verteilt (Optimierung Punkt 5)
+    guard = "".join(p.read_text(encoding="utf-8") for p in sorted(CODE.glob("runtime*.py")))
     match = re.search(r"def code_guard_info.*?return \{(.*?)\}", guard, re.DOTALL)
     assert match, "code_guard_info nicht gefunden"
     keys.update(re.findall(r'"([a-z_]+)":', match.group(1)))

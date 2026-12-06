@@ -6,21 +6,18 @@ Sirenen-Dienste sind ATTRAPPEN (async_mock_service); es wird nichts geschaltet.
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     async_capture_events,
-    async_fire_time_changed,
     async_mock_service,
 )
 
 from custom_components.hauswacht.const import DOMAIN, EVENT_HAUSWACHT
 
-from .conftest import PANEL, WINDOW, make_entry, set_sensor, setup_entry
+from .conftest import PANEL, WINDOW, later, make_entry, set_sensor, setup_entry
 
 pytestmark = pytest.mark.parametrize("expected_lingering_timers", [True])
 
@@ -64,11 +61,6 @@ async def _start(
     return mocks
 
 
-async def _later(hass: HomeAssistant, seconds: float) -> None:
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
-    await hass.async_block_till_done()
-
-
 async def test_siren_on_before_restart_is_switched_off(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
@@ -102,7 +94,7 @@ async def test_fire_blocks_switching_off_and_retries(
     assert any("fire lock" in c.data["message"] for c in mocks.push)
     # Brand vorbei: beim nächsten Versuch (jede Minute) ausgeschaltet
     hass.states.async_set("binary_sensor.rm_flur_smoke", "off", {"device_class": "smoke"})
-    await _later(hass, 61)
+    await later(hass, 61)
     assert [c.data["entity_id"] for c in mocks.off] == [RELAY]
 
 
@@ -125,7 +117,7 @@ async def test_disarming_before_switch_off_does_not_forget(
     await hass.async_block_till_done()
     assert mocks.off == []
     hass.states.async_set("binary_sensor.rm_flur_smoke", "off", {"device_class": "smoke"})
-    await _later(hass, 61)
+    await later(hass, 61)
     assert [c.data["entity_id"] for c in mocks.off] == [RELAY]
 
 
@@ -145,7 +137,7 @@ async def test_nothing_saved_switches_nothing(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
     mocks = await _start(hass, hass_storage, {}, sirens_hardware_enabled=True)
-    await _later(hass, 130)
+    await later(hass, 130)
     assert mocks.off == []
     assert mocks.on == []
 
@@ -158,10 +150,10 @@ async def test_second_attempt_after_startup_only_if_still_on(
     )
     assert len(mocks.off) == 1
     # Sirene meldet weiter "an" (z. B. erst jetzt wieder erreichbar): zweiter Versuch
-    await _later(hass, 130)
+    await later(hass, 130)
     assert len(mocks.off) == 2
     # danach nichts mehr
-    await _later(hass, 300)
+    await later(hass, 300)
     assert len(mocks.off) == 2
 
 
@@ -180,7 +172,7 @@ async def test_new_alarm_is_not_switched_off_by_second_attempt(
     await hass.async_block_till_done()
     assert [c.data["entity_id"] for c in mocks.on] == [RELAY]
     # zweiter Versuch nach der Startphase: die Sirene gehört jetzt dem neuen Alarm
-    await _later(hass, 130)
+    await later(hass, 130)
     assert len(mocks.off) == 1
 
 
@@ -198,6 +190,6 @@ async def test_activated_sirens_are_saved(
     await hass.async_block_till_done()
     assert mocks.on
     assert any(e.data["type"] == "SirenDecision" for e in events)
-    await _later(hass, 1)
+    await later(hass, 1)
     key = next(k for k in hass_storage if k.startswith(f"{DOMAIN}.") and k.count(".") == 1)
     assert hass_storage[key]["data"]["sirens"]["activated"] == [RELAY]

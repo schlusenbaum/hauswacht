@@ -11,7 +11,7 @@ from typing import Any
 from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 from homeassistant.core import HomeAssistant
 
-from .conftest import make_entry, setup_entry
+from .conftest import make_entry, setup_entry, ws_call
 
 DOOR = "binary_sensor.haustuer"
 GONE = "binary_sensor.alte_tuer"
@@ -22,18 +22,10 @@ OPTIONS = {
 }
 
 
-async def _ws(hass: HomeAssistant, hass_ws_client: Any, **msg: Any) -> Any:
-    client = await hass_ws_client(hass)
-    await client.send_json_auto_id(msg)
-    response = await client.receive_json()
-    assert response["success"], response
-    return response["result"]
-
-
 async def test_export_without_and_with_password(hass: HomeAssistant, hass_ws_client: Any) -> None:
     hass.states.async_set(DOOR, "off")
     await setup_entry(hass, make_entry(OPTIONS))
-    plain = await _ws(
+    plain = await ws_call(
         hass, hass_ws_client, type="hauswacht/backup/export", sections=["users", "controls"]
     )
     assert plain["ok"]
@@ -42,11 +34,11 @@ async def test_export_without_and_with_password(hass: HomeAssistant, hass_ws_cli
     assert "abcdef0123" not in text
     assert "7777" not in text
     assert "secrets" not in plain["backup"]
-    short = await _ws(
+    short = await ws_call(
         hass, hass_ws_client, type="hauswacht/backup/export", sections=["users"], password="kurz"
     )
     assert short == {"ok": False, "error": "password_short"}
-    locked = await _ws(
+    locked = await ws_call(
         hass,
         hass_ws_client,
         type="hauswacht/backup/export",
@@ -61,20 +53,20 @@ async def test_inspect_apply_and_undo(hass: HomeAssistant, hass_ws_client: Any) 
     hass.states.async_set(DOOR, "off")
     await setup_entry(hass, make_entry(OPTIONS))
     backup = (
-        await _ws(hass, hass_ws_client, type="hauswacht/backup/export", sections=["sensors"])
+        await ws_call(hass, hass_ws_client, type="hauswacht/backup/export", sections=["sensors"])
     )["backup"]
     # Die Sicherung bekommt eine Gruppe mit einer Tür, die es hier nicht gibt
     backup["sections"]["sensors"]["zones"] = {
         "neu": {"name": "Neue Gruppe", "entities": [DOOR, GONE]}
     }
     selection = {"sections": {"sensors": "replace"}}
-    info = await _ws(
+    info = await ws_call(
         hass, hass_ws_client, type="hauswacht/backup/inspect", backup=backup, selection=selection
     )
     assert info["ok"]
     assert info["info"]["same_system"]
     assert [m["value"] for m in info["missing"]] == [GONE]
-    preview = await _ws(
+    preview = await ws_call(
         hass,
         hass_ws_client,
         type="hauswacht/backup/apply",
@@ -84,7 +76,7 @@ async def test_inspect_apply_and_undo(hass: HomeAssistant, hass_ws_client: Any) 
     )
     assert preview["ok"]
     assert "zones" in preview["changed"]["sensors"]
-    done = await _ws(
+    done = await ws_call(
         hass,
         hass_ws_client,
         type="hauswacht/backup/apply",
@@ -99,21 +91,21 @@ async def test_inspect_apply_and_undo(hass: HomeAssistant, hass_ws_client: Any) 
     entry = hass.config_entries.async_entries("hauswacht")[0]
     assert entry.options["zones"]["neu"]["entities"] == [DOOR]
     assert entry.options["users"]["clara"]["pin_digest"] == "abcdef0123"  # unberührt
-    status = await _ws(hass, hass_ws_client, type="hauswacht/backup/status")
+    status = await ws_call(hass, hass_ws_client, type="hauswacht/backup/status")
     assert status["undo"]
-    assert (await _ws(hass, hass_ws_client, type="hauswacht/backup/undo"))["ok"]
+    assert (await ws_call(hass, hass_ws_client, type="hauswacht/backup/undo"))["ok"]
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries("hauswacht")[0]
     assert "neu" not in entry.options.get("zones", {})
-    assert not (await _ws(hass, hass_ws_client, type="hauswacht/backup/status"))["undo"]
+    assert not (await ws_call(hass, hass_ws_client, type="hauswacht/backup/status"))["undo"]
 
 
 async def test_apply_refused_while_armed(hass: HomeAssistant, hass_ws_client: Any) -> None:
     hass.states.async_set(DOOR, "off")
     await setup_entry(hass, make_entry(OPTIONS))
-    backup = (await _ws(hass, hass_ws_client, type="hauswacht/backup/export", sections=["system"]))[
-        "backup"
-    ]
+    backup = (
+        await ws_call(hass, hass_ws_client, type="hauswacht/backup/export", sections=["system"])
+    )["backup"]
     await hass.services.async_call(
         "alarm_control_panel",
         "alarm_arm_away",
@@ -125,10 +117,10 @@ async def test_apply_refused_while_armed(hass: HomeAssistant, hass_ws_client: An
         AlarmControlPanelState.DISARMED
     )
     selection = {"sections": {"system": "replace"}}
-    preview = await _ws(
+    preview = await ws_call(
         hass, hass_ws_client, type="hauswacht/backup/apply", backup=backup, selection=selection
     )
-    result = await _ws(
+    result = await ws_call(
         hass,
         hass_ws_client,
         type="hauswacht/backup/apply",
@@ -142,10 +134,10 @@ async def test_apply_refused_while_armed(hass: HomeAssistant, hass_ws_client: An
 
 async def test_foreign_file_and_wrong_password(hass: HomeAssistant, hass_ws_client: Any) -> None:
     await setup_entry(hass, make_entry(OPTIONS))
-    bad = await _ws(hass, hass_ws_client, type="hauswacht/backup/inspect", backup={"x": 1})
+    bad = await ws_call(hass, hass_ws_client, type="hauswacht/backup/inspect", backup={"x": 1})
     assert bad == {"ok": False, "error": "not_a_backup"}
     locked = (
-        await _ws(
+        await ws_call(
             hass,
             hass_ws_client,
             type="hauswacht/backup/export",
@@ -153,7 +145,7 @@ async def test_foreign_file_and_wrong_password(hass: HomeAssistant, hass_ws_clie
             password="richtiges-passwort",
         )
     )["backup"]
-    wrong = await _ws(
+    wrong = await ws_call(
         hass,
         hass_ws_client,
         type="hauswacht/backup/inspect",

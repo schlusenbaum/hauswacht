@@ -22,6 +22,8 @@ ALARM_CARD_FILE = "hauswacht-alarm-card.js"
 EDITOR_FILE = "hauswacht-editor.js"
 CARD_FILES = (EDITOR_FILE, CARD_FILE, TEST_CARD_FILE, OVERVIEW_CARD_FILE, ALARM_CARD_FILE)
 # Einstellungsseite in der Seitenleiste (ADR 0011) – nur bereitgestellt, nicht auf jeder Seite
+# Gemeinsame Bausteine (Optimierung Punkt 2) – geladen von Karten und Einstellungsseite
+SHARED_FILE = "hauswacht-shared.js"
 PANEL_FILE = "hauswacht-panel.js"
 PANEL_EDIT_FILE = "hauswacht-panel-edit.js"
 PANEL_PROFILE_FILE = "hauswacht-panel-profile.js"
@@ -33,6 +35,12 @@ PANEL_SYSTEM_FILE = "hauswacht-panel-system.js"
 PANEL_CONTROLS_FILE = "hauswacht-panel-controls.js"
 PANEL_GOALS_FILE = "hauswacht-panel-goals.js"
 PANEL_BACKUP_FILE = "hauswacht-panel-backup.js"
+# Texte der großen Seiten in eigenen Dateien (Optimierung Punkt 6)
+PANEL_TEXT_FILES = (
+    "hauswacht-panel-texts.js",
+    "hauswacht-panel-system-texts.js",
+    "hauswacht-panel-profile-texts.js",
+)
 PANEL_FILES = (
     PANEL_FILE,
     PANEL_EDIT_FILE,
@@ -45,6 +53,7 @@ PANEL_FILES = (
     PANEL_CONTROLS_FILE,
     PANEL_GOALS_FILE,
     PANEL_BACKUP_FILE,
+    *PANEL_TEXT_FILES,
 )
 PANEL_URL_PATH = "hauswacht-settings"
 PANEL_ELEMENT = "hauswacht-panel"
@@ -65,7 +74,7 @@ async def async_register_card(hass: HomeAssistant, version: str) -> None:
     await hass.http.async_register_static_paths(
         [
             StaticPathConfig(f"{URL_BASE}/{name}", str(folder / name), cache_headers=False)
-            for name in (*CARD_FILES, *PANEL_FILES)
+            for name in (SHARED_FILE, *CARD_FILES, *PANEL_FILES)
         ]
     )
     # Version im Pfad: Nach einem Update lädt der Browser die neue Karte statt der alten

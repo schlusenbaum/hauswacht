@@ -5,6 +5,9 @@
 // - import: vier Schritte – Datei wählen, Auswahl, Zuordnen, Vorschau und übernehmen
 // Geschrieben wird nur über hauswacht/backup/apply (mit Vorschau vorher). Es wird nichts geschaltet.
 
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc: be, SHEET_STYLE, picker, pickValue, wirePickers } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+
 const BT = {
   de: {
     exportTitle: "Sicherung erstellen",
@@ -171,9 +174,6 @@ const BT = {
 const SECTIONS = ["sensors", "profiles", "rules", "always_active", "sirens", "notifications", "users", "controls", "presence", "areas", "system"];
 const ADDABLE = ["sensors", "profiles", "rules"];
 
-const be = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 const BACKUP_STYLE = `
   .warn { border: 1px solid var(--warning-color, #ff9800); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .9rem; }
   .err { color: var(--error-color, #db4437); margin: 8px 0; }
@@ -211,7 +211,7 @@ class HauswachtBackupEditor extends HTMLElement {
   _render() {
     const body = this.kind === "export" ? this._exportForm() : this._importForm();
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
-    this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + BACKUP_STYLE}</style><div class="sheet">${body}
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE + BACKUP_STYLE}</style><div class="sheet">${body}
       ${this._error ? `<div class="err">${be(this._t("errors")[this._error] || this._error)}</div>` : ""}
       <div class="bar">${this._buttons()}</div></div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
@@ -312,11 +312,11 @@ class HauswachtBackupEditor extends HTMLElement {
     return `<div class="muted">${be(this._t("s3Text"))}</div>${missing
       .map((m, n) => {
         const current = m.value in this._mapping ? this._mapping[m.value] : m.suggestion ?? null;
-        const opts = [`<option value="__skip" ${current === null ? "selected" : ""}>${be(this._t("skip"))}</option>`,
-          `<option value="__keep" ${current === m.value ? "selected" : ""}>${be(this._t("keep"))}</option>`,
-          ...m.choices.map((c) => `<option value="${be(c.id)}" ${c.id === current ? "selected" : ""}>${be(c.name)}${c.name !== c.id ? ` (${be(c.id)})` : ""}</option>`)];
+        // „Überspringen“ und „Behalten“ stehen oben in der Liste, dann die passenden Entitäten
+        const choices = [{ id: "__skip", name: this._t("skip") }, { id: "__keep", name: this._t("keep") }, ...m.choices];
+        const value = current === null ? "__skip" : current === m.value ? "__keep" : current;
         return `<div class="map"><div><b>${be(this._t("kinds")[m.kind] || m.kind)}</b> <code>${be(m.value)}</code></div>
-          <select data-map="${n}">${opts.join("")}</select></div>`;
+          ${picker({ attrs: `data-map="${n}"`, value, choices, free: false, lang: (this.lang || "de").startsWith("de") ? "de" : "en" })}</div>`;
       })
       .join("")}`;
   }
@@ -435,12 +435,14 @@ class HauswachtBackupEditor extends HTMLElement {
     if (pw) this._password = pw.value;
     root.querySelectorAll("[data-map]").forEach((el) => {
       const m = this._missing[Number(el.dataset.map)];
-      this._mapping[m.value] = el.value === "__skip" ? null : el.value === "__keep" ? m.value : el.value;
+      const value = pickValue(el);
+      this._mapping[m.value] = !value || value === "__skip" ? null : value === "__keep" ? m.value : value;
     });
   }
 
   _wire() {
     const root = this.shadowRoot;
+    wirePickers(root);
     const on = (sel, ev, fn) => root.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, fn));
     on('[data-act="cancel"]', "click", () => this._close());
     on('[data-act="download"]', "click", () => {

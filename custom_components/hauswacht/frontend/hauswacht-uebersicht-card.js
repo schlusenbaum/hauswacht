@@ -438,8 +438,8 @@ const PRINT_STYLE = `
   .sheet li { margin: 2mm 0; }
 `;
 
-const esc = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc, tr } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 class HauswachtUebersichtCard extends HTMLElement {
   setConfig(config) {
@@ -490,7 +490,7 @@ class HauswachtUebersichtCard extends HTMLElement {
   }
 
   _t(key) {
-    return LANG[this._lang][key] ?? LANG.en[key] ?? key;
+    return tr(LANG, this._lang, key);
   }
 
   _l(group, value) {

@@ -4,7 +4,51 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.74.0] - 2026-12-06
+
+**Einheitliche Entitätsauswahl** – wie 0.74.0b2, dazu:
+
+### Doku
+
+- Hauswacht steht offiziell im Katalog von Marketplace/HACS: README und Installation mit Knopf
+  „Im Marketplace öffnen“ und „nach Hauswacht suchen“ statt Einbinden per Link.
+- Bedienteile: neuer Abschnitt „Unscharf während eines Alarms“ – unscharf am Keypad (oder Karte,
+  Schloss …) beendet während eines Alarms nur den Alarm, das Profil bleibt scharf; zweimal =
+  ganz unscharf. „Alarm beenden“ nennt jetzt auch die Bedienteile.
+
+## [0.74.0b2] - 2026-12-04
+
+**Einheitliche Entitätsauswahl** – wie 0.74.0b1, dazu:
+
+### Behoben
+
+- Wer in einer Auswahl mit einem Eintrag einen Namen oder eine Entitäts-ID eintippt und gleich
+  auf „Speichern“ oder „Weiter“ klickt, ohne in der Liste zu wählen, bekam noch die alte Auswahl.
+  Jetzt zählt das Getippte sofort. Der Fehler steckte nur in 0.74.0b1.
+- Beim Wiederherstellen standen unter „überspringen“ und „wie gesichert lassen“ interne Kürzel
+  wie eine Entitäts-ID. Sie werden nicht mehr angezeigt.
+
+## [0.74.0b1] - 2026-12-04
+
+**Einheitliche Entitätsauswahl**
+
+### Geändert
+
+- **Entitäten auswählen sieht überall gleich aus:** Suchfeld, darunter Name und Entitäts-ID –
+  als Häkchen-Liste (mehrere) oder Klick-Liste (eine). Betrifft Profil („alle weg“-Entität, Melder
+  im Haus, Zeitplan), Anwesenheit (neue Person, Personen, Signale, „Home Assistant entscheidet“,
+  Entfernungs-Sensor, Netzwerk, Quelle), Bedienteile, Auslöseregeln, Sirene hinzufügen, Sirene aus
+  Schalter und die Zuordnung beim Wiederherstellen. Eine Entitäts-ID,
+  die nicht in der Liste steht, wird – wo erlaubt – über „„x.y“ übernehmen“ eingetragen
+  ([Entitäten auswählen](docs/einstellungsseite.md#entitäten-auswählen)).
+
+### Intern
+
+- Code aufgeräumt, Verhalten unverändert ([Plan](docs/entwicklung/optimierung.md)): gemeinsame
+  Frontend-Bausteine in `hauswacht-shared.js` (Escape, Texte, Fehleranzeige, Seitenblatt-CSS,
+  Knopfleiste, Auswahl); `core/advisor.py` als Paket `core/advisor/`; `runtime.py` in Teile
+  `runtime_*.py` aufgeteilt; Texttabellen von Panel, System und Profil in eigene `*-texts.js`;
+  gemeinsame Helfer für Integrationstests.
 
 ## [0.73.1] - 2026-12-04
 

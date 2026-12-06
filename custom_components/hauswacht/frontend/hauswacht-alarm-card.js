@@ -233,8 +233,8 @@ const STYLE = `
   }
 `;
 
-const esc = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
 
 const DEFAULTS = {
   groesse: "gross",

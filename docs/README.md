@@ -13,7 +13,7 @@ Gegenstück in der anderen Sprache.
 | Seite | Inhalt |
 |---|---|
 | [So entscheidet Hauswacht](so-entscheidet-hauswacht.md) | **Überblick zuerst:** Was passiert, wenn eine Tür aufgeht, wann die Automatik schaltet, was beim Heimkommen passiert, wann jemand als zuhause oder weg gilt – als Bilder mit Beispielen |
-| [Installation und erste Schritte](installation.md) | Voraussetzungen, Installation über Marketplace oder HACS, die Einstellungsseite, der kürzeste Weg zur ersten Scharfschaltung, Updates |
+| [Installation und erste Schritte](installation.md) | Voraussetzungen, Installation über Marketplace/HACS, die Einstellungsseite, der kürzeste Weg zur ersten Scharfschaltung, Updates |
 | [Assistent und Einrichtung](assistent.md) | Hinweise beim Bearbeiten, Check-up, „Was passiert, wenn …?“ und Einrichten nach Zielen (nachts absichern, automatisch scharf, beim Heimkommen unscharf) |
 | [Melder und Meldergruppen](melder.md) | Welche Sensoren gehen, Meldergruppen, Typen (Tür, Fenster, Bewegung …), immer aktive Melder, Funkstille, Funknetz und Gateways |
 | [Alarmprofile und Bereiche](profile.md) | Profile anlegen, Verzögerungen, Reaktion, Automatik, Scharf durch Schließen der Tür, mehrere Bereiche (z. B. Haus und Garage) |

@@ -31,6 +31,7 @@ from .conftest import (
     TAMPER,
     WINDOW,
     make_entry,
+    panel_state,
     set_sensor,
     setup_entry,
 )
@@ -53,12 +54,6 @@ async def _sensor(hass: HomeAssistant, entity_id: str, state: str) -> None:
     await hass.async_block_till_done()
 
 
-def _state(hass: HomeAssistant) -> str:
-    state = hass.states.get(PANEL)
-    assert state is not None
-    return state.state
-
-
 def _attr(hass: HomeAssistant, name: str) -> Any:
     state = hass.states.get(PANEL)
     assert state is not None
@@ -67,7 +62,7 @@ def _attr(hass: HomeAssistant, name: str) -> Any:
 
 async def _arm_night(hass: HomeAssistant) -> None:
     await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 # --- Auslösung --------------------------------------------------------------
@@ -78,10 +73,10 @@ async def test_door_starts_entry_delay_then_alarm(hass: HomeAssistant) -> None:
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _arm_night(hass)
     await _sensor(hass, DOOR, "on")
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
     assert _attr(hass, "timer") == "entry_delay"
     await _advance(hass, 31)
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
     assert _attr(hass, "trigger_sensor") == DOOR
     alarms = [e for e in events if e.data["type"] == "ActivateReaction"]
     assert len(alarms) == 1
@@ -94,14 +89,14 @@ async def test_disarm_within_entry_delay_prevents_alarm(hass: HomeAssistant) -> 
     await _sensor(hass, DOOR, "on")
     await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
     await _advance(hass, 60)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_window_triggers_immediately(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _arm_night(hass)
     await _sensor(hass, WINDOW, "on")
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_motion_during_entry_delay_waits(hass: HomeAssistant) -> None:
@@ -109,29 +104,29 @@ async def test_motion_during_entry_delay_waits(hass: HomeAssistant) -> None:
     await _arm_night(hass)
     await _sensor(hass, DOOR, "on")
     await _sensor(hass, MOTION, "on")
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
 
 
 async def test_motion_alone_triggers(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _arm_night(hass)
     await _sensor(hass, MOTION, "on")
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 async def test_sensor_outside_profile_is_ignored(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _service(hass, "alarm_control_panel", "alarm_arm_home", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_HOME
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_HOME
     await _sensor(hass, MOTION, "on")  # Keller gehört nicht zu "Zuhause"
-    assert _state(hass) == AlarmControlPanelState.ARMED_HOME
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_HOME
 
 
 async def test_nothing_happens_when_disarmed(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _sensor(hass, DOOR, "on")
     await _sensor(hass, WINDOW, "on")
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_alarm_in_test_mode_is_marked(hass: HomeAssistant) -> None:
@@ -149,7 +144,7 @@ async def test_tamper_reported_while_disarmed(hass: HomeAssistant) -> None:
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _sensor(hass, TAMPER, "on")
     assert [e for e in events if e.data["type"] == "TamperDetected"]
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 # --- Bereitschaft -----------------------------------------------------------
@@ -161,7 +156,7 @@ async def test_open_window_refuses_arming(hass: HomeAssistant) -> None:
     assert _attr(hass, "open_sensors") == [WINDOW]
     with pytest.raises(ServiceValidationError):
         await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_unavailable_sensor_refuses_arming(hass: HomeAssistant) -> None:
@@ -171,7 +166,7 @@ async def test_unavailable_sensor_refuses_arming(hass: HomeAssistant) -> None:
         await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
     # "Zuhause" überwacht den Keller nicht und darf deshalb scharf werden
     await _service(hass, "alarm_control_panel", "alarm_arm_home", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMED_HOME
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_HOME
 
 
 async def test_missing_sensor_entity_counts_as_unavailable(hass: HomeAssistant) -> None:
@@ -187,11 +182,11 @@ async def test_confirm_bypasses_open_window(hass: HomeAssistant) -> None:
     with pytest.raises(ServiceValidationError):
         await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
     await _service(hass, "hauswacht", "arm", entity_id=PANEL, profile="night", confirm=True)
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
     assert _attr(hass, "bypassed_sensors") == [WINDOW]
     await _sensor(hass, WINDOW, "off")
     await _sensor(hass, WINDOW, "on")  # überbrückt: kein Alarm
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 async def test_profile_without_zones_cannot_be_armed(hass: HomeAssistant) -> None:
@@ -203,11 +198,11 @@ async def test_profile_without_zones_cannot_be_armed(hass: HomeAssistant) -> Non
 async def test_window_opened_during_exit_delay_aborts(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry())
     await _service(hass, "alarm_control_panel", "alarm_arm_away", entity_id=PANEL)
-    assert _state(hass) == AlarmControlPanelState.ARMING
+    assert panel_state(hass) == AlarmControlPanelState.ARMING
     await _sensor(hass, WINDOW, "on")
-    assert _state(hass) == AlarmControlPanelState.ARMING  # während Ausgang kein Alarm
+    assert panel_state(hass) == AlarmControlPanelState.ARMING  # während Ausgang kein Alarm
     await _advance(hass, 61)
-    assert _state(hass) == AlarmControlPanelState.DISARMED
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
 
 
 async def test_sensor_lost_while_armed_is_reported(hass: HomeAssistant) -> None:
@@ -216,7 +211,7 @@ async def test_sensor_lost_while_armed_is_reported(hass: HomeAssistant) -> None:
     await _arm_night(hass)
     await _sensor(hass, MOTION, "unavailable")
     assert [e for e in events if e.data["type"] == "SensorUnavailable"]
-    assert _state(hass) == AlarmControlPanelState.ARMED_NIGHT
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_NIGHT
 
 
 # --- Labels -----------------------------------------------------------------
@@ -244,7 +239,7 @@ async def test_label_adds_sensor_to_zone(hass: HomeAssistant) -> None:
     assert _attr(hass, "monitored_sensors") == [entry_reg.entity_id]
     hass.states.async_set(entry_reg.entity_id, "on", {"device_class": "door"})
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
 
 
 async def test_label_change_does_not_drop_armed_sensor(hass: HomeAssistant) -> None:
@@ -264,7 +259,7 @@ async def test_label_change_does_not_drop_armed_sensor(hass: HomeAssistant) -> N
     await hass.async_block_till_done()
     hass.states.async_set(reg.entity_id, "on", {"device_class": "window"})
     await hass.async_block_till_done()
-    assert _state(hass) == AlarmControlPanelState.TRIGGERED
+    assert panel_state(hass) == AlarmControlPanelState.TRIGGERED
 
 
 # --- Rollen-Ausnahmen -------------------------------------------------------
@@ -274,7 +269,7 @@ async def test_type_door_makes_window_delayed(hass: HomeAssistant) -> None:
     await setup_entry(hass, make_entry({"sensor_types": {WINDOW: "door"}}))
     await _arm_night(hass)
     await _sensor(hass, WINDOW, "on")
-    assert _state(hass) == AlarmControlPanelState.PENDING
+    assert panel_state(hass) == AlarmControlPanelState.PENDING
 
 
 # --- Optionen ---------------------------------------------------------------
@@ -329,7 +324,7 @@ async def test_stale_check_uses_device_last_seen(
 
     if armable:
         await _service(hass, "alarm_control_panel", "alarm_arm_home", entity_id=PANEL)
-        assert _state(hass) == AlarmControlPanelState.ARMED_HOME
+        assert panel_state(hass) == AlarmControlPanelState.ARMED_HOME
     else:
         assert _attr(hass, "unavailable_sensors") == [contact]
         with pytest.raises(ServiceValidationError):

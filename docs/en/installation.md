@@ -2,13 +2,13 @@
 
 [Deutsch](../installation.md) | **English**
 
-> **As of 0.73.1:** Real siren control is **locked** after installation and has to be enabled
+> **As of 0.74.0:** Real siren control is **locked** after installation and has to be enabled
 > deliberately – until then Hauswacht cannot make a sound.
 
 ## Requirements
 
 - Home Assistant **2026.10** or newer
-- Marketplace (from Home Assistant 2026.11), [HACS](https://hacs.xyz) (up to 2026.10) or manual
+- Marketplace/HACS (up to Home Assistant 2026.10 the Marketplace is still called HACS) or manual
   installation
 - Sensors with "open/closed" in Home Assistant (door, window, motion sensors …)
 - Optional: sirens (`siren.…`), the Home Assistant app for push messages, Zigbee2MQTT for
@@ -18,33 +18,26 @@ Hauswacht needs no cloud and no other integrations.
 
 ## Installation
 
-Hauswacht is not (yet) in the Marketplace or HACS catalogue – inclusion has been requested, and
-the review usually takes months. Until then you add the repository once via its link; after that,
-updates arrive as usual. Once Hauswacht is in the catalogue, simply search for "Hauswacht" in the
-Marketplace.
+Hauswacht is in the **Marketplace/HACS** catalogue. Up to Home Assistant 2026.10 the
+Marketplace is still called HACS – the steps are the same.
 
-**Quickest:** [open Hauswacht in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=schlusenbaum&repository=hauswacht&category=integration) – the link opens your own Home
-Assistant instance directly at Hauswacht (the first time, My Home Assistant asks once for its
-address). Or by hand:
+**Quickest:** this button opens your own Home Assistant instance directly at Hauswacht in the
+Marketplace (the first time, [My Home Assistant](https://my.home-assistant.io) asks once for its
+address):
 
-**Marketplace** (Home Assistant 2026.11 and newer):
+[![Open Hauswacht in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=schlusenbaum&repository=hauswacht&category=integration)
 
-1. Settings → **Marketplace**. The first time, read and confirm the note about community
-   projects.
-2. *Add from link* → `https://github.com/schlusenbaum/hauswacht`. This needs a GitHub account
-   connected to the Marketplace – Home Assistant asks for it the first time.
-3. Open Hauswacht → **Download**.
-4. Restart Home Assistant.
+There, **Download** and restart Home Assistant.
 
-**HACS** (up to Home Assistant 2026.10):
+**By hand:**
 
-1. HACS → menu (⋮) → **Custom repositories** → `https://github.com/schlusenbaum/hauswacht`,
-   type **Integration** → Add.
-2. Search for Hauswacht → **Download**.
+1. Settings → **Marketplace** (up to 2026.10: **HACS** in the sidebar). The first time, read and
+   confirm the note about community projects.
+2. Search for "Hauswacht" and open it → **Download**.
 3. Restart Home Assistant.
 
-Coming from HACS: when you update to 2026.11, the Marketplace takes over the installed
-repositories; Hauswacht does not have to be added again.
+If you added Hauswacht earlier as a custom repository (via link), there is nothing to do:
+updates keep arriving as usual.
 
 What gets installed is the file `hauswacht.zip` from the respective
 [release](https://github.com/schlusenbaum/hauswacht/releases). New versions show up as an
@@ -226,7 +219,7 @@ The [overview](overview.md) shows the setting under "Monitoring".
 
 ## Updates
 
-- Updates come via the Marketplace or HACS. Restart Home Assistant afterwards.
+- Updates come via Marketplace/HACS. Restart Home Assistant afterwards.
 - The Hauswacht cards are reloaded automatically; if a card still shows the old version, reload
   the page (in the app: Settings → Companion app → Reset frontend cache).
 - Settings from older versions are taken over automatically at startup. What changed is in the
@@ -241,8 +234,8 @@ Special notes for very old versions:
 
 ## Removing
 
-Settings → Devices & services → Hauswacht → ⋮ → **Delete**, then remove it in the Marketplace or
-in HACS. Hauswacht has not changed any devices, automations or scripts; nothing is left behind
+Settings → Devices & services → Hauswacht → ⋮ → **Delete**, then remove it in Marketplace/HACS.
+Hauswacht has not changed any devices, automations or scripts; nothing is left behind
 except threshold helpers you may have created yourself (under Helpers). If you confirmed the
 [repair for the keypads' code entity](control-devices.md), that entity (e.g.
 `sensor.keypad_hallway_action_code`) stays disabled – enable it again under Settings → Entities

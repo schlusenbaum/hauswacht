@@ -5,6 +5,9 @@
 // Gespeichert wird über hauswacht/settings/apply – dieselben Funktionen wie im Dialog.
 // Die Dialoge hier schalten nie eine Sirene; den Sirenentest gibt es in der Karte „Sirenentest“ der Seite und in der Testkarte.
 
+// Gemeinsam mit den anderen Dateien (hauswacht-shared.js)
+const { esc: ae, tr, errBox, SHEET_STYLE, saveBar, picker, pickValue, wirePickers } = await import(`./hauswacht-shared.js${new URL(import.meta.url).search}`);
+
 const AT = {
   de: {
     info: {
@@ -256,9 +259,6 @@ const ALARM_STYLE = `
   .tool { margin-top: 8px; }
 `;
 
-const ae = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 class HauswachtAlarmEditor extends HTMLElement {
   // open({hass, settings, kind, event, eventLabel}) – kind: sirens | notify | text
   open(options) {
@@ -306,14 +306,12 @@ class HauswachtAlarmEditor extends HTMLElement {
   }
 
   _t(key) {
-    return AT[this._lang][key] ?? AT.en[key] ?? key;
+    return tr(AT, this._lang, key);
   }
 
   _err(key) {
-    const k = this._errors[key];
-    if (!k) return "";
-    const extra = k === "invalid_template" && this._details.message ? ` ${this._details.message}` : "";
-    return `<div class="err">${ae((this._t("errors")[k] || k) + extra)}</div>`;
+    const extra = (text, code) => (code === "invalid_template" && this._details.message ? `${text} ${this._details.message}` : text);
+    return errBox(this._t("errors"), this._errors[key], extra);
   }
 
   _checks(attr, chosen, items) {
@@ -342,7 +340,7 @@ class HauswachtAlarmEditor extends HTMLElement {
       .join("");
     const free = s.candidates.filter((c) => !d.sirens.includes(c.id));
     const list = free.length
-      ? `<div class="results">${free.map((c) => `<div data-pick="${ae(c.id)}">${ae(c.name)}<br><small>${ae(c.id)} · ${ae(c.state)}</small></div>`).join("")}</div>`
+      ? picker({ attrs: "data-sirenadd", value: "", choices: free, free: false, lang: this._lang })
       : `<div class="muted">${ae(this._t("noCandidates"))}</div>`;
     const turningOn = d.hardware_enabled && !s.hardware_enabled;
     return `
@@ -469,7 +467,7 @@ class HauswachtAlarmEditor extends HTMLElement {
     const d = this._draft;
     const list = this.settings.sirens.switches;
     return `<h2>${ae(this._t("switchTitle"))}</h2><div class="muted">${ae(this._t("switchInfo"))}</div>
-      <label>${ae(this._t("switchPick"))}</label><select data-tf="switch"><option value="">–</option>${list.map((x) => `<option value="${ae(x.id)}" ${x.id === d.switch ? "selected" : ""}>${ae(x.name)} (${ae(x.id)})</option>`).join("")}</select>${this._err("switch")}
+      <label>${ae(this._t("switchPick"))}</label>${picker({ attrs: "data-swpick", value: d.switch, choices: list, free: false, lang: this._lang })}${this._err("switch")}
       <div class="chk" style="margin-top:10px"><input type="checkbox" data-b="confirm" ${d.confirm ? "checked" : ""}><span>${ae(this._t("switchConfirm"))}</span></div>${this._err("confirm")}${this._err("base")}`;
   }
 
@@ -494,6 +492,8 @@ class HauswachtAlarmEditor extends HTMLElement {
     const d = this._draft;
     root.querySelectorAll("[data-b]").forEach((el) => (d[el.dataset.b] = el.checked));
     root.querySelectorAll("[data-tf]").forEach((el) => (d[el.dataset.tf] = el.value));
+    const sw = root.querySelector("[data-swpick]");
+    if (sw) d.switch = pickValue(sw);
     if (root.querySelector("[data-sp]")) d.speakers = [...root.querySelectorAll("[data-sp]")].filter((el) => el.checked).map((el) => el.dataset.sp);
     if (this.kind === "notify") {
       d.general = [...root.querySelectorAll("[data-g]")].filter((el) => el.checked).map((el) => el.dataset.g);
@@ -576,9 +576,8 @@ class HauswachtAlarmEditor extends HTMLElement {
     };
     const body = (forms[this.kind] || (() => this._textForm()))();
     const top = this.shadowRoot.querySelector(".sheet")?.scrollTop || 0;
-    this.shadowRoot.innerHTML = `<style>${(window.HauswachtEditStyle || "") + ALARM_STYLE}</style><div class="sheet">${body}${this.kind === "notify" ? this._err("base") : ""}
-      <div class="bar"><button class="b p" data-act="save" ${this._busy ? "disabled" : ""}>${ae(this._busy ? this._t("saving") : this._t("save"))}</button>
-      <button class="b" data-act="cancel">${ae(this._t("cancel"))}</button></div></div>`;
+    this.shadowRoot.innerHTML = `<style>${SHEET_STYLE + ALARM_STYLE}</style><div class="sheet">${body}${this.kind === "notify" ? this._err("base") : ""}
+      ${saveBar((k) => this._t(k), { busy: this._busy })}</div>`;
     this.shadowRoot.querySelector(".sheet").scrollTop = top;
     const help = { sirens: "sirens", notify: "notifications", text: "texts", tone: "sirenTone", sirentest: "sirenTest", fromswitch: "sirenSwitch", speech: "speech", speechevent: "speech" }[this.kind];
     window.HauswachtDocs?.decorate(this.shadowRoot, help, this._lang);
@@ -593,13 +592,14 @@ class HauswachtAlarmEditor extends HTMLElement {
       this._collect();
       this._apply();
     });
-    root.querySelectorAll("[data-pick]").forEach((el) =>
-      el.addEventListener("click", () => {
-        this._collect();
-        this._draft.sirens.push(el.dataset.pick);
-        this._render();
-      })
-    );
+    wirePickers(root);
+    root.querySelector("[data-sirenadd]")?.addEventListener("change", (ev) => {
+      const id = pickValue(ev.currentTarget);
+      if (!id) return;
+      this._collect();
+      if (!this._draft.sirens.includes(id)) this._draft.sirens.push(id);
+      this._render();
+    });
     root.querySelectorAll("[data-remove]").forEach((el) =>
       el.addEventListener("click", () => {
         this._collect();
