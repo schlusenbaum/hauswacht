@@ -18,6 +18,23 @@ ID): rights, validity, lockout after wrong entries and duress PIN apply as on th
 | [Button](#button) | **none** – so it only arms | button in the hallway: press, leave |
 | [Door lock](#door-lock-eg-nuki) | who unlocked (Nuki user, keypad code …) | unlocking = disarmed |
 
+## Disarming during an alarm
+
+While an alarm is running, **"disarm" at a control device only ends the alarm** – exactly as
+everywhere else (see [Ending an alarm](dashboard.md#ending-an-alarm)): sirens off, the profile
+stays armed, whatever is open right now is bypassed until it is closed. Only a **second**
+"disarm" really disarms. This applies to every control device that can disarm (keypad, card, NFC
+sticker, RFID and fingerprint reader, door lock).
+
+Example: at night "Night" is armed, Ben accidentally opens the back door, after the entry delay
+the sirens go off. Anna enters her PIN at the hallway keypad and presses disarm → sirens off,
+"Night" stays armed, the open back door is monitored again as soon as it is closed. If Anna
+wants to switch the system off completely, she enters her PIN **a second time**.
+
+Why? During a real break-in, silencing the siren should not leave the house unprotected at the
+same time. Exception: if the alarm came from an [always-active sensor](sensors.md#always-active-sensors) while the
+system was disarmed, it is disarmed again right away.
+
 ## How well proven?
 
 Not every control device could be checked with real hardware. So you know what you can rely on:

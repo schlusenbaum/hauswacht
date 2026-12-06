@@ -4,6 +4,18 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.74.0] - 2026-12-06
+
+**Einheitliche Entitätsauswahl** – wie 0.74.0b2, dazu:
+
+### Doku
+
+- Hauswacht steht offiziell im Katalog von Marketplace/HACS: README und Installation mit Knopf
+  „Im Marketplace öffnen“ und „nach Hauswacht suchen“ statt Einbinden per Link.
+- Bedienteile: neuer Abschnitt „Unscharf während eines Alarms“ – unscharf am Keypad (oder Karte,
+  Schloss …) beendet während eines Alarms nur den Alarm, das Profil bleibt scharf; zweimal =
+  ganz unscharf. „Alarm beenden“ nennt jetzt auch die Bedienteile.
+
 ## [0.74.0b2] - 2026-12-04
 
 **Einheitliche Entitätsauswahl** – wie 0.74.0b1, dazu:

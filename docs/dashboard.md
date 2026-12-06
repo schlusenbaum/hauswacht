@@ -53,7 +53,8 @@ sie **offen** zurück, lösen sie aus (ein verpasstes Öffnen wird nachgeholt).
 ## Alarm beenden
 
 **„Unscharf schalten“ während eines Alarms beendet nur den Alarm** – egal ob über Karte,
-Bedienfeld, Push-Nachricht oder Automation:
+Bedienfeld, Push-Nachricht, Automation oder ein [Bedienteil](bedienteile.md#unscharf-während-eines-alarms)
+wie das Keypad:
 
 - Sirenen aus (die Brandsperre gilt weiter), Anzeige wieder „Scharf“ mit demselben Profil.
 - Was in diesem Moment offen ist (z. B. die Tür, durch die jemand kam), wird **überbrückt, bis es
