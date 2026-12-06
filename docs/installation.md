@@ -2,13 +2,13 @@
 
 **Deutsch** | [English](en/installation.md)
 
-> **Stand 0.74.0b2:** Die echte Sirenenansteuerung ist nach der Installation **gesperrt** und
+> **Stand 0.74.0:** Die echte Sirenenansteuerung ist nach der Installation **gesperrt** und
 > muss bewusst freigegeben werden – bis dahin kann Hauswacht keinen Ton auslösen.
 
 ## Voraussetzungen
 
 - Home Assistant **2026.10** oder neuer
-- Marketplace (ab Home Assistant 2026.11), [HACS](https://hacs.xyz) (bis 2026.10) oder manuelle
+- Marketplace/HACS (bis Home Assistant 2026.10 heißt der Marketplace noch HACS) oder manuelle
   Installation
 - Sensoren mit „offen/zu“ in Home Assistant (Tür-, Fenster-, Bewegungsmelder …)
 - Optional: Sirenen (`siren.…`), die Home-Assistant-App für Push-Nachrichten, Zigbee2MQTT für
@@ -18,34 +18,26 @@ Hauswacht braucht keine Cloud und keine weiteren Integrationen.
 
 ## Installation
 
-Hauswacht steht (noch) nicht im Katalog von Marketplace bzw. HACS – die Aufnahme ist beantragt,
-die Prüfung dauert erfahrungsgemäß Monate. Bis dahin wird das Repository einmal über seinen Link
-eingebunden; danach kommen Updates wie gewohnt. Ist Hauswacht im Katalog, genügt es, im
-Marketplace nach „Hauswacht“ zu suchen.
+Hauswacht steht im Katalog von **Marketplace/HACS**. Bis Home Assistant 2026.10 heißt der
+Marketplace noch HACS – die Schritte sind dieselben.
 
-**Am schnellsten:** [Hauswacht im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=schlusenbaum&repository=hauswacht&category=integration) – der Link öffnet die eigene
-Home-Assistant-Instanz direkt bei Hauswacht (beim ersten Mal fragt My Home Assistant einmal nach
-deren Adresse). Oder von Hand:
+**Am schnellsten:** Der Knopf öffnet die eigene Home-Assistant-Instanz direkt bei Hauswacht im
+Marketplace (beim ersten Mal fragt [My Home Assistant](https://my.home-assistant.io) einmal nach
+deren Adresse):
 
-**Marketplace** (Home Assistant 2026.11 und neuer):
+[![Hauswacht im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=schlusenbaum&repository=hauswacht&category=integration)
 
-1. Einstellungen → **Marketplace**. Beim ersten Mal den Hinweis zu Community-Projekten lesen und
-   bestätigen.
-2. Hinzufügen per Link (*Add from link*) → `https://github.com/schlusenbaum/hauswacht`. Dafür
-   muss im Marketplace ein GitHub-Konto verbunden sein – Home Assistant fragt beim ersten Mal
-   danach.
-3. Hauswacht öffnen → **Herunterladen**.
-4. Home Assistant neu starten.
+Dort **Herunterladen** und Home Assistant neu starten.
 
-**HACS** (bis Home Assistant 2026.10):
+**Von Hand:**
 
-1. HACS → Menü (⋮) → **Benutzerdefinierte Repositories** →
-   `https://github.com/schlusenbaum/hauswacht`, Typ **Integration** → Hinzufügen.
-2. Hauswacht suchen → **Herunterladen**.
+1. Einstellungen → **Marketplace** (bis 2026.10: **HACS** in der Seitenleiste). Beim ersten Mal
+   den Hinweis zu Community-Projekten lesen und bestätigen.
+2. Nach „Hauswacht“ suchen und öffnen → **Herunterladen**.
 3. Home Assistant neu starten.
 
-Wer von HACS kommt: Beim Wechsel auf 2026.11 übernimmt der Marketplace die installierten
-Repositories, Hauswacht muss nicht neu eingebunden werden.
+Wer Hauswacht früher als benutzerdefiniertes Repository (per Link) eingebunden hat, muss nichts
+tun: Updates kommen weiter wie gewohnt.
 
 Installiert wird die Datei `hauswacht.zip` aus dem jeweiligen
 [Release](https://github.com/schlusenbaum/hauswacht/releases). Neue Versionen erscheinen als
@@ -236,7 +228,7 @@ Die [Übersicht](uebersicht.md) zeigt die Einstellung unter „Überwachung“.
 
 ## Updates
 
-- Updates kommen über den Marketplace bzw. HACS. Danach Home Assistant neu starten.
+- Updates kommen über Marketplace/HACS. Danach Home Assistant neu starten.
 - Die eigenen Karten werden automatisch neu geladen; zeigt eine Karte noch die alte Version,
   die Seite neu laden (in der App: Einstellungen → Companion App → Frontend-Cache
   zurücksetzen).
@@ -252,7 +244,7 @@ Besondere Hinweise für sehr alte Versionen:
 
 ## Entfernen
 
-Einstellungen → Geräte & Dienste → Hauswacht → ⋮ → **Löschen**, danach im Marketplace bzw. in HACS entfernen.
+Einstellungen → Geräte & Dienste → Hauswacht → ⋮ → **Löschen**, danach in Marketplace/HACS entfernen.
 Hauswacht hat nichts an Geräten, Automationen oder Skripten verändert; es bleibt nichts zurück
 außer eventuell selbst angelegten Schwellenwert-Helfern (unter Helfer). Hast du die
 [Reparatur zur Code-Entität der Keypads](bedienteile.md) bestätigt, bleibt diese Entität (z. B.

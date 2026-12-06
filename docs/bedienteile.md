@@ -18,6 +18,23 @@ Bedienfeld. „Geändert von“ zeigt z. B. „Anna (Keypad Flur)“.
 | [Taster](#taster) | **keiner** – schaltet deshalb nur scharf | Taster im Hausflur: drücken, rausgehen |
 | [Türschloss](#türschloss-z-b-nuki) | wer aufgeschlossen hat (Nuki-Benutzer, Keypad-Code …) | Aufschließen = unscharf |
 
+## Unscharf während eines Alarms
+
+Läuft gerade ein Alarm, **beendet „unscharf“ an einem Bedienteil nur den Alarm** – genau wie
+überall sonst (siehe [Alarm beenden](dashboard.md#alarm-beenden)): Sirenen aus, das Profil
+bleibt scharf, was gerade offen ist, wird bis zum Schließen überbrückt. Erst ein **zweites**
+„unscharf“ schaltet wirklich unscharf. Das gilt für jedes Bedienteil, das unscharf schalten kann
+(Keypad, Karte, NFC-Aufkleber, RFID- und Fingerabdruck-Leser, Türschloss).
+
+Beispiel: Nachts ist „Nacht“ scharf, Ben öffnet versehentlich die Hintertür, nach der
+Eingangsverzögerung heulen die Sirenen. Anna gibt am Keypad im Flur ihren PIN ein und drückt
+unscharf → Sirenen aus, „Nacht“ bleibt scharf, die offene Hintertür wird überwacht, sobald sie
+wieder zu ist. Will Anna die Anlage ganz ausschalten, gibt sie den PIN ein **zweites Mal** ein.
+
+Warum so? Bei einem echten Einbruch soll das Abstellen der Sirene das Haus nicht gleichzeitig
+ungeschützt lassen. Ausnahme: Kam der Alarm von einem [immer aktiven Melder](melder.md#immer-aktive-melder), während
+die Anlage unscharf war, ist sie danach gleich wieder unscharf.
+
 ## Wie gut erprobt?
 
 Nicht jedes Bedienteil konnten wir an echter Hardware prüfen. Damit du weißt, worauf du dich

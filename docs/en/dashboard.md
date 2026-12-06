@@ -57,7 +57,7 @@ they trigger (a missed opening is caught up).
 ## Ending an alarm
 
 **"Disarm" during an alarm only ends the alarm** – no matter whether via card, alarm panel, push
-message or automation:
+message, automation or a [control device](control-devices.md#disarming-during-an-alarm) such as the keypad:
 
 - Sirens off (the fire lock still applies), display "Armed" again with the same profile.
 - Whatever is open at this moment (e.g. the door someone came through) is **bypassed until it
