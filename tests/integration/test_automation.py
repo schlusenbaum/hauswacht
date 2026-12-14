@@ -1263,8 +1263,9 @@ async def test_away_only_in_schedule_waits_and_arms_when_it_starts(hass: HomeAss
     )
     events = async_capture_events(hass, EVENT_HAUSWACHT)
     await _person(hass, A, "not_home")
-    await _person(hass, B, "not_home")
     await _later(hass, 2)  # Mindestdauer
+    await _person(hass, B, "not_home")
+    await _later(hass, 2)
     assert panel_state(hass) == AlarmControlPanelState.DISARMED
     assert [e for e in events if e.data["type"] == "AutoArmOutsideTime"]
     await _schedule(hass, "on", next_in=3600)
