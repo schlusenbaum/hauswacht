@@ -4,6 +4,19 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.0b1] - 2026-12-14
+
+**„Alle weg“ nur zu bestimmten Zeiten**
+
+### Neu
+
+- Bei „Scharf, wenn alle diese Personen weg sind“ gibt es „Nur in dieser Zeit“: rund um die Uhr
+  (wie bisher), ein Zeitfenster mit Tagen (auch über Mitternacht) oder ein Zeitplan-Helfer. Gehen
+  alle außerhalb dieser Zeit, wird nicht scharf geschaltet; beginnt die Zeit, während noch alle
+  weg sind, wird dann scharf geschaltet. Am Ende der Zeit bleibt das Profil scharf
+  ([ADR 0022, Nachtrag 0.75](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)).
+- Neues Ereignis `AutoArmOutsideTime` (auch in der Testkarte).
+
 ## [0.74.0] - 2026-12-06
 
 **Einheitliche Entitätsauswahl** – wie 0.74.0b2, dazu:

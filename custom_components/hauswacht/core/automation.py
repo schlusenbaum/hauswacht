@@ -14,6 +14,11 @@ Gespeichert im jeweiligen Profil:
   Personen – zeigt die Entität den Zustand (Standard „on“), gilt „alle weg“. Hauswacht prüft dann
   nicht selbst, ob wirklich alle weg sind; unbekannt oder nicht verfügbar zählt nie als weg.
   ``auto_away_entity_min``: so viele Sekunden muss der Zustand stabil sein (Standard 60, ADR 0022).
+- „Nur in dieser Zeit“ für „alle weg“ (ADR 0022, Nachtrag 0.75): ``auto_away_from`` /
+  ``auto_away_until`` (Zeitfenster, auch über Mitternacht) mit ``auto_away_days`` (leer =
+  täglich) – oder ``auto_away_schedule`` (Zeitplan-Helfer, an = erlaubt). Leer = rund um die Uhr.
+  Das ist nur eine Bedingung für das Scharfschalten, kein Auslöser: Am Ende des Fensters bleibt
+  das Profil scharf; beginnt es, während schon alle weg sind, wird scharf geschaltet.
 
 Was bei Rückkehr passiert, steht seit 0.61 in core/returning.py („Bei Rückkehr“, ADR 0015).
 
@@ -32,7 +37,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import time
+from datetime import datetime, time
 from typing import Any
 
 WEEKDAYS: tuple[str, ...] = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -57,6 +62,16 @@ class AutoConfig:
     away_entity: str | None = None
     away_entity_state: str = DEFAULT_AWAY_ENTITY_STATE
     away_entity_min: int = DEFAULT_ENTITY_MIN  # Mindestdauer in Sekunden (ADR 0022)
+    # „Nur in dieser Zeit“ für „alle weg“ (ADR 0022, Nachtrag 0.75)
+    away_from: time | None = None
+    away_until: time | None = None
+    away_days: frozenset[str] = frozenset()
+    away_schedule: str | None = None
+
+    @property
+    def away_limited(self) -> bool:
+        """„Alle weg“ schaltet nur zu bestimmten Zeiten scharf."""
+        return bool(self.away_schedule or (self.away_from and self.away_until) or self.away_days)
 
     @property
     def away_sources(self) -> tuple[str, ...]:
@@ -97,6 +112,7 @@ def parse_automation(options: Mapping[str, Any], profile_id: str) -> AutoConfig:
     if not isinstance(stored, Mapping):
         return AutoConfig()
     days = stored.get("auto_weekdays", [])
+    away_days = stored.get("auto_away_days", [])
     persons = stored.get("auto_away_persons", [])
     delay = stored.get("auto_away_delay", DEFAULT_AWAY_DELAY)
     try:
@@ -119,6 +135,12 @@ def parse_automation(options: Mapping[str, Any], profile_id: str) -> AutoConfig:
         away_entity=_entity(stored.get("auto_away_entity")),
         away_entity_state=_away_state(stored.get("auto_away_entity_state")),
         away_entity_min=_entity_min(stored.get("auto_away_entity_min")),
+        away_from=parse_time(stored.get("auto_away_from")),
+        away_until=parse_time(stored.get("auto_away_until")),
+        away_days=frozenset(d for d in away_days if d in WEEKDAYS)
+        if isinstance(away_days, list)
+        else frozenset(),
+        away_schedule=_schedule(stored.get("auto_away_schedule")),
     )
 
 
@@ -196,6 +218,37 @@ def disarm_due(config: AutoConfig, weekday_index: int) -> bool:
     if is_active_day(config, weekday_index):
         return True
     return overnight(config) and is_active_day(config, (weekday_index - 1) % 7)
+
+
+def away_time_open(config: AutoConfig, now: datetime, schedule_state: str | None = None) -> bool:
+    """Darf „alle weg“ jetzt scharf schalten? („Nur in dieser Zeit“, Nachtrag 0.75)
+
+    ``now``: Ortszeit. ``schedule_state``: Zustand des Zeitplans ``away_schedule``.
+    Ohne Einschränkung immer. Mit Zeitplan nur, solange er „on“ ist – unbekannt oder nicht
+    verfügbar heißt nein (lieber nicht scharf als zur falschen Zeit). Ein Fenster über Mitternacht
+    (z. B. 22:00–02:00) gehört zum Tag, an dem es beginnt: Freitag 22:00–02:00 gilt auch
+    Samstag 01:00. Gleiche Uhrzeit für Beginn und Ende heißt den ganzen Tag.
+    """
+    if config.away_schedule:
+        return schedule_state == "on"
+    day = now.weekday()
+    start, end = config.away_from, config.away_until
+    if start is None or end is None:
+        return is_away_day(config, day)
+    current = now.time().replace(tzinfo=None)
+    if start == end:
+        return is_away_day(config, day)
+    if start < end:
+        return start <= current < end and is_away_day(config, day)
+    # über Mitternacht
+    if current >= start:
+        return is_away_day(config, day)
+    return current < end and is_away_day(config, (day - 1) % 7)
+
+
+def is_away_day(config: AutoConfig, weekday_index: int) -> bool:
+    """Tage für „Nur in dieser Zeit“ (leer = täglich). 0 = Montag."""
+    return not config.away_days or WEEKDAYS[weekday_index] in config.away_days
 
 
 def all_away(person_states: Iterable[str | None]) -> bool:

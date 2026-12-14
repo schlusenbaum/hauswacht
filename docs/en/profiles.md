@@ -102,6 +102,7 @@ Both in one profile is no longer possible. For both, create two profiles:
 | On these days | Days on which the times apply; empty = every day. Overnight see [below](#times-overnight-and-manual-arming) |
 | Arm when all of these persons are away | If all selected persons are surely away, the profile is armed **at once** – if the last person is confirmed away within the confirmation window (*from 0.67*, see [confirmation window](#confirmation-window)) |
 | Confirmation window | Default 15 minutes (until 0.66 this field was the "delay" and ran **after** the confirmation). Starts with the last person's first "away". If someone comes back, nothing is switched |
+| Only during this time | When "everyone away" may arm: around the clock (default), a time window with days, or a schedule, see [below](#only-during-this-time) (*from 0.75*) |
 
 Safety rules:
 
@@ -196,6 +197,38 @@ profile what applies (*from 0.67*):
 
 Instead of arming automatically, Hauswacht can also just remind you: see
 [Reminder "everyone away"](notifications.md#reminder-everyone-away-system-disarmed).
+
+### Only during this time
+
+*From 0.75.* Below "Arm when all of these persons are away" you set **when** "everyone away" may
+arm. This is a condition, not a trigger: the profile still arms because everyone left – just not
+at any time of day.
+
+| Choice | Effect |
+|---|---|
+| around the clock | default, as before |
+| time window | from–until, plus the days (none ticked = daily). Overnight works, e.g. 22:00–02:00 – the night belongs to the day it starts |
+| by schedule | a schedule helper for different times per weekday. Allowed while it is "on". Unknown or unavailable means: not allowed |
+
+*Example:* "Away" with Anna and Ben, time window 08:00–10:00, Mon–Fri.
+
+| What happens | Result |
+|---|---|
+| Anna and Ben leave on Tuesday at 08:20 | armed as soon as both are surely away |
+| Both have been away since 07:40 | armed at 08:00 – Hauswacht checks again when the window starts |
+| Both leave on Saturday at 09:00 or on Tuesday at 11:00 | nothing – event `AutoArmOutsideTime` |
+| It is 10:00, "Away" is armed | stays armed until someone returns – the end is not a "disarm at" |
+
+Good to know:
+
+- The [confirmation window](#confirmation-window) still counts from leaving, not from the start
+  of the time. If both left at 07:40 but Ben is only confirmed away at 08:30 (with a 15-minute
+  window), the window expires – as always.
+- If the system is disarmed by hand while everyone is away, it stays that way – even if the time
+  starts afterwards (see safety rules above).
+- If another profile such as "Night" ends by itself while everyone is away but outside the time,
+  "Away" waits until the time starts.
+- Without start or end the profile cannot be saved. Time window and schedule cannot be combined.
 
 ### Times, overnight and manual arming
 

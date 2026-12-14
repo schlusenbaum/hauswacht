@@ -417,6 +417,11 @@ def _automation(options: Mapping[str, Any], pid: str | None) -> dict[str, Any]:
         "auto_away_delay": auto.away_delay,
         "auto_away_entity": auto.away_entity,
         "auto_away_entity_state": auto.away_entity_state,
+        # „Nur in dieser Zeit“ (Nachtrag 0.75) – der Assistent ändert sie nicht, sie bleiben
+        "auto_away_from": _hhmm(auto.away_from),
+        "auto_away_until": _hhmm(auto.away_until),
+        "auto_away_days": sorted(auto.away_days),
+        "auto_away_schedule": auto.away_schedule,
     }
 
 

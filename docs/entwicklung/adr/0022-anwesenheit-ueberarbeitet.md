@@ -313,3 +313,33 @@ Integrationstests mit Home Assistant für:
   Profile mit Uhrzeit und „alle weg“ laufen weiter, müssen beim nächsten Speichern aber auf eine
   Art festgelegt werden (Punkt 3). Das steht in den Hinweisen zum Update.
 - Oberfläche, Szenario-Vorschau, „Was wäre wenn“, Check-up und Doku (de/en) werden angepasst.
+
+## Nachtrag 0.75.0: „Nur in dieser Zeit“ für „alle weg“
+
+- Status: angenommen (geplant 0.75.0)
+- Datum: 2026-12-14
+- Anlass: Wunsch, „alle weg“ nur zu bestimmten Zeiten scharf schalten zu lassen, z. B. nur
+  werktags 08:00–10:00 – als einfaches Zeitfenster oder mit Zeitplan-Helfer.
+
+### Entscheidung
+
+Neues, optionales Feld bei „Scharf, wenn alle weg“: **rund um die Uhr** (Standard, wie bisher),
+**Zeitfenster** (von–bis, dazu Tage; auch über Mitternacht) **oder Zeitplan-Helfer** (an =
+erlaubt). Gespeichert als `auto_away_from`, `auto_away_until`, `auto_away_days`,
+`auto_away_schedule` – eigene Schlüssel, damit alte Werte von `auto_weekdays` nichts einschränken.
+
+- Es ist eine **Bedingung**, kein Auslöser. Punkt 3 („entweder Uhrzeit oder Anwesenheit“) bleibt:
+  Das Profil zählt weiter als „wenn alle weg“, nicht als „nach Uhrzeit“.
+- **Beginn:** Sind beim Beginn schon alle weg, wird geprüft und scharf geschaltet – wie beim Ende
+  eines anderen Profils (Punkt 1). Bestätigungsfenster und Mindestdauer zählen weiter ab dem
+  Weggehen.
+- **Ende:** Das Profil bleibt scharf, bis jemand zurückkommt. Kein „Unscharf um“.
+- **Außerhalb:** Nichts wird geschaltet und nichts als erledigt vermerkt; einmal je Weggehen das
+  Ereignis `AutoArmOutsideTime`. Unscharf von Hand (Punkt 2) gilt unverändert.
+- Fenster über Mitternacht gehört zum Tag, an dem es beginnt. Ein Zeitplan, der unbekannt oder
+  nicht verfügbar ist, erlaubt nichts (sichere Seite).
+
+### Folgen
+
+- Bestehende Profile ändern sich nicht (leer = rund um die Uhr).
+- Szenario-Vorschau und „Was wäre wenn“ berücksichtigen die Zeit noch nicht.
