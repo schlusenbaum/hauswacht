@@ -120,6 +120,11 @@ def _profile(options: Any, pid: str) -> dict[str, Any]:
             "auto_away_entity": auto.away_entity,
             "auto_away_entity_state": auto.away_entity_state,
             "auto_away_entity_min": auto.away_entity_min,
+            # „Nur in dieser Zeit“ (ADR 0022, Nachtrag 0.75)
+            "auto_away_from": _time(auto.away_from),
+            "auto_away_until": _time(auto.away_until),
+            "auto_away_days": sorted(auto.away_days, key=WEEKDAYS.index),
+            "auto_away_schedule": auto.away_schedule,
         },
         # Profil an/aus und Automatik an/aus (ADR 0023)
         "enabled": profile_enabled(options, pid),
@@ -318,6 +323,10 @@ def build_profile_settings(hass: HomeAssistant, main: Any) -> dict[str, Any]:
                 "auto_away_entity": None,
                 "auto_away_entity_state": "on",
                 "auto_away_entity_min": 60,
+                "auto_away_from": None,
+                "auto_away_until": None,
+                "auto_away_days": [],
+                "auto_away_schedule": None,
             },
             "enabled": True,
             "auto_enabled": True,

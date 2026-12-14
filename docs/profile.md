@@ -104,6 +104,7 @@ Beides in einem Profil geht nicht mehr. Für beides legst du zwei Profile an:
 | An diesen Tagen | Tage, an denen die Uhrzeiten gelten; leer = täglich. Über Nacht siehe [unten](#uhrzeiten-über-nacht-und-scharf-von-hand) |
 | Scharf, wenn alle diese Personen weg sind | Sind alle gewählten Personen sicher weg, wird **sofort** scharf geschaltet – wenn die letzte Person innerhalb des Bestätigungsfensters bestätigt weg ist (*ab 0.67*, siehe [Bestätigungsfenster](#bestätigungsfenster)) |
 | Bestätigungsfenster | Standard 15 Minuten (bis 0.66 hieß das Feld „Wartezeit“ und lief **nach** der Bestätigung). Beginnt mit dem ersten „weg“ der letzten Person. Kommt jemand zurück, wird nichts geschaltet |
+| Nur in dieser Zeit | Wann „alle weg“ scharf schalten darf: rund um die Uhr (Standard), ein Zeitfenster mit Tagen oder ein Zeitplan, siehe [unten](#nur-in-dieser-zeit) (*ab 0.75*) |
 
 Sicherheitsregeln:
 
@@ -199,6 +200,39 @@ Damit du im Profil siehst, was gilt (*ab 0.67*):
 
 Statt automatisch scharf zu schalten, kann Hauswacht auch nur erinnern: siehe
 [Erinnerung „Alle weg“](benachrichtigungen.md#erinnerung-alle-weg-anlage-unscharf).
+
+### Nur in dieser Zeit
+
+*Ab 0.75.* Unter „Scharf, wenn alle diese Personen weg sind“ legst du fest, **wann** „alle weg“
+scharf schalten darf. Das ist eine Bedingung, kein Auslöser: Geschaltet wird weiter, weil alle
+gegangen sind – nur eben nicht zu jeder Uhrzeit.
+
+| Auswahl | Wirkung |
+|---|---|
+| rund um die Uhr | Standard, wie bisher |
+| Zeitfenster | Von–bis, dazu die Tage (keiner angehakt = täglich). Über Mitternacht geht, z. B. 22:00–02:00 – die Nacht gehört zum Tag, an dem sie beginnt |
+| nach Zeitplan | Ein Zeitplan-Helfer für je Wochentag andere Zeiten. Erlaubt ist, solange er „an“ ist. Unbekannt oder nicht verfügbar heißt: nicht erlaubt |
+
+*Beispiel:* „Abwesend“ mit Anna und Ben, Zeitfenster 08:00–10:00, Mo–Fr.
+
+| Was passiert | Ergebnis |
+|---|---|
+| Anna und Ben fahren am Dienstag um 08:20 los | scharf, sobald beide sicher weg sind |
+| Beide sind schon seit 07:40 weg | um 08:00 scharf – Hauswacht prüft beim Beginn des Fensters nach |
+| Beide gehen am Samstag um 09:00 oder am Dienstag um 11:00 | nichts – Ereignis `AutoArmOutsideTime` |
+| Es ist 10:00, „Abwesend“ ist scharf | bleibt scharf, bis jemand zurückkommt – das Ende ist kein „Unscharf um“ |
+
+Gut zu wissen:
+
+- Das [Bestätigungsfenster](#bestätigungsfenster) zählt weiter ab dem Weggehen, nicht ab dem
+  Beginn der Zeit. Sind beide um 07:40 los, aber Ben erst um 08:30 bestätigt weg (bei 15 Minuten
+  Fenster), verfällt das Fenster – wie sonst auch.
+- Wird die Anlage von Hand unscharf geschaltet, während alle weg sind, bleibt es dabei – auch
+  wenn danach die Zeit beginnt (siehe Sicherheitsregeln oben).
+- Endet ein anderes Profil wie „Nacht“ von selbst, während alle weg sind, aber außerhalb der
+  Zeit, wartet „Abwesend“ bis zum Beginn der Zeit.
+- Fehlt Beginn oder Ende, lässt sich das Profil nicht speichern. Zeitfenster und Zeitplan gehen
+  nicht zusammen.
 
 ### Uhrzeiten, über Nacht und „scharf von Hand“
 

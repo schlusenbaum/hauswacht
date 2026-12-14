@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import logging
 from collections import deque
-from datetime import datetime
+from datetime import datetime, time
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
@@ -38,6 +38,7 @@ from .const import OPT_HOMECOMING_SIGNALS, OPT_HOMECOMING_SSIDS
 from .core.approach import NOISE_WINDOW, noisy
 from .core.automation import (
     AutoConfig,
+    away_time_open,
     combine,
     disarm_due,
     entity_away_value,
@@ -138,6 +139,7 @@ DECISION_KINDS = frozenset(
         "AutoArmExpired",
         "AutoArmCancelled",
         "AutoArmWaiting",
+        "AutoArmOutsideTime",
         "AutoArmRecheck",
         "ReturnTooShort",
     }
@@ -270,8 +272,23 @@ class AutomationRunner:
                         second=cfg.disarm_time.second,
                     )
                 )
+            # „Nur in dieser Zeit“ (Nachtrag 0.75): beim Beginn des Fensters „alle weg“ neu prüfen
+            if cfg.away_sources and (cfg.away_from or cfg.away_days) and not cfg.away_schedule:
+                start = cfg.away_from or time(0, 0)
+                self._unsubs.append(
+                    async_track_time_change(
+                        self.hass,
+                        self._on_away_open,
+                        hour=start.hour,
+                        minute=start.minute,
+                        second=start.second,
+                    )
+                )
         persons = self.engine.persons
-        schedules = sorted({cfg.schedule for cfg in self.configs.values() if cfg.schedule})
+        schedules = sorted(
+            {cfg.schedule for cfg in self.configs.values() if cfg.schedule}
+            | {cfg.away_schedule for cfg in self.configs.values() if cfg.away_schedule}
+        )
         if schedules:
             self._unsubs.append(
                 async_track_state_change_event(self.hass, schedules, self._on_schedule)
@@ -456,6 +473,10 @@ class AutomationRunner:
             seconds = (next_event - dt_util.now()).total_seconds()
         elif isinstance(next_event, str) and (parsed := dt_util.parse_datetime(next_event)):
             seconds = (parsed - dt_util.now()).total_seconds()
+        opened = new is not None and new.state == "on" and (old is None or old.state != "on")
+        # „Nur in dieser Zeit“ per Zeitplan (Nachtrag 0.75): Fenster beginnt – neu prüfen
+        if opened and any(cfg.away_schedule == entity_id for cfg in self.configs.values()):
+            self._evaluate_now()
         action = schedule_action(old.state if old else None, new.state if new else None, seconds)
         if action is None:
             return
@@ -466,6 +487,23 @@ class AutomationRunner:
                 self.auto_arm(profile_id, REASON_SCHEDULE)
             else:
                 self.auto_disarm(profile_id, REASON_SCHEDULE)
+
+    @callback
+    def _on_away_open(self, _now: datetime) -> None:
+        """Ein Fenster „Nur in dieser Zeit“ beginnt: sind schon alle weg, jetzt scharf."""
+        self._evaluate_now()
+
+    def _away_closed(self) -> set[str]:
+        """Profile, deren „alle weg“ gerade nicht scharf schalten darf (Nachtrag 0.75)."""
+        now = dt_util.now()
+        closed: set[str] = set()
+        for pid, cfg in self.configs.items():
+            if not cfg.away_limited:
+                continue
+            schedule = self._state(cfg.away_schedule) if cfg.away_schedule else None
+            if not away_time_open(cfg, now, schedule):
+                closed.add(pid)
+        return closed
 
     # --- Anwesenheit ----------------------------------------------------------
 
@@ -881,7 +919,7 @@ class AutomationRunner:
         first = {person: self._first_left(person) for person in current}
         alarm = self._alarm()
         self._check_conflicts(assessed, now, alarm)
-        self._run(self.engine.presence(current, now, alarm, first))
+        self._run(self.engine.presence(current, now, alarm, first, self._away_closed()))
         self._memory_changed()
         shown = tuple(sorted(p for p in self.conflicts.active if self.conflicts.shown(p)))
         # Anzeige (Testkarte, Einstellungsseite) nur bei einer Änderung auffrischen

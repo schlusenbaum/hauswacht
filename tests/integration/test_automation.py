@@ -1235,3 +1235,40 @@ async def test_return_while_unloaded_disarms(
     types = [d["type"] for d in _presence(hass)["decisions"]]
     assert "AutoArmed" in types
     await _later(hass, 3)  # Schonfrist nach dem Start ablaufen lassen
+
+
+# --- Nachtrag 0.75 (ADR 0022): „Nur in dieser Zeit“ für „alle weg“ --------------------
+
+
+async def test_away_only_in_schedule_waits_and_arms_when_it_starts(hass: HomeAssistant) -> None:
+    """Alle weg außerhalb des Zeitplans: nicht scharf, Hinweis; beginnt der Zeitblock, während
+    noch alle weg sind, wird scharf geschaltet. Ende des Blocks schaltet nicht unscharf."""
+    hass.states.async_set(SCHEDULE, "off")
+    hass.states.async_set(A, "home")
+    hass.states.async_set(B, "home")
+    await setup_entry(
+        hass,
+        make_entry(
+            {
+                "presence_leave_mode": {A: "ha", B: "ha"},
+                "profiles": {
+                    "away": {
+                        "exit_delay": 0,
+                        "auto_away_persons": [A, B],
+                        "auto_away_schedule": SCHEDULE,
+                    },
+                },
+            }
+        ),
+    )
+    events = async_capture_events(hass, EVENT_HAUSWACHT)
+    await _person(hass, A, "not_home")
+    await _person(hass, B, "not_home")
+    await _later(hass, 2)  # Mindestdauer
+    assert panel_state(hass) == AlarmControlPanelState.DISARMED
+    assert [e for e in events if e.data["type"] == "AutoArmOutsideTime"]
+    await _schedule(hass, "on", next_in=3600)
+    await hass.async_block_till_done()
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
+    await _schedule(hass, "off", next_in=3600)
+    assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
