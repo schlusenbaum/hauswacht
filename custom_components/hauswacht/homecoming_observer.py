@@ -634,7 +634,16 @@ class HomecomingObserver:
         Für die Heimkehr-Auswertung nur ab ``since`` (nach "Heimkommen zurücksetzen" bleiben
         ältere Heimkehrten gespeichert, weil das Weggehen mit ihnen die Rückkehr erkennt).
         ``everything``: alles Gespeicherte (für die Messung "Weggehen").
+
+        Zwischengespeichert bis zur nächsten Änderung: Der Heimkehr-Sensor fragt das bei jeder
+        Aktualisierung mehrfach ab (0.75: sonst über eine halbe Sekunde auf dem Raspberry Pi).
         """
+        key = (self._rev, self.since)
+        return self._cached(  # type: ignore[no-any-return]
+            "parsed_all" if everything else "parsed", key, lambda: self._parse(everything)
+        )
+
+    def _parse(self, everything: bool) -> tuple[list[Arrival], list[DoorOpening]]:
         start = 0.0 if everything or self.since is None else float(self.since)
         arrivals = [
             Arrival(
@@ -713,13 +722,19 @@ class HomecomingObserver:
         return local.strftime(fmt + (":%S" if seconds else ""))
 
     def names(self) -> dict[str, str]:
+        # Namen können sich ändern (Umbenennen) – höchstens eine Minute alt
+        key = (self._rev, self.since, self.lang, int(dt_util.utcnow().timestamp() // 60))
+        return self._cached("names", key, self._names)  # type: ignore[no-any-return]
+
+    def _names(self) -> dict[str, str]:
         names: dict[str, str] = {}
         arrivals, doors = self._parsed()
         lang = self.lang
-        seen = [(a.person, a.source) for a in arrivals] + [
+        # Jede Quelle nur einmal nachschlagen (vorher je Eintrag: Tausende Abfragen)
+        seen = {(a.person, a.source) for a in arrivals} | {
             (str(d["person"]), str(d["source"])) for d in self.departures
-        ]
-        for owner, source in seen:
+        }
+        for owner, source in sorted(seen):
             person = plain_name(self.hass, owner)
             if source == owner:
                 names[source] = tr(lang, "hc_overall", person=person)
@@ -727,8 +742,8 @@ class HomecomingObserver:
                 names[source] = tr(lang, "hc_earliest", person=person)
             else:
                 names[source] = f"{person} – {plain_name(self.hass, source)}"
-        for door in doors:
-            names[door.sensor] = display_name(self.hass, door.sensor)
+        for sensor in {door.sensor for door in doors}:
+            names[sensor] = display_name(self.hass, sensor)
         return names
 
     def _windows(self, arrivals: list[Arrival]) -> dict[str, int]:
@@ -758,16 +773,21 @@ class HomecomingObserver:
         return max(0.0, (dt_util.utcnow().timestamp() - self.since) / 86400)
 
     def recent(self) -> list[str]:
-        arrivals, doors = self._parsed()
         names = self.names()
-        overall = [a for a in arrivals if a.source == a.person]
-        verdicts = judge(overall, doors)[-RECENT:]
+        verdicts = self._overall_verdicts()[-RECENT:]
         return [
             f"{self._when(v.arrival.at, year=False)} " + describe(v, names, self.lang)
             for v in reversed(verdicts)
         ]
 
     def attributes(self) -> dict[str, Any]:
+        """Attribute des Heimkehr-Sensors – neu berechnet nur nach einer Änderung oder
+        spätestens nach einer Minute (Tage, offene Pausen hängen von „jetzt“ ab)."""
+        now = int(dt_util.utcnow().timestamp() // 60)
+        key = (self._rev, self.since, self.departure_since, self.enabled, self.lang, now)
+        return self._cached("attributes", key, self._attributes)  # type: ignore[no-any-return]
+
+    def _attributes(self) -> dict[str, Any]:
         names = self.names()
         return {
             "enabled": self.enabled,
@@ -891,8 +911,16 @@ class HomecomingObserver:
     def summary(self) -> int | None:
         if not self.enabled:
             return None
-        arrivals, doors = self._parsed()
-        return len(judge([a for a in arrivals if a.source == a.person], doors))
+        return len(self._overall_verdicts())
+
+    def _overall_verdicts(self) -> list[Any]:
+        """Heimkehrten „gesamt“ je Person mit Tür – für Zähler und „zuletzt“."""
+
+        def compute() -> list[Any]:
+            arrivals, doors = self._parsed()
+            return judge([a for a in arrivals if a.source == a.person], doors)
+
+        return self._cached("overall", (self._rev, self.since), compute)  # type: ignore[no-any-return]
 
     def report_text(self) -> str:
         """Bericht als Markdown (Benachrichtigung und Download)."""
