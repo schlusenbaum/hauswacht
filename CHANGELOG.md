@@ -4,6 +4,17 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.0b2] - 2026-12-14
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b1, dazu:
+
+### Behoben
+
+- Der Sensor „Heimkehr-Beobachtung“ rechnete bei jeder Aktualisierung die ganze Auswertung neu
+  und schlug jeden Namen tausendfach nach. Home Assistant meldete deshalb beim Start „took 0.6
+  seconds“. Jetzt wird nur neu gerechnet, wenn neue Messwerte da sind (spätestens nach einer
+  Minute), und jeder Name nur einmal nachgeschlagen.
+
 ## [0.75.0b1] - 2026-12-14
 
 **„Alle weg“ nur zu bestimmten Zeiten**
