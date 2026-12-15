@@ -72,6 +72,10 @@ class Facts:
     inverted: Mapping[str, tuple[bool, str]] = field(default_factory=dict)
     # Personen der Automatik (für „kein Weg gewählt“, Nachtrag 0.68)
     persons: tuple[str, ...] = ()
+    # Brand-/Hitzemelder, die seit über FIRE_STUCK_SECONDS „an“ sind (0.75): Entität ->
+    # (Sekunden, Geräteklasse). Solange sperrt Hauswacht alle Einbruchsirenen – oft ein falsch
+    # eingestufter Sensor (z. B. Heizung „Sommerbetrieb“ als Hitze).
+    fire_stuck: Mapping[str, tuple[float, str]] = field(default_factory=dict)
 
     def name(self, entity_id: str) -> str:
         return self.names.get(entity_id, entity_id)

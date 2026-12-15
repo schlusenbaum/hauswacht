@@ -303,7 +303,7 @@ Türbeleg`, `Neustart`.
 
 | `type` | Wann | Felder |
 |---|---|---|
-| `SirenDecision` | Hauswacht hat über Sirenen entschieden | `action` (`activate`, `stop`, `stop_restored` = nach Neustart aus), `sent` (angesteuerte Sirenen), `blocked` (Sirene → Grund: `test_mode`, `hardware_disabled`, `fire_lock`, `unknown_device`, `not_allowed_for_burglar`, `no_burglar_tone`, …) |
+| `SirenDecision` | Hauswacht hat über Sirenen entschieden | `action` (`activate`, `stop`, `stop_restored` = nach Neustart aus), `sent` (angesteuerte Sirenen), `blocked` (Sirene → Grund: `test_mode`, `hardware_disabled`, `fire_lock`, `unknown_device`, `not_allowed_for_burglar`, `no_burglar_tone`, …), bei `fire_lock` zusätzlich `fire_sources` (welche Melder Brand/Hitze melden, *ab 0.75*) |
 | `SirenTest` | Schritt eines [Sirenentests](sirenen.md) | `step` (`started`, `stopped`, `blocked`, `result`), `siren`, je nach Schritt `by`, `seconds`, `volume`, `reason`, `heard` |
 
 ### Für die Fehlersuche

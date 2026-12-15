@@ -546,6 +546,62 @@ actions:
       until: "{{ trigger.calendar_event.end }}"
 ```
 
+### Andere Alarmanlage steuert Hauswacht
+
+Du hast schon eine Alarmanlage (z. B. ABUS Secvest) in Home Assistant und willst, dass ein
+Hauswacht-Profil ihr folgt: Secvest scharf → „EG-Überwachung“ scharf, Secvest unscharf → wieder
+unscharf. Fest eingebaut ist das nicht, mit einer Automation aber schnell gemacht:
+
+```yaml
+alias: Hauswacht folgt Secvest EG
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.secvest_eg
+    to: armed_away
+    not_from: [unknown, unavailable]
+    id: scharf
+  - trigger: state
+    entity_id: alarm_control_panel.secvest_eg
+    to: disarmed
+    not_from: [unknown, unavailable]
+    id: unscharf
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: scharf
+          - condition: state
+            entity_id: alarm_control_panel.hauswacht
+            state: disarmed
+        sequence:
+          - action: hauswacht.arm
+            target:
+              entity_id: alarm_control_panel.hauswacht
+            data:
+              profile: EG-Überwachung
+      - conditions:
+          - condition: trigger
+            id: unscharf
+          - condition: state
+            entity_id: alarm_control_panel.hauswacht
+            attribute: profile_name
+            state: EG-Überwachung
+        sequence:
+          - action: button.press
+            target:
+              entity_id: button.hauswacht_unscharf_schalten
+```
+
+- `not_from: [unknown, unavailable]`: War die andere Anlage kurz nicht erreichbar und meldet sich
+  danach mit ihrem Zustand zurück, passiert nichts.
+- Unscharf wird nur, wenn gerade wirklich „EG-Überwachung“ scharf ist – ein von Hand scharf
+  geschaltetes „Nacht“ bleibt.
+- Das Profil geht mit Namen oder ID. Gibt es offene Melder, schaltet Hauswacht nicht scharf (wie
+  sonst auch); mit `confirm: true` unter `data` ginge es trotzdem.
+- Der Knopf „Unscharf schalten“ braucht keinen PIN – wer die Automation bearbeiten kann, ist
+  ohnehin Admin.
+
 ### Keypad-Code startet etwas
 
 Mit einem [Aktions-Code](bedienteile.md#aktions-codes) (z. B. 7777 + Haus) startest du beliebige

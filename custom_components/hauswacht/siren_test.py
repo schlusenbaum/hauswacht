@@ -161,8 +161,9 @@ class SirenTester:
         )
         if not decision.commands:
             why = decision.blocked[0].reason.value if decision.blocked else "blocked"
-            self._event(siren, "blocked", by=by, reason=why)
-            return {"started": False, "reason": why}
+            sources = self.runtime.sirens.last_result.get("fire_sources", [])
+            self._event(siren, "blocked", by=by, reason=why, fire_sources=sources)
+            return {"started": False, "reason": why, "fire_sources": sources}
         self.running = siren
         own_duration = self.runtime.sirens.capabilities(siren).duration
         window = siren_test_window(seconds, own_duration=own_duration)

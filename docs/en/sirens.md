@@ -256,7 +256,7 @@ reasons in plain language:
 |---|---|---|
 | `hardware_disabled` | real siren control is not enabled | Alarm devices → Edit sirens → enable |
 | `test_mode` | test mode is on | test mode off |
-| `fire_lock` | a smoke detector reports fire, or the fire state of a registered siren is unclear (sensor unavailable) | check the smoke detectors; in case of fire this is intended |
+| `fire_lock` | a binary sensor with device class smoke, gas, carbon monoxide or heat reports "on" (anywhere in Home Assistant), or the fire state of a registered siren is unclear (sensor unavailable). Which one is in `fire_sources` (*from 0.75*) | check the smoke detectors; in case of fire this is intended |
 | `no_burglar_tone` | the siren knows no burglar tone (or only fire tones) | [Tone per siren](#tone-per-siren) |
 | `cannot_limit` | the siren can neither take a duration nor be switched off | use another siren |
 | `invalid_duration` | the device's maximum duration is 0 | check the maximum duration on the device |
@@ -277,6 +277,12 @@ if you have separate sirens and not a single smoke detector is entered in Hauswa
 - Before Hauswacht switches a siren, it looks at **all** binary sensors in Home Assistant. If one
   with the device class **smoke, gas, carbon monoxide or heat** is currently "on", the fire lock
   applies. The detector does **not** need to be entered in Hauswacht.
+- **Misclassified sensors:** even a sensor that is not a fire detector at all but is classed as
+  "heat" in Home Assistant (e.g. a heating system's "summer mode") triggers the fire lock while
+  it is "on". Since 0.75 Hauswacht names the sensor (siren test, `last_siren_decision` →
+  `fire_sources`, debug log), and the check-up warns if such a detector has been "on" for more
+  than two hours. Fix: change the device class in Home Assistant (open the entity → Settings →
+  "Show as").
 - During the fire lock Hauswacht switches **no siren on and none off** – not even a burglary
   siren. This way a burglary siren never drowns out the fire alarm.
 - The burglary alarm itself still runs: the panel shows alarm, notifications go out, your own

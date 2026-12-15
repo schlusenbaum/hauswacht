@@ -178,7 +178,10 @@ Häufig:
 - Echte Sirenenansteuerung noch nicht freigegeben (Einstellungsseite → Alarmgeber → Sirenen bearbeiten).
 - Testmodus an.
 - Profil auf „Stiller Alarm“ oder ohne Sirenen.
-- Brandsperre: ein Rauchmelder meldet Brand oder ist nicht verfügbar.
+- Brandsperre: ein Rauchmelder meldet Brand oder ist nicht verfügbar – oder ein Sensor ist in
+  Home Assistant fälschlich als „Hitze“ (oder Rauch, Gas, CO) eingestuft und gerade „an“, z. B.
+  „Sommerbetrieb“ einer Heizung. Welcher, steht in `fire_sources`; Abhilfe unter
+  [Brandschutz](sirenen.md#gilt-immer).
 - `no_burglar_tone`: Die Sirene hat eigene Tonnamen (z. B. Homematic IP Alarmsirene) – Ton unter
   [Ton je Sirene](sirenen.md#ton-je-sirene) festlegen.
 - Die Sirene lässt sich nicht begrenzen, siehe

@@ -12,7 +12,7 @@ from ..presence_rules import (
     parse_presence_rules,
     triggered,
 )
-from .base import OP_REMOVE, OP_SET, TIP, WARNING, Facts, _finding, _fix
+from .base import OP_REMOVE, OP_SET, TIP, WARNING, Facts, _duration, _finding, _fix
 from .presence import (
     USE_AWAY_IGNORED,
     _approach_checks,
@@ -33,6 +33,29 @@ def _push_entry(options: Mapping[str, Any], lang: str) -> list[dict[str, Any]]:
     if enabled(options, NotifyEvent.ENTRY, push_disarm=True):
         return []
     return [_finding("push_entry_off", WARNING, lang, key="push_entry_off")]
+
+
+FIRE_CLASS_NAMES = {
+    "de": {"smoke": "Rauch", "gas": "Gas", "carbon_monoxide": "Kohlenmonoxid", "heat": "Hitze"},
+    "en": {"smoke": "smoke", "gas": "gas", "carbon_monoxide": "carbon monoxide", "heat": "heat"},
+}
+
+
+def _fire_stuck(facts: Facts, lang: str) -> list[dict[str, Any]]:
+    """Brand-/Hitzemelder seit Stunden „an“: sperrt alle Einbruchsirenen (0.75)."""
+    return [
+        _finding(
+            "fire_stuck",
+            WARNING,
+            lang,
+            key=entity,
+            entity=facts.name(entity),
+            entity_id=entity,
+            kind=FIRE_CLASS_NAMES[lang].get(device_class, device_class),
+            duration=_duration(seconds, lang),
+        )
+        for entity, (seconds, device_class) in sorted(facts.fire_stuck.items())
+    ]
 
 
 def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[str, Any]]:
@@ -79,6 +102,7 @@ def _system(options: Mapping[str, Any], facts: Facts, lang: str) -> list[dict[st
                 ],
             )
         )
+    found.extend(_fire_stuck(facts, lang))
     found.extend(_inverted(options, facts, lang))
     found.extend(_way_unset(options, facts, lang))
     for person in _configured_persons(options):
