@@ -57,6 +57,7 @@ from .core.homecoming import entry_stats as entry_stats_of
 from .core.presence_rules import MODE_HA, ha_value, parse_presence_rules
 from .core.presence_rules import person_signals as _signals
 from .core.profiles import active_options, profile_behaviour, profile_ids
+from .core.reactions import FIRE_DEVICE_CLASSES
 from .core.returning import parse_return
 from .core.scenarios import scenarios
 from .core.sensor_types import SensorType, default_type, excluded_sensors
@@ -150,6 +151,8 @@ def build_facts(
     names.update({e: plain_name(hass, e) for f in frozen.values() for e in f})
     for group in (doors, windows):
         names.update({e: plain_name(hass, e) for ids in group.values() for e in ids})
+    fire = _fire_stuck(hass)
+    names.update({e: plain_name(hass, e) for e in fire})
     return Facts(
         located=frozenset(p for p in persons if locatable(hass, p, _signals(options, p), geofence)),
         geofenced=frozenset(p for p in persons if _geofenced(hass, p, geofence)),
@@ -172,7 +175,25 @@ def build_facts(
         leave_needed=_leave_needed(main),
         inverted=_inverted(hass, options),
         persons=tuple(_automation_persons(options)),
+        fire_stuck=fire,
     )
+
+
+FIRE_STUCK_SECONDS = 2 * 3600  # so lange „an“ – vermutlich kein echter Brand (0.75)
+
+
+def _fire_stuck(hass: HomeAssistant) -> dict[str, tuple[float, str]]:
+    """Brand-/Hitzemelder, die seit über zwei Stunden „an“ sind (sperren alle Sirenen)."""
+    now = dt_util.utcnow()
+    found: dict[str, tuple[float, str]] = {}
+    for state in hass.states.async_all("binary_sensor"):
+        device_class = state.attributes.get("device_class")
+        if device_class not in FIRE_DEVICE_CLASSES or state.state != "on":
+            continue
+        seconds = (now - state.last_changed).total_seconds()
+        if seconds >= FIRE_STUCK_SECONDS:
+            found[state.entity_id] = (seconds, str(device_class))
+    return found
 
 
 def _automation_persons(options: Mapping[str, Any]) -> list[str]:

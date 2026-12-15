@@ -93,6 +93,8 @@ class SirenExecutor:
         self.restored: set[str] = set()
         self._unsub_retry: CALLBACK_TYPE | None = None
         self.last_result: dict[str, Any] = {}
+        # Brandmelder am selben Gerät je Sirene (für „wer sperrt?“, 0.75)
+        self._indicators: dict[str, list[str]] = {}
         # Aufruf, wenn sich die gemerkten Sirenen ändern (Runtime speichert dann)
         self.on_change: Callable[[], None] | None = None
         self.test_mode_now: Callable[[], bool] | None = None
@@ -176,8 +178,10 @@ class SirenExecutor:
     def devices(self) -> dict[str, SirenDevice]:
         registry = er.async_get(self.hass)
         devices: dict[str, SirenDevice] = {}
+        self._indicators = {}
         for siren in self.sirens:
             indicators: list[str | None] = []
+            own: list[str] = []
             max_state: str | None = None
             entry = registry.async_get(siren)
             if entry is not None and entry.device_id is not None:
@@ -188,10 +192,12 @@ class SirenExecutor:
                     if is_fire_indicator(sibling.entity_id, device_class):
                         # Deaktivierte Indikatoren haben keinen Zustand -> "unklar" -> Sperre
                         indicators.append(self._state(sibling.entity_id))
+                        own.append(sibling.entity_id)
                     elif sibling.entity_id.startswith("number.") and sibling.entity_id.endswith(
                         MAX_DURATION_SUFFIX
                     ):
                         max_state = self._state(sibling.entity_id)
+            self._indicators[siren] = own
             devices[siren] = SirenDevice(
                 key=siren,
                 entity_id=siren,
@@ -242,6 +248,18 @@ class SirenExecutor:
             if state.attributes.get("device_class") in FIRE_DEVICE_CLASSES and state.state == "on":
                 return FireIndicator.ACTIVE
         return FireIndicator.CLEAR
+
+    def fire_sources(self, sirens: Iterable[str] = ()) -> list[str]:
+        """Wer die Brandsperre auslöst (0.75): aktive Brand-/Hitzemelder irgendwo in Home Assistant
+        und unklare oder aktive Melder am Gerät der genannten Sirenen."""
+        found = [
+            state.entity_id
+            for state in self.hass.states.async_all("binary_sensor")
+            if state.attributes.get("device_class") in FIRE_DEVICE_CLASSES and state.state == "on"
+        ]
+        for siren in sirens:
+            found.extend(e for e in self._indicators.get(siren, []) if self._state(e) != "off")
+        return sorted(set(found))
 
     def guard_context(self, *, test_mode: bool) -> GuardContext:
         return GuardContext(
@@ -364,15 +382,21 @@ class SirenExecutor:
 
     @callback
     def _report(self, action: str, decision: GuardDecision) -> None:
+        fire = [b.device_key for b in decision.blocked if b.reason is BlockReason.FIRE_LOCK]
+        sources = self.fire_sources(fire) if fire else []
         _LOGGER.debug(
-            "Sirenen %s: gesendet %s, gesperrt %s",
+            "Sirenen %s: gesendet %s, gesperrt %s%s",
             action,
             [f"{c.action} {c.entity_id}" for c in decision.commands] or "-",
             {b.device_key: b.reason.value for b in decision.blocked} or "-",
+            f", Brandsperre durch {sources}" if sources else "",
         )
         self.last_result = {
             "action": action,
             "sent": [c.entity_id for c in decision.commands],
             "blocked": {b.device_key: b.reason.value for b in decision.blocked},
         }
+        if fire:
+            # Welche Melder die Brandsperre auslösen (0.75) – z. B. falsch als „Hitze“ eingestuft
+            self.last_result["fire_sources"] = sources
         self.fire_event({"type": "SirenDecision", **self.last_result})

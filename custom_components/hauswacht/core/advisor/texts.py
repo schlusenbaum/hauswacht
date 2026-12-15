@@ -164,6 +164,26 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "person's signals under System → Presence.",
         },
     },
+    "fire_stuck": {
+        "de": {
+            "text": "„{entity}“ ({entity_id}) meldet seit {duration} „{kind}“ – solange schaltet "
+            "Hauswacht keine Einbruchsirene (Brandsperre).",
+            "why": "Hauswacht wertet jeden Binärsensor in Home Assistant mit der Geräteklasse "
+            "Rauch, Gas, Kohlenmonoxid oder Hitze als Brandmelder – auch wenn er nicht in "
+            "Hauswacht eingetragen ist. Brand hat immer Vorrang. Ist das gar kein Brandmelder "
+            "(z. B. ein Heizungs-Statussensor „Sommerbetrieb“ als Hitze), ändere in Home "
+            "Assistant die Geräteklasse: Entität öffnen → Einstellungen → „Anzeigen als“.",
+        },
+        "en": {
+            "text": "“{entity}” ({entity_id}) has reported “{kind}” for {duration} – until then "
+            "Hauswacht does not switch on any intrusion siren (fire lock).",
+            "why": "Hauswacht treats every binary sensor in Home Assistant with the device class "
+            "smoke, gas, carbon monoxide or heat as a fire detector – even if it is not added to "
+            "Hauswacht. Fire always takes priority. If this is not a fire detector at all (e.g. "
+            "a heating status sensor “summer mode” classed as heat), change the device class in "
+            "Home Assistant: open the entity → Settings → “Show as”.",
+        },
+    },
     "presence_conflicts": {
         "de": {
             "text": "{person}: In den letzten 14 Tagen {count}× länger als {minutes} min "

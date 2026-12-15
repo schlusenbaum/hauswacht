@@ -35,6 +35,7 @@ from .core.siren_test import DEFAULT_SECONDS, DEFAULT_TONE, DEFAULT_VOLUME, TONE
 from .core.state_machine import AlarmState
 from .core.users import Action
 from .entity import HauswachtEntity
+from .names import display_name
 from .runtime import HauswachtConfigEntry, HauswachtRuntime
 from .siren_test import SirenTester
 
@@ -162,10 +163,14 @@ class _SirenTestMixin(HauswachtEntity):
             prewarn=tester.settings.prewarn,
         )
         if not result["started"]:
+            reason = str(result["reason"])
+            if sources := result.get("fire_sources"):
+                # Welcher Melder sperrt – z. B. ein als „Hitze“ eingestufter Heizungssensor (0.75)
+                reason += " – " + ", ".join(f"{display_name(self.hass, e)} ({e})" for e in sources)
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="siren_test_blocked",
-                translation_placeholders={"reason": str(result["reason"])},
+                translation_placeholders={"reason": reason},
             )
 
     async def async_siren_test_result(self, siren: str, heard: bool) -> None:

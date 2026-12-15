@@ -302,7 +302,7 @@ proof), `Neustart` (restart).
 
 | `type` | When | Fields |
 |---|---|---|
-| `SirenDecision` | Hauswacht decided about sirens | `action` (`activate`, `stop`, `stop_restored` = off after restart), `sent` (sirens controlled), `blocked` (siren → reason: `test_mode`, `hardware_disabled`, `fire_lock`, `unknown_device`, `not_allowed_for_burglar`, `no_burglar_tone`, …) |
+| `SirenDecision` | Hauswacht decided about sirens | `action` (`activate`, `stop`, `stop_restored` = off after restart), `sent` (sirens controlled), `blocked` (siren → reason: `test_mode`, `hardware_disabled`, `fire_lock`, `unknown_device`, `not_allowed_for_burglar`, `no_burglar_tone`, …), with `fire_lock` also `fire_sources` (which detectors report fire/heat, *from 0.75*) |
 | `SirenTest` | Step of a [siren test](sirens.md) | `step` (`started`, `stopped`, `blocked`, `result`), `siren`, depending on the step `by`, `seconds`, `volume`, `reason`, `heard` |
 
 ### For troubleshooting

@@ -256,7 +256,7 @@ Die Gründe im Klartext:
 |---|---|---|
 | `hardware_disabled` | Echte Sirenenansteuerung ist nicht freigegeben | Alarmgeber → Sirenen bearbeiten → freigeben |
 | `test_mode` | Testmodus ist an | Testmodus aus |
-| `fire_lock` | Ein Rauchmelder meldet Brand, oder der Brandzustand einer registrierten Sirene ist unklar (Sensor nicht verfügbar) | Rauchmelder prüfen; bei Brand ist das gewollt |
+| `fire_lock` | Ein Binärsensor mit Geräteklasse Rauch, Gas, Kohlenmonoxid oder Hitze meldet „an“ (irgendwo in Home Assistant), oder der Brandzustand einer registrierten Sirene ist unklar (Sensor nicht verfügbar). Welcher, steht in `fire_sources` (*ab 0.75*) | Rauchmelder prüfen; bei Brand ist das gewollt. Ist es kein Brandmelder, die Geräteklasse ändern (siehe [Brandschutz](#gilt-immer)) |
 | `no_burglar_tone` | Die Sirene kennt keinen Einbruchton (oder nur Brandtöne) | [Ton je Sirene](#ton-je-sirene) |
 | `cannot_limit` | Die Sirene kann weder eine Dauer noch Ausschalten | Andere Sirene verwenden |
 | `invalid_duration` | Höchstdauer des Geräts ist 0 | Höchstdauer am Gerät prüfen |
@@ -277,6 +277,12 @@ du eigene Sirenen hast und kein einziger Rauchmelder in Hauswacht eingetragen is
 - Bevor Hauswacht eine Sirene schaltet, sieht es **alle** Binärsensoren in Home Assistant an. Ist
   einer mit der Geräteklasse **Rauch, Gas, Kohlenmonoxid oder Hitze** gerade „an“, herrscht
   Brandsperre. Der Melder muss dafür **nicht** in Hauswacht eingetragen sein.
+- **Falsch eingestufte Sensoren:** Auch ein Sensor, der gar kein Brandmelder ist, aber in Home
+  Assistant als „Hitze“ eingestuft ist (z. B. „Sommerbetrieb“ einer Heizung), löst die
+  Brandsperre aus, solange er „an“ ist. Seit 0.75 nennt Hauswacht den Sensor (Sirenentest,
+  `last_siren_decision` → `fire_sources`, Debug-Log), und der Check-up warnt, wenn ein solcher
+  Melder seit über zwei Stunden „an“ ist. Abhilfe: In Home Assistant die Geräteklasse ändern
+  (Entität öffnen → Einstellungen → „Anzeigen als“).
 - Während der Brandsperre schaltet Hauswacht **keine Sirene ein und keine aus** – auch keine
   Einbruchsirene. So übertönt eine Einbruchsirene nie den Feueralarm.
 - Der Einbruchalarm selbst läuft trotzdem: Das Bedienfeld zeigt Alarm, Benachrichtigungen gehen

@@ -279,6 +279,22 @@ def test_frozen_location_is_a_warning() -> None:
     assert "for 30 hours" in hours[0]["text"]
 
 
+def test_fire_sensor_on_for_hours_is_a_warning() -> None:
+    """0.75: ein „Hitze“-Sensor, der seit Stunden an ist (z. B. Heizung Sommerbetrieb), sperrt
+    alle Einbruchsirenen – der Check-up nennt ihn."""
+    heat = "binary_sensor.heizkreis_sommerbetrieb"
+    facts = _facts(fire_stuck={heat: (5 * 3600, "heat")}, names={**NAMES, heat: "Sommerbetrieb"})
+    found = advise(_options(), facts)
+    assert _codes(found) == ["fire_stuck"]
+    assert found[0]["level"] == WARNING
+    assert "Sommerbetrieb" in found[0]["text"]
+    assert heat in found[0]["text"]
+    assert "„Hitze“" in found[0]["text"]
+    assert "5 Stunden" in found[0]["text"]
+    en = advise(_options(), facts, "en")
+    assert "“heat”" in en[0]["text"]
+
+
 def test_own_trigger_is_a_warning_not_an_error() -> None:
     entity = "input_boolean.alle_weg"
     options = _options(auto_away_persons=[BEN], auto_away_entity=entity)

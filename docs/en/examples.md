@@ -542,6 +542,61 @@ actions:
       until: "{{ trigger.calendar_event.end }}"
 ```
 
+### Another alarm system controls Hauswacht
+
+You already have an alarm system (e.g. ABUS Secvest) in Home Assistant and want a Hauswacht
+profile to follow it: Secvest armed → "Ground floor" armed, Secvest disarmed → disarmed again.
+This is not built in, but quickly done with an automation:
+
+```yaml
+alias: Hauswacht follows Secvest ground floor
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.secvest_eg
+    to: armed_away
+    not_from: [unknown, unavailable]
+    id: armed
+  - trigger: state
+    entity_id: alarm_control_panel.secvest_eg
+    to: disarmed
+    not_from: [unknown, unavailable]
+    id: disarmed
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: armed
+          - condition: state
+            entity_id: alarm_control_panel.hauswacht
+            state: disarmed
+        sequence:
+          - action: hauswacht.arm
+            target:
+              entity_id: alarm_control_panel.hauswacht
+            data:
+              profile: Ground floor
+      - conditions:
+          - condition: trigger
+            id: disarmed
+          - condition: state
+            entity_id: alarm_control_panel.hauswacht
+            attribute: profile_name
+            state: Ground floor
+        sequence:
+          - action: button.press
+            target:
+              entity_id: button.hauswacht_disarm
+```
+
+- `not_from: [unknown, unavailable]`: if the other system was briefly unreachable and then reports
+  its state again, nothing happens.
+- It only disarms if "Ground floor" is really armed right now – a "Night" armed by hand stays.
+- The profile works with name or ID. If sensors are open, Hauswacht does not arm (as always); with
+  `confirm: true` under `data` it would arm anyway.
+- The "Disarm" button needs no PIN – whoever can edit the automation is an admin anyway.
+- The button's entity ID depends on your language; look it up on the Hauswacht device.
+
 ### A keypad code starts something
 
 With an [action code](control-devices.md#action-codes) (e.g. 7777 + Home) you start any

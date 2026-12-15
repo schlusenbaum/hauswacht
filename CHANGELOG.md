@@ -4,6 +4,25 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.0b3] - 2026-12-15
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b2, dazu:
+
+### Neu
+
+- Brandsperre nennt den Melder: Sperrt ein Brand-/Hitzemelder die Sirenen, steht er jetzt in
+  der Meldung des Sirenentests („fire_lock – Sommerbetrieb (binary_sensor.…)“), in
+  `last_siren_decision` → `fire_sources` und im Debug-Log.
+- Check-up warnt, wenn ein Binärsensor mit Geräteklasse Rauch, Gas, Kohlenmonoxid oder Hitze
+  seit über zwei Stunden „an“ ist – oft ein falsch eingestufter Sensor (z. B. „Sommerbetrieb“
+  einer Heizung als Hitze), der alle Einbruchsirenen sperrt. Die Brandsperre selbst bleibt
+  unverändert.
+
+### Doku
+
+- Beispiel „Andere Alarmanlage steuert Hauswacht“ (z. B. ABUS Secvest schaltet ein Profil).
+- Brandschutz und Fehlersuche: falsch eingestufte Sensoren und wie man die Geräteklasse ändert.
+
 ## [0.75.0b2] - 2026-12-14
 
 **„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b1, dazu:
