@@ -12,7 +12,9 @@ recipients and events", "Own texts" and [speech](#speech-speakers).
   They get every message for which no own recipients are set for the event.
 - **Entities only get title and text** ("– text only" in the selection): no buttons, no breaking
   through Do Not Disturb. Good as an additional channel (e.g. a family group); the Home Assistant
-  app stays the actual alarm signal. Speakers (announce/speak) do not appear here, they are under
+  app stays the actual alarm signal. **Telegram** always gets the message as plain text since
+  0.75 – whatever format (e.g. MarkdownV2) is set in the Telegram integration. Before, MarkdownV2
+  failed on characters such as "-" or ".". Speakers (announce/speak) do not appear here, they are under
   "Speech"; the duress alarm never goes to speakers.
 - **Each phone only once:** the Home Assistant app offers a service (`mobile_app_…`) for every
   phone and now also a notification entity. Hauswacht only shows the service – with the phone's

@@ -46,3 +46,40 @@ async def test_old_entity_target_goes_through_app_service(hass: HomeAssistant) -
     runtime.notifier.send_system("Titel", "Text")
     await hass.async_block_till_done()
     assert push
+
+
+async def test_telegram_entity_is_sent_as_plain_text(hass: HomeAssistant) -> None:
+    """0.75: Telegram mit „MarkdownV2“ scheiterte an „-“ im Text – Hauswacht sendet Klartext."""
+    bot = MockConfigEntry(domain="telegram_bot", data={})
+    bot.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "notify", "telegram_bot", "chat1", config_entry=bot, suggested_object_id="familie"
+    )
+    hass.states.async_set("notify.familie", "unknown")
+    telegram = async_mock_service(hass, "telegram_bot", "send_message")
+    plain = async_mock_service(hass, "notify", "send_message")
+    entry = make_entry({"notify_system": ["notify.familie"]})
+    await setup_entry(hass, entry)
+    entry.runtime_data.notifier.send_system("Hauswacht", "Tür offen – bitte prüfen (Flur).")
+    await hass.async_block_till_done()
+    assert plain == []
+    assert [c.data for c in telegram] == [
+        {
+            "entity_id": "notify.familie",
+            "title": "Hauswacht",
+            "message": "Tür offen – bitte prüfen (Flur).",
+            "parse_mode": "plain_text",
+        }
+    ]
+
+
+async def test_other_notify_entity_unchanged(hass: HomeAssistant) -> None:
+    hass.states.async_set("notify.mail", "unknown")
+    plain = async_mock_service(hass, "notify", "send_message")
+    entry = make_entry({"notify_system": ["notify.mail"]})
+    await setup_entry(hass, entry)
+    entry.runtime_data.notifier.send_system("Hauswacht", "Text")
+    await hass.async_block_till_done()
+    assert [c.data for c in plain] == [
+        {"entity_id": "notify.mail", "title": "Hauswacht", "message": "Text"}
+    ]
