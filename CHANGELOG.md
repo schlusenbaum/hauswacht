@@ -4,6 +4,16 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.0b4] - 2026-12-16
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b3, dazu:
+
+### Behoben
+
+- Telegram: Ist in der Telegram-Integration das Format „MarkdownV2“ eingestellt, kamen
+  Hauswacht-Nachrichten nicht an („character '-' is reserved and must be escaped“). Hauswacht
+  schickt Telegram-Nachrichten jetzt immer als Klartext – unabhängig von dieser Einstellung.
+
 ## [0.75.0b3] - 2026-12-15
 
 **„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b2, dazu:

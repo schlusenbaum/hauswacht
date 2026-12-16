@@ -78,7 +78,8 @@ def parse_state_words(value: Any) -> dict[str, str]:
     if isinstance(value, Mapping):
         pairs = list(value.items())
     elif isinstance(value, str):
-        pairs = [tuple(line.split(":", 1)) for line in value.splitlines() if ":" in line]  # type: ignore[misc]
+        parts = (line.partition(":") for line in value.splitlines())
+        pairs = [(key, rest) for key, sep, rest in parts if sep]
     else:
         return {}
     known = {d.value for d in Display}
