@@ -106,14 +106,14 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "nötig ({needed} s).",
             "why": "An der Tür {door} hat das Unscharfschalten bis zu {longest} s gedauert "
             "({count} Messungen). Mit Puffer sind das {needed} s. Ist die Zeit zu knapp, gibt es "
-            "Fehlalarme beim Heimkommen.",
+            "Fehlalarme beim Heimkommen.{largest}",
         },
         "en": {
             "text": "Profile {profile_name}: entry delay {delay} s is shorter than measured "
             "({needed} s).",
             "why": "At the door {door} disarming took up to {longest} s ({count} "
             "measurements). With a buffer that is {needed} s. If the time is too short, coming "
-            "home causes false alarms.",
+            "home causes false alarms.{largest}",
         },
     },
     "proof_too_short": {
@@ -122,14 +122,15 @@ TEXTS: Mapping[str, Mapping[str, Mapping[str, str]]] = {
             "von {person} nicht ({needed} s).",
             "why": "Das Handy von {person} hat nach dem Öffnen der Tür bis zu {longest} s "
             "gebraucht, um „zuhause“ zu melden ({count} Heimkehrten). Bei „{mode}“ entscheidet "
-            "genau dieses Signal – kommt es nach dem Ende der Eingangsverzögerung, gibt es Alarm.",
+            "genau dieses Signal – kommt es nach dem Ende der Eingangsverzögerung, gibt es Alarm."
+            "{largest}",
         },
         "en": {
             "text": "Profile {profile_name}: entry delay {delay} s is too short for the door proof "
             "of {person} ({needed} s).",
             "why": "After the door opened, the phone of {person} took up to {longest} s to "
             "report “home” ({count} homecomings). With “{mode}” exactly this signal decides – "
-            "if it comes after the entry delay ends, the alarm goes off.",
+            "if it comes after the entry delay ends, the alarm goes off.{largest}",
         },
     },
     "approach_without_direction": {
@@ -555,4 +556,13 @@ CONFLICT_WORDS: Mapping[str, Mapping[str, str]] = {
     "frozen": {"de": "die Ortung war eingefroren.", "en": "the location was frozen."},
     "away": {"de": "Hauswacht hatte einen Beleg.", "en": "Hauswacht had proof."},
     "": {"de": "unbekannt.", "en": "unknown."},
+}
+
+
+# Zusatz zu entry_too_short / proof_too_short: wann der größte Wert war (0.75)
+LARGEST_HINT: Mapping[str, str] = {
+    "de": " Der größte Wert war am {when}. War das ein Ausreißer (z. B. ein Test oder jemand "
+    "anderes an der Tür), kannst du ihn unter Messwerte „nicht mitzählen“.",
+    "en": " The largest value was on {when}. If that was an outlier (e.g. a test or someone "
+    "else at the door), you can set it to “don't count” under measurements.",
 }

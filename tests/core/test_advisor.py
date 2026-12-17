@@ -155,6 +155,18 @@ def test_too_few_measurements_say_nothing() -> None:
     assert advise(_options(entry_delay=30), _facts(entry_needed=measured)) == []
 
 
+def test_largest_value_is_named_with_its_time() -> None:
+    """0.75: der Hinweis nennt, wann der größte Wert war – zum Nachsehen/„nicht mitzählen“."""
+    options = _options(entry_delay=30, **{"return": {"mode": "door", "persons": [ANNA]}})
+    proof = {ANNA: Measured(seconds=60, longest=48, count=4, when="12.12. 20:34")}
+    found = advise(options, _facts(located=frozenset({ANNA}), proof_needed=proof))
+    assert "am 12.12. 20:34" in found[0]["why"]
+    assert "nicht mitzählen" in found[0]["why"]
+    plain = {ANNA: Measured(seconds=60, longest=48, count=4)}
+    found = advise(options, _facts(located=frozenset({ANNA}), proof_needed=plain))
+    assert "größte Wert" not in found[0]["why"]
+
+
 def test_measured_door_outside_profile_does_not_count() -> None:
     measured = {"binary_sensor.keller": Measured(seconds=90, longest=70, count=5)}
     assert advise(_options(entry_delay=30), _facts(entry_needed=measured)) == []

@@ -497,7 +497,7 @@ class HomecomingObserver:
 
     # --- Einzelne Messwerte nicht mitzählen (0.67) --------------------------------
 
-    def samples(self, limit: int = 20) -> dict[str, Any]:
+    def samples(self, limit: int = 50) -> dict[str, Any]:
         """Einzelwerte zum Prüfen: Heimkehrten (Tür → erstes Signal) je Person und Eingänge.
 
         ``id`` ist ``<Art>|<Zeit>|<Person oder Tür>``; ``ignored`` heißt „zählt nicht mit“.
@@ -515,7 +515,9 @@ class HomecomingObserver:
         ]
         _arr, doors = self._parsed()
         persons: dict[str, list[dict[str, Any]]] = {}
-        for verdict in judge(arrivals, doors, windows=self._windows(arrivals)):
+        for verdict in judge(
+            arrivals, doors, windows=self._windows(arrivals), leaving=self._leaving()
+        ):
             arrival = verdict.arrival
             persons.setdefault(arrival.person, []).append(
                 {
@@ -700,6 +702,24 @@ class HomecomingObserver:
             departures, arrivals, doors, dt_util.utcnow().timestamp(), self.doors_since
         )
 
+    def _leaving(self) -> dict[float, frozenset[str]]:
+        """Türen, durch die jemand gegangen ist (Türzeit → Personen) – aus „alle Signale“.
+
+        Solch eine Tür zählt nicht als Heimkehr-Beleg einer anderen Person, wenn deren Signal
+        erst danach kommt (0.75): Sonst galt z. B. die Tür, durch die Christian rausging, als
+        Heimkehr von Finja ein paar Minuten später.
+        """
+
+        def compute() -> dict[float, frozenset[str]]:
+            found: dict[float, set[str]] = {}
+            for verdict in self.departure_verdicts():
+                if verdict.door is not None and verdict.departure.source.endswith(EARLIEST):
+                    found.setdefault(verdict.door.at, set()).add(verdict.departure.person)
+            return {at: frozenset(people) for at, people in found.items()}
+
+        key = (self._rev, self.since, self.departure_since, self.doors_since)
+        return self._cached("leaving", key, compute)  # type: ignore[no-any-return]
+
     def whatif_data(self) -> tuple[list[DepartureVerdict], list[DoorOpening]]:
         """Weggehen-Bewertungen und Türöffnungen für „Was wäre wenn“ (ADR 0021)."""
         _arrivals, doors = self._parsed(everything=True)
@@ -756,7 +776,9 @@ class HomecomingObserver:
     def stats(self) -> dict[str, SourceStats]:
         def compute() -> dict[str, SourceStats]:
             arrivals, doors = self._parsed()
-            return evaluate(arrivals, doors, windows=self._windows(arrivals))
+            return evaluate(
+                arrivals, doors, windows=self._windows(arrivals), leaving=self._leaving()
+            )
 
         key = (self._rev, self.since)
         return self._cached("stats", key, compute)  # type: ignore[no-any-return]
@@ -918,7 +940,9 @@ class HomecomingObserver:
 
         def compute() -> list[Any]:
             arrivals, doors = self._parsed()
-            return judge([a for a in arrivals if a.source == a.person], doors)
+            return judge(
+                [a for a in arrivals if a.source == a.person], doors, leaving=self._leaving()
+            )
 
         return self._cached("overall", (self._rev, self.since), compute)  # type: ignore[no-any-return]
 
@@ -1003,7 +1027,7 @@ class HomecomingObserver:
             return self._when(at, seconds=True)
 
         rows = csv_rows(
-            judge(arrivals, doors, windows=self._windows(arrivals)),
+            judge(arrivals, doors, windows=self._windows(arrivals), leaving=self._leaving()),
             timings,
             names,
             local,

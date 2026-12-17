@@ -120,13 +120,24 @@ def _measured(main: Any) -> tuple[dict[str, Measured], dict[str, Measured]]:
     observer = getattr(main, "homecoming", None)
     if observer is None or not observer.enabled:
         return {}, {}
+
+    def when(at: float | None) -> str:
+        return observer._when(at, year=False) if at else ""
+
     entry = {
-        door: Measured(v["recommended_entry_delay"], v["max_seconds"], v["in_time"])
+        door: Measured(
+            v["recommended_entry_delay"], v["max_seconds"], v["in_time"], when(v.get("max_at"))
+        )
         for door, v in entry_stats_of(observer.entry_timings()).items()
         if v.get("recommended_entry_delay") is not None
     }
     proof = {
-        person: Measured(v["recommended_entry_delay"], v["longest_after_door"], v["with_door"])
+        person: Measured(
+            v["recommended_entry_delay"],
+            v["longest_after_door"],
+            v["with_door"],
+            when(v.get("longest_at")),
+        )
         for person, v in door_proof_advice(observer.stats()).items()
     }
     return entry, proof

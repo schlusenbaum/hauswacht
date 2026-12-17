@@ -126,7 +126,9 @@ def ws_measurement_samples(
 
 @websocket_api.require_admin
 @websocket_api.websocket_command(
-    {vol.Required("type"): WS_IGNORE, vol.Required("id"): str, vol.Required("ignored"): bool}
+    # „sample“, nicht „id“ (0.75): „id“ ist die Nummer der Websocket-Nachricht – das Frontend
+    # überschreibt sie, „nicht mitzählen“ ging deshalb nie
+    {vol.Required("type"): WS_IGNORE, vol.Required("sample"): str, vol.Required("ignored"): bool}
 )
 @callback
 def ws_measurement_ignore(
@@ -137,10 +139,10 @@ def ws_measurement_ignore(
     if main is None or main.homecoming is None:
         connection.send_error(msg["id"], "not_loaded", "Hauswacht ist nicht geladen.")
         return
-    if not main.homecoming.set_ignored(msg["id"], msg["ignored"]):
+    if not main.homecoming.set_ignored(msg["sample"], msg["ignored"]):
         connection.send_error(msg["id"], "unknown_sample", "Diesen Messwert gibt es nicht.")
         return
-    _LOGGER.info("Messwert %s mitzählen: %s", msg["id"].split("|", 1)[0], not msg["ignored"])
+    _LOGGER.info("Messwert %s mitzählen: %s", msg["sample"].split("|", 1)[0], not msg["ignored"])
     connection.send_result(msg["id"], _samples(main))
 
 

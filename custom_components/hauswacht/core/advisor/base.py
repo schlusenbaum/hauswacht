@@ -28,6 +28,7 @@ class Measured:
     seconds: int
     longest: int
     count: int
+    when: str = ""  # wann der größte Wert war, lesbar (0.75) – zum Nachsehen/„nicht mitzählen“
 
 
 @dataclass(frozen=True)

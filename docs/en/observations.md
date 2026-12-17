@@ -125,6 +125,25 @@ the whole measurement for this:
 **Nothing is deleted.** The value stays in the list (grey) and in the CSV table; you can tick it
 again at any time. Only administrators can change ticks.
 
+*From 0.75* the check-up says **when** the largest value was ("The largest value was on 12.12.
+20:34") – so you find it quickly in the list. The list shows the last 50 values per person and
+the last 50 entries. (Before 0.75 the tick never arrived because of a bug.)
+
+### Which door belongs to a homecoming
+
+Hauswacht takes the door opening closest to the first "home" signal – with two exceptions
+(*from 0.75*) that previously caused outliers:
+
+- **The door must have opened after the person left.** Example: Ben is at home, Carla comes in
+  through the back door, shortly after that Ben's phone reports "away" for a few minutes (Wi-Fi
+  asleep) and then "home" again. Carla's door is not Ben's homecoming.
+- **A door that someone else just left through** does not count if the signal only comes
+  afterwards. Example: Anna goes out at 20:53, Carla's phone reports "home" at 20:59 – without a
+  door opening of her own. Anna's door is not Carla's homecoming.
+
+"Door open to disarmed" is also not measured if the door was only simulated in the test card
+(*from 0.75*).
+
 ## Additional signals per person
 
 *From 0.69:* settings page → System → card **Presence** → at the person **Edit** → way

@@ -228,3 +228,25 @@ async def test_entities_explain_themselves(hass: HomeAssistant) -> None:
     assert device is not None
     assert device.configuration_url is not None
     assert device.configuration_url == "homeassistant://hauswacht-settings"  # Einstellungsseite
+
+
+async def test_simulated_door_is_not_measured(hass: HomeAssistant) -> None:
+    """0.75: „Tür auf bis unscharf“ wird bei einer simulierten Tür nicht gemessen – sonst
+    landeten Testkarten-Versuche in den Messwerten (und im Check-up)."""
+    async_mock_service(hass, "siren", "turn_on")
+    entry = make_entry({"homecoming_observe": True})
+    await setup_entry(hass, entry)
+    await _service(hass, "switch", "turn_on", entity_id=TEST_MODE)
+    await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
+    await _sim(hass, DOOR, "on")
+    assert _state(hass) == AlarmControlPanelState.PENDING
+    await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
+    assert entry.runtime_data.homecoming.entries == []
+    # echte Tür (auch im Testmodus): wird gemessen
+    await _sim(hass, DOOR, "real")
+    await _service(hass, "alarm_control_panel", "alarm_arm_night", entity_id=PANEL)
+    set_sensor(hass, DOOR, "on")
+    await hass.async_block_till_done()
+    assert _state(hass) == AlarmControlPanelState.PENDING
+    await _service(hass, "alarm_control_panel", "alarm_disarm", entity_id=PANEL)
+    assert len(entry.runtime_data.homecoming.entries) == 1
