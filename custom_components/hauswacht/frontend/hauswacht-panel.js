@@ -792,7 +792,7 @@ class HauswachtPanel extends HTMLElement {
 
   async _ignoreSample(id, ignored) {
     try {
-      this._samples = await this._hass.callWS({ type: "hauswacht/measurements/ignore", id, ignored });
+      this._samples = await this._hass.callWS({ type: "hauswacht/measurements/ignore", sample: id, ignored });
       await this._load();
     } catch (err) {
       this._error = `${this._t("error")}: ${err?.message || err}`;

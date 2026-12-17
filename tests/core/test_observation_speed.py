@@ -62,7 +62,9 @@ def test_same_result_as_simple_comparison() -> None:
     fast = judge(arrivals, doors, windows={"person.a#frühestes": 900})
     for verdict in fast:
         window = 900 if verdict.arrival.source == "person.a#frühestes" else 300
-        simple = nearest_door(verdict.arrival, doors, window)
+        # wie nearest_door, aber nur Türen nach dem Weggehen (0.75)
+        gone_at = verdict.arrival.at - verdict.arrival.away_seconds
+        simple = nearest_door(verdict.arrival, [d for d in doors if d.at > gone_at], window)
         assert (verdict.door.at if verdict.door else None) == (simple.at if simple else None)
     now = 61 * DAY
     for left in judge_departures(departures, arrivals, doors, now):

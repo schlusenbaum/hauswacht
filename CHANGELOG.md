@@ -4,6 +4,27 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.0b6] - 2026-12-17
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b5, dazu:
+
+### Behoben
+
+- Messwerte: Eine Heimkehr wurde manchmal mit der falschen Tür verbunden – mit einer Tür, die
+  aufging, **bevor** die Person überhaupt weg war (z. B. Handy-WLAN schläft kurz ein, während
+  jemand anderes heimkommt), oder mit der Tür, durch die gerade **jemand anderes rausging**. Das
+  ergab Ausreißer von mehreren Minuten und überzogene Hinweise im Check-up („Türbeleg reicht
+  nicht“). Beide Fälle zählen nicht mehr.
+- „Tür auf bis unscharf“ wird nicht mehr gemessen, wenn die Tür in der Testkarte nur simuliert
+  war – Testversuche landeten sonst in der Empfehlung für die Eingangsverzögerung.
+- „Nicht mitzählen“ bei einzelnen Messwerten funktionierte nie (der Befehl kam wegen eines
+  Namenskonflikts nicht an). Jetzt geht es; die Liste zeigt die letzten 50 statt 20 Werte.
+
+### Geändert
+
+- Die Check-up-Hinweise „Eingangsverzögerung zu kurz“ und „Türbeleg reicht nicht“ nennen, wann
+  der größte Wert war – zum Nachsehen und ggf. „nicht mitzählen“.
+
 ## [0.75.0b5] - 2026-12-17
 
 **„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b4, dazu:

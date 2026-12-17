@@ -593,3 +593,31 @@ async def test_exit_check_measures_life_signs_and_switches_nothing(
     assert exit_stats["stayed"] == 1
     assert exit_stats["confirm_median"] == 25
     assert exit_stats["left"] == 0
+
+
+async def test_ignore_sample_via_websocket(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """0.75: „nicht mitzählen“ schickt „sample“ – „id“ ist die Nummer der Nachricht selbst
+    (vorher kam der Befehl nie an)."""
+    entry = make_entry({"homecoming_observe": True, "homecoming_persons": [PERSON]})
+    await setup_entry(hass, entry)
+    observer = entry.runtime_data.homecoming
+    observer.entry_started(DOOR, 30)
+    observer.entry_finished(in_time=True)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "hauswacht/measurements/samples"})
+    samples = (await client.receive_json())["result"]["samples"]["entries"]
+    (sample,) = samples
+    assert sample["ignored"] is False
+    await client.send_json_auto_id(
+        {"type": "hauswacht/measurements/ignore", "sample": sample["id"], "ignored": True}
+    )
+    reply = await client.receive_json()
+    assert reply["success"], reply
+    assert reply["result"]["samples"]["entries"][0]["ignored"] is True
+    assert reply["result"]["entry"] == {}  # zählt nicht mehr mit
+    await client.send_json_auto_id(
+        {"type": "hauswacht/measurements/ignore", "sample": "entry|1|x", "ignored": True}
+    )
+    assert not (await client.receive_json())["success"]

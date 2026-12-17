@@ -142,6 +142,9 @@ class AlarmMixin:
     def _observe_entry(self, effect: StateChanged) -> None:
         """Heimkehr-Beobachtung: Zeit von "Tür auf" bis "unscharf" messen (schaltet nichts)."""
         if effect.new is AlarmState.PENDING and effect.old is not AlarmState.PENDING:
+            sensor = self.ctx.trigger_sensor
+            if sensor and self.simulated(sensor) is not None:
+                return  # simulierte Tür (Testkarte) – keine echte Messung (0.75)
             profile = self.ctx.profile
             self.homecoming.entry_started(
                 self.ctx.trigger_sensor, profile.entry_delay if profile else 0

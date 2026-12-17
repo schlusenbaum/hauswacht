@@ -28,7 +28,7 @@ from .base import (
     _finding,
     _fix,
 )
-from .texts import MODE_NAMES
+from .texts import LARGEST_HINT, MODE_NAMES
 
 # --- Prüfungen je Profil -------------------------------------------------------------------
 
@@ -275,6 +275,11 @@ def _exit(options: Mapping[str, Any], pid: str, lang: str, pname: str) -> list[d
     return []
 
 
+def _largest(measured: Measured, lang: str) -> str:
+    """„Der größte Wert war am …“ – leer, wenn der Zeitpunkt unbekannt ist."""
+    return LARGEST_HINT[lang].format(when=measured.when) if measured.when else ""
+
+
 def _delays(
     options: Mapping[str, Any], pid: str, facts: Facts, lang: str, pname: str
 ) -> list[dict[str, Any]]:
@@ -301,6 +306,7 @@ def _delays(
                     longest=measured.longest,
                     count=measured.count,
                     door=facts.name(door),
+                    largest=_largest(measured, lang),
                     fixes=[
                         _fix(
                             "set_entry_delay",
@@ -372,6 +378,7 @@ def _delays(
                 longest=measured.longest,
                 count=measured.count,
                 person=facts.name(person),
+                largest=_largest(measured, lang),
                 mode=MODE_NAMES[back.mode][lang],
                 fixes=fixes,
             )
