@@ -43,46 +43,82 @@ _ENTITY = re.compile(r"\b(" + "|".join(DOMAINS) + r")\.([a-z0-9_]+)\b")
 _ANY_ENTITY = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 _JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
 _LITERAL = re.compile(r"'([^'\\\n]*)'|\"([^\"\\\n]*)\"")
+# Attributname in state_attr(x, 'name') / is_state_attr(x, 'name', …) – nie ein Profilname (0.75)
+_ATTR_ARG = re.compile(r"""\b(?:is_)?state_attr\(\s*[^,()]+,\s*(['"])([^'"\n]+)\1""")
+
+# Attribute des Hauswacht-Bedienfelds – in Templates kein Profilname (0.75, Forum #73:
+# state_attr(…, 'monitored_sensors') galt als unbekanntes Profil)
+PANEL_ATTRIBUTES = frozenset(
+    {
+        "alarm_cycles",
+        "areas",
+        "bypassed_sensors",
+        "bypassed_until_closed",
+        "changed_by",
+        "code_arm_required",
+        "code_failures",
+        "code_format",
+        "code_locked_until",
+        "exit_detection",
+        "guest_until",
+        "last_alarm_at",
+        "last_contact",
+        "last_siren_decision",
+        "monitored_sensors",
+        "open_rule_sensors",
+        "open_sensors",
+        "passage",
+        "sirens_hardware_enabled",
+        "supported_features",
+        "tilted_sensors",
+        "timer_ends_at",
+        "unavailable_sensors",
+        "zones",
+    }
+)
 
 # Texte in Templates, die sicher kein Profilname sind
-NOT_NAMES = frozenset(
-    {
-        "",
-        PROFILE_ATTR,
-        "profile",
-        "phase",
-        "test_mode",
-        "guest_mode",
-        "area",
-        "area_name",
-        "timer",
-        "trigger_sensor",
-        "friendly_name",
-        "on",
-        "off",
-        "home",
-        "not_home",
-        "away",
-        "true",
-        "false",
-        "none",
-        "unknown",
-        "unavailable",
-        "armed",
-        "disarmed",
-        "arming",
-        "pending",
-        "triggered",
-        "armed_away",
-        "armed_home",
-        "armed_night",
-        "armed_vacation",
-        "armed_custom_bypass",
-        "locked",
-        "unlocked",
-        "open",
-        "closed",
-    }
+NOT_NAMES = (
+    frozenset(
+        {
+            "",
+            PROFILE_ATTR,
+            "profile",
+            "phase",
+            "test_mode",
+            "guest_mode",
+            "area",
+            "area_name",
+            "timer",
+            "trigger_sensor",
+            "friendly_name",
+            "on",
+            "off",
+            "home",
+            "not_home",
+            "away",
+            "true",
+            "false",
+            "none",
+            "unknown",
+            "unavailable",
+            "armed",
+            "disarmed",
+            "arming",
+            "pending",
+            "triggered",
+            "armed_away",
+            "armed_home",
+            "armed_night",
+            "armed_vacation",
+            "armed_custom_bypass",
+            "locked",
+            "unlocked",
+            "open",
+            "closed",
+        }
+    )
+    | PANEL_ATTRIBUTES
 )
 _STATE_KEYS = ("state", "to", "from", "not_to", "not_from")
 
@@ -143,10 +179,13 @@ def _template_names(text: str, keep: frozenset[str] = frozenset()) -> list[str]:
     for block in _JINJA.findall(text):
         if PROFILE_ATTR not in block:
             continue
+        attributes = {name.strip().casefold() for _quote, name in _ATTR_ARG.findall(block)}
         for single, double in _LITERAL.findall(block):
             literal = single or double
             word = literal.strip().casefold()
             if (word in NOT_NAMES and word not in keep) or _ANY_ENTITY.match(literal):
+                continue
+            if word in attributes and word not in keep:
                 continue
             if not any(c.isalnum() for c in literal):
                 continue

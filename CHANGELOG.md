@@ -4,6 +4,17 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.0b5] - 2026-12-17
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b4, dazu:
+
+### Behoben
+
+- Prüfung der Automationen: Fragt eine Automation in einem Template mit `state_attr(…)` Attribute
+  wie `monitored_sensors`, `bypassed_sensors` oder `unavailable_sensors` ab, hielt Hauswacht deren
+  Namen für Profilnamen und meldete „Profil gibt es nicht“. Attributnamen in `state_attr()` und
+  `is_state_attr()` sowie alle Attribute des Hauswacht-Bedienfelds zählen jetzt nie als Profil.
+
 ## [0.75.0b4] - 2026-12-16
 
 **„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b3, dazu:
