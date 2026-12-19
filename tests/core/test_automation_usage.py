@@ -135,6 +135,32 @@ def test_template_words_are_not_profiles() -> None:
     assert scan(config, ours=OURS).profiles == ("Nacht",)
 
 
+def test_attribute_names_are_not_profiles() -> None:
+    """Forum #73: state_attr(…, 'monitored_sensors') usw. galt als unbekanntes Profil."""
+    panel = "alarm_control_panel.hauswacht"
+    config = {
+        "actions": [
+            {
+                "action": "notify.send_message",
+                "data": {
+                    "message": "{{ state_attr('" + panel + "', 'profile_name') }}: "
+                    "{{ state_attr('" + panel + "', 'monitored_sensors') | join(', ') }} "
+                    "{{ state_attr('"
+                    + panel
+                    + "', 'bypassed_sensors') }} {{ state_attr('"
+                    + panel
+                    + "', 'unavailable_sensors') }} {{ is_state_attr('"
+                    + panel
+                    + "', 'profile_name', 'Nacht') }} {{ state_attr('"
+                    + panel
+                    + "','profile_name') ~ state_attr('sensor.x', \"eigenes_attribut\") }}",
+                },
+            }
+        ]
+    }
+    assert scan(config, ours=OURS).profiles == ("Nacht",)
+
+
 def test_state_word_counts_when_a_profile_has_that_name() -> None:
     config = {
         "conditions": [

@@ -12,6 +12,7 @@ from ..automation import (
     DEFAULT_AWAY_ENTITY_STATE,
     WEEKDAYS,
     parse_automation,
+    parse_time,
 )
 from ..exit_detection import exit_from_input
 from ..passage import passage_from_input
@@ -44,7 +45,22 @@ def automation_from_input(data: Mapping[str, Any]) -> dict[str, Any]:
         "auto_away_entity_state": data.get("auto_away_entity_state") or DEFAULT_AWAY_ENTITY_STATE,
         # Mindestdauer des eigenen Auslösers in Sekunden (ADR 0022)
         "auto_away_entity_min": _seconds(data.get("auto_away_entity_min"), 60),
+        # „Nur in dieser Zeit“ für „alle weg“ (ADR 0022, Nachtrag 0.75)
+        "auto_away_from": data.get("auto_away_from") or None,
+        "auto_away_until": data.get("auto_away_until") or None,
+        "auto_away_days": [d for d in data.get("auto_away_days") or [] if d in WEEKDAYS],
+        "auto_away_schedule": data.get("auto_away_schedule") or None,
     }
+
+
+def _away_time_error(stored: Mapping[str, Any]) -> str | None:
+    """„Nur in dieser Zeit“: Beginn und Ende gehören zusammen; Zeitfenster oder Zeitplan."""
+    start, end = stored.get("auto_away_from"), stored.get("auto_away_until")
+    if bool(start) != bool(end) or any(v and parse_time(v) is None for v in (start, end)):
+        return "away_time_incomplete"
+    if stored.get("auto_away_schedule") and (start or stored.get("auto_away_days")):
+        return "away_time_or_schedule"
+    return None
 
 
 def _seconds(value: Any, default: int) -> int:
@@ -198,6 +214,8 @@ def save_profile(
     # Entweder nach Uhrzeit oder wenn alle weg sind – nicht beides (ADR 0022, Nachtrag 0.68)
     if parse_automation(new, new_id).mixed:
         return failed({"automation": "automation_time_or_away"})
+    if error := _away_time_error(stored):
+        return failed({"automation": error})
     return Change(options=new, item_id=new_id)
 
 

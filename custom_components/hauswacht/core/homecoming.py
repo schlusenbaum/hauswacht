@@ -108,6 +108,7 @@ class SourceStats:
     with_door: int = 0
     without_door: int = 0
     delays: list[float] = field(default_factory=list)
+    delay_times: list[float] = field(default_factory=list)  # Zeitpunkt je Wert (Heimkehr)
 
     def on_time(self, entry_delay: int) -> int:
         return sum(1 for d in self.delays if d <= entry_delay)
@@ -180,8 +181,19 @@ class DoorIndex:
         self.doors = sorted(doors, key=lambda d: d.at)
         self.times = [d.at for d in self.doors]
 
-    def nearest(self, at: float, window: float) -> DoorOpening | None:
-        """Nächste Tür im Fenster; bei gleichem Abstand die frühere (wie ``nearest_door``)."""
+    def nearest(
+        self,
+        at: float,
+        window: float,
+        accept: Callable[[DoorOpening], bool] | None = None,
+    ) -> DoorOpening | None:
+        """Nächste Tür im Fenster; bei gleichem Abstand die frühere (wie ``nearest_door``).
+
+        ``accept``: nur Türen, die passen (0.75: nicht vor dem Weggehen, nicht die Tür, durch
+        die gerade jemand anderes gegangen ist) – die nächste passende gewinnt.
+        """
+        if accept is not None:
+            return self._nearest_accepted(at, window, accept)
         i = bisect_left(self.times, at)
         best: DoorOpening | None = None
         for j in (i - 1, i):
@@ -196,6 +208,17 @@ class DoorIndex:
             best = self.doors[k]
         return best
 
+    def _nearest_accepted(
+        self, at: float, window: float, accept: Callable[[DoorOpening], bool]
+    ) -> DoorOpening | None:
+        lo = bisect_left(self.times, at - window)
+        hi = bisect_right(self.times, at + window)
+        best: DoorOpening | None = None
+        for door in self.doors[lo:hi]:  # nach Zeit sortiert: bei Gleichstand die frühere
+            if accept(door) and (best is None or abs(at - door.at) < abs(at - best.at)):
+                best = door
+        return best
+
     def latest_between(self, start: float, end: float) -> DoorOpening | None:
         """Späteste Tür mit ``start <= at <= end``."""
         i = bisect_right(self.times, end) - 1
@@ -208,36 +231,55 @@ class DoorIndex:
         return i < len(self.times) and self.times[i] <= at + window
 
 
-def judge(
+def judge(  # noqa: PLR0913
     arrivals: Iterable[Arrival],
     doors: Sequence[DoorOpening],
     *,
     min_away: int = DEFAULT_MIN_AWAY,
     window: int = DEFAULT_WINDOW,
     windows: Mapping[str, int] | None = None,
+    leaving: Mapping[float, frozenset[str]] | None = None,
 ) -> list[Verdict]:
+    """Jede Heimkehr mit der nächsten passenden Tür verbinden.
+
+    Passend (0.75, Messwerte waren sonst aufgebläht): Die Tür ging **nach** dem Weggehen der
+    Person auf – sonst wäre es z. B. die Tür, durch die jemand anderes kam, während das Handy nur
+    kurz „weg“ war. Und eine Tür **vor** dem Signal zählt nicht, wenn gerade jemand anderes
+    durch sie gegangen ist (``leaving``: Türzeit → Personen, die dabei gingen).
+    """
     verdicts: list[Verdict] = []
     index = DoorIndex(doors)
+    gone = leaving or {}
     for arrival in arrivals:
         if arrival.away_seconds < min_away:
             continue
-        door = index.nearest(arrival.at, (windows or {}).get(arrival.source, window))
+
+        def accept(door: DoorOpening, arrival: Arrival = arrival) -> bool:
+            if door.at <= arrival.at - arrival.away_seconds:
+                return False  # vor dem Weggehen
+            others = gone.get(door.at, frozenset()) - {arrival.person}
+            return not (others and door.at <= arrival.at)
+
+        door = index.nearest(arrival.at, (windows or {}).get(arrival.source, window), accept=accept)
         delay = arrival.at - door.at if door else None
         verdicts.append(Verdict(arrival=arrival, door=door, delay=delay))
     return verdicts
 
 
-def evaluate(
+def evaluate(  # noqa: PLR0913
     arrivals: Iterable[Arrival],
     doors: Sequence[DoorOpening],
     *,
     min_away: int = DEFAULT_MIN_AWAY,
     window: int = DEFAULT_WINDOW,
     windows: Mapping[str, int] | None = None,
+    leaving: Mapping[float, frozenset[str]] | None = None,
 ) -> dict[str, SourceStats]:
     """Statistik pro Ortungsquelle (Schlüssel = ``source``)."""
     stats: dict[str, SourceStats] = {}
-    for verdict in judge(arrivals, doors, min_away=min_away, window=window, windows=windows):
+    for verdict in judge(
+        arrivals, doors, min_away=min_away, window=window, windows=windows, leaving=leaving
+    ):
         entry = stats.setdefault(verdict.arrival.source, SourceStats())
         entry.arrivals += 1
         if verdict.delay is None:
@@ -245,6 +287,7 @@ def evaluate(
         else:
             entry.with_door += 1
             entry.delays.append(verdict.delay)
+            entry.delay_times.append(verdict.arrival.at)
     return stats
 
 
@@ -385,7 +428,9 @@ def entry_stats(timings: Sequence[EntryTiming]) -> dict[str, dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
     for door, items in by_door.items():
         done = [t.seconds for t in items if t.in_time]
+        slowest = max((t for t in items if t.in_time), key=lambda t: t.seconds, default=None)
         result[door] = {
+            "max_at": slowest.at if slowest else None,  # wann der größte Wert war (0.75)
             "entries": len(items),
             "in_time": len(done),
             "too_late": len(items) - len(done),
@@ -409,11 +454,14 @@ def door_proof_advice(stats: Mapping[str, SourceStats]) -> dict[str, dict[str, i
         if not source.endswith(EARLIEST) or not entry.delays:
             continue
         late = max(0.0, *entry.delays)
+        worst = max(range(len(entry.delays)), key=lambda i: entry.delays[i])
         advice[source[: -len(EARLIEST)]] = {
             "with_door": entry.with_door,
             "without_door": entry.without_door,
             "longest_after_door": round(late),
             "recommended_entry_delay": recommended_entry_delay(late),
+            # Wann der größte Wert war – zum Nachsehen und ggf. „nicht mitzählen“ (0.75)
+            "longest_at": round(entry.delay_times[worst]) if entry.delay_times else 0,
         }
     return advice
 

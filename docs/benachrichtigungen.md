@@ -14,7 +14,9 @@
   eingetragen sind.
 - **Entitäten bekommen nur Titel und Text** („– nur Text“ in der Auswahl): keine Knöpfe, kein
   Durchbrechen von „Nicht stören“. Gut als zusätzlicher Kanal (z. B. Familiengruppe), die
-  Home-Assistant-App bleibt das eigentliche Alarmsignal. Lautsprecher (Durchsage/Sprechen)
+  Home-Assistant-App bleibt das eigentliche Alarmsignal. **Telegram** bekommt die Nachricht seit
+  0.75 immer als Klartext – egal, welches Format (z. B. MarkdownV2) in der Telegram-Integration
+  eingestellt ist. Vorher scheiterte MarkdownV2 an Zeichen wie „-“ oder „.“. Lautsprecher (Durchsage/Sprechen)
   erscheinen hier nicht, sie stehen unter „Sprachausgabe“; der Bedrohungsalarm geht nie an
   Lautsprecher.
 - **Jedes Handy nur einmal:** Die Home-Assistant-App bietet für jedes Handy einen Dienst

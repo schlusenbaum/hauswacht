@@ -196,7 +196,11 @@ def test_door_proof_advice_uses_earliest_signal() -> None:
 
     stats = {
         "person.a" + EARLIEST: SourceStats(
-            arrivals=5, with_door=4, without_door=1, delays=[-30, 10, 21, 48]
+            arrivals=5,
+            with_door=4,
+            without_door=1,
+            delays=[-30, 10, 21, 48],
+            delay_times=[100.0, 200.0, 300.0, 400.0],
         ),
         # einzelne Quelle: für die Empfehlung nicht maßgeblich
         "person.a": SourceStats(arrivals=4, with_door=4, delays=[90, 90, 90, 90]),
@@ -210,6 +214,7 @@ def test_door_proof_advice_uses_earliest_signal() -> None:
         "without_door": 1,
         "longest_after_door": 48,
         "recommended_entry_delay": 60,  # 48 s plus 25 % Puffer, auf 5 s gerundet
+        "longest_at": 400,  # wann der größte Wert war (0.75)
     }
     # immer vor der Tür erkannt: der Mindestpuffer genügt
     assert advice["person.b"]["longest_after_door"] == 0
@@ -221,3 +226,46 @@ def test_door_proof_advice_uses_earliest_signal() -> None:
     assert door_proof_lines({}, {}) == []
     english = door_proof_lines(advice, {"person.a": "Anna"}, "en")
     assert english[2].startswith("- Anna: at least 60 s")
+
+
+def test_door_before_leaving_is_no_proof() -> None:
+    """0.75 (echter Fall): Niklas war zuhause, Finja öffnet die Tür, danach meldet Niklas' Ping
+    kurz „weg“ und nach 7 Minuten wieder „zuhause“. Finjas Tür ist nicht Niklas' Heimkehr."""
+    from custom_components.hauswacht.core.homecoming import (  # noqa: PLC0415
+        Arrival,
+        DoorOpening,
+        judge,
+    )
+
+    door = DoorOpening(at=1000.0, sensor="binary_sensor.hinten")
+    ping_flap = Arrival(at=1480.0, person="person.niklas", source="x", away_seconds=420.0)
+    (verdict,) = judge([ping_flap], [door], window=900)
+    assert verdict.door is None
+    # echte Heimkehr: weg seit lange, Tür danach -> zählt
+    real = Arrival(at=1480.0, person="person.niklas", source="x", away_seconds=3600.0)
+    (verdict,) = judge([real], [door], window=900)
+    assert verdict.door == door
+
+
+def test_door_someone_left_through_is_no_proof_for_a_later_signal() -> None:
+    """0.75 (echter Fall): Christian geht um 20:53 raus, Finjas Handy meldet um 20:59
+    „zuhause“ – ohne eigene Tür. Christians Tür ist nicht Finjas Heimkehr-Beleg."""
+    from custom_components.hauswacht.core.homecoming import (  # noqa: PLC0415
+        Arrival,
+        DoorOpening,
+        judge,
+    )
+
+    door = DoorOpening(at=1000.0, sensor="binary_sensor.hinten")
+    finja = Arrival(at=1364.0, person="person.finja", source="x", away_seconds=7200.0)
+    leaving = {1000.0: frozenset({"person.christian"})}
+    (verdict,) = judge([finja], [door], window=900, leaving=leaving)
+    assert verdict.door is None
+    # Signal VOR der Tür (Finja kommt rein, während Christian geht): Tür zählt weiter
+    early = Arrival(at=962.0, person="person.finja", source="x", away_seconds=7200.0)
+    (verdict,) = judge([early], [door], window=900, leaving=leaving)
+    assert verdict.door == door
+    # die eigene Tür zählt immer
+    own = {1000.0: frozenset({"person.finja"})}
+    (verdict,) = judge([finja], [door], window=900, leaving=own)
+    assert verdict.door == door

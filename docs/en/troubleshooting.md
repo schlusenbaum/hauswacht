@@ -168,7 +168,10 @@ language under [Why didn't a siren sound?](sirens.md#why-didnt-a-siren-sound). C
 - Real siren control not enabled yet (settings page → Alarm devices → Edit sirens).
 - Test mode on.
 - Profile set to "Silent alarm" or without sirens.
-- Fire lock: a smoke detector reports fire or is unavailable.
+- Fire lock: a smoke detector reports fire or is unavailable – or a sensor is wrongly classed as
+  "heat" (or smoke, gas, CO) in Home Assistant and currently "on", e.g. a heating system's
+  "summer mode". Which one is in `fire_sources`; fix under
+  [Fire protection](sirens.md#always-applies).
 - `no_burglar_tone`: the siren has its own tone names (e.g. Homematic IP alarm siren) – set the
   tone under [Tone per siren](sirens.md#tone-per-siren).
 - The siren cannot be limited, see [Which sirens work?](sirens.md#which-sirens-work).

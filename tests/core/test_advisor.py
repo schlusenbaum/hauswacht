@@ -155,6 +155,18 @@ def test_too_few_measurements_say_nothing() -> None:
     assert advise(_options(entry_delay=30), _facts(entry_needed=measured)) == []
 
 
+def test_largest_value_is_named_with_its_time() -> None:
+    """0.75: der Hinweis nennt, wann der größte Wert war – zum Nachsehen/„nicht mitzählen“."""
+    options = _options(entry_delay=30, **{"return": {"mode": "door", "persons": [ANNA]}})
+    proof = {ANNA: Measured(seconds=60, longest=48, count=4, when="12.12. 20:34")}
+    found = advise(options, _facts(located=frozenset({ANNA}), proof_needed=proof))
+    assert "am 12.12. 20:34" in found[0]["why"]
+    assert "nicht mitzählen" in found[0]["why"]
+    plain = {ANNA: Measured(seconds=60, longest=48, count=4)}
+    found = advise(options, _facts(located=frozenset({ANNA}), proof_needed=plain))
+    assert "größte Wert" not in found[0]["why"]
+
+
 def test_measured_door_outside_profile_does_not_count() -> None:
     measured = {"binary_sensor.keller": Measured(seconds=90, longest=70, count=5)}
     assert advise(_options(entry_delay=30), _facts(entry_needed=measured)) == []
@@ -277,6 +289,22 @@ def test_frozen_location_is_a_warning() -> None:
     assert "Annas iPhone" in found[0]["text"]
     hours = advise(_options(), _facts(frozen={ANNA: {gps: 30 * 3600}}), "en")
     assert "for 30 hours" in hours[0]["text"]
+
+
+def test_fire_sensor_on_for_hours_is_a_warning() -> None:
+    """0.75: ein „Hitze“-Sensor, der seit Stunden an ist (z. B. Heizung Sommerbetrieb), sperrt
+    alle Einbruchsirenen – der Check-up nennt ihn."""
+    heat = "binary_sensor.heizkreis_sommerbetrieb"
+    facts = _facts(fire_stuck={heat: (5 * 3600, "heat")}, names={**NAMES, heat: "Sommerbetrieb"})
+    found = advise(_options(), facts)
+    assert _codes(found) == ["fire_stuck"]
+    assert found[0]["level"] == WARNING
+    assert "Sommerbetrieb" in found[0]["text"]
+    assert heat in found[0]["text"]
+    assert "„Hitze“" in found[0]["text"]
+    assert "5 Stunden" in found[0]["text"]
+    en = advise(_options(), facts, "en")
+    assert "“heat”" in en[0]["text"]
 
 
 def test_own_trigger_is_a_warning_not_an_error() -> None:

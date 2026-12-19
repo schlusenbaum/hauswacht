@@ -126,6 +126,25 @@ Damit du dafür nicht die ganze Messung zurücksetzen musst:
 **Gelöscht wird nichts.** Der Wert bleibt in der Liste (grau) und in der CSV-Tabelle; den Haken
 kannst du jederzeit wieder setzen. Nur Administratoren können Haken ändern.
 
+*Ab 0.75* nennt der Check-up beim Hinweis, **wann** der größte Wert war („Der größte Wert war am
+12.12. 20:34“) – so findest du ihn in der Liste schnell. Die Liste zeigt die letzten 50 Werte je
+Person und die letzten 50 Eingänge. (Bis 0.75 kam der Haken wegen eines Fehlers nie an.)
+
+### Welche Tür zu einer Heimkehr gehört
+
+Hauswacht nimmt die Türöffnung, die dem ersten „zuhause“-Signal am nächsten liegt – mit zwei
+Ausnahmen (*ab 0.75*), die vorher Ausreißer erzeugt haben:
+
+- **Die Tür muss nach dem Weggehen aufgegangen sein.** Beispiel: Ben ist zuhause, Carla kommt
+  durch die Hintertür, kurz danach meldet Bens Handy für ein paar Minuten „weg“ (WLAN schläft)
+  und dann wieder „zuhause“. Carlas Tür ist nicht Bens Heimkehr.
+- **Eine Tür, durch die gerade jemand anderes gegangen ist,** zählt nicht, wenn das Signal erst
+  danach kommt. Beispiel: Anna geht um 20:53 raus, Carlas Handy meldet um 20:59 „zuhause“ –
+  ohne eigene Türöffnung. Annas Tür ist nicht Carlas Heimkehr.
+
+„Tür auf bis unscharf“ wird außerdem nicht gemessen, wenn die Tür in der Testkarte nur simuliert
+war (*ab 0.75*).
+
 ## Zusätzliche Signale je Person
 
 *Ab 0.69:* Einstellungsseite → System → Karte **Anwesenheit** → bei der Person **Ändern** → Weg

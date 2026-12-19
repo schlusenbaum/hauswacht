@@ -792,7 +792,7 @@ class HauswachtPanel extends HTMLElement {
 
   async _ignoreSample(id, ignored) {
     try {
-      this._samples = await this._hass.callWS({ type: "hauswacht/measurements/ignore", id, ignored });
+      this._samples = await this._hass.callWS({ type: "hauswacht/measurements/ignore", sample: id, ignored });
       await this._load();
     } catch (err) {
       this._error = `${this._t("error")}: ${err?.message || err}`;
@@ -1166,6 +1166,10 @@ class HauswachtPanel extends HTMLElement {
     return this._settings && !this._settings.editable ? `<div class="muted">${escHtml(this._t("armedNote"))}</div>` : html;
   }
 
+  _fwClass(dc) {
+    return (this._t("fwClasses") || {})[dc] || dc || this._t("fwOther");
+  }
+
   _sirensTab(view) {
     const parts = view._parts();
     const tools = this._armedOr(`<div class="tool">${this._btn("sirens:", this._t("editSirens"))}</div>`);
@@ -1176,11 +1180,20 @@ class HauswachtPanel extends HTMLElement {
           .map((i) => `<div class="item">${this._btn(`tone:${i.id}`, this._t("edit"))}<div class="n">${escHtml(i.name)}</div><div class="muted">${escHtml(this._t("toneLabel"))}: ${escHtml(i.tone || this._t("toneAuto"))}${i.fire_ok ? ` · ${escHtml(this._t("fireReleased"))}` : ""}${i.smoke_detector ? ` · ${escHtml(this._t("smokeDetector"))}` : ""}</div></div>`)
           .join("")
       : `<div class="muted">${escHtml(this._t("noSirens"))}</div>`;
+    const fw = sir.fire_watch || [];
+    const fireState = (i) => (i.state === "fire" ? this._t("fwFire") : i.state === "unknown" ? (i.on_siren ? this._t("fwUnknownLock") : this._t("fwUnknown")) : this._t("fwClear"));
+    const fireList = fw.length
+      ? fw
+          .map((i) => `<div class="item"><div class="n">${escHtml(i.name)}</div><div class="muted">${escHtml(this._fwClass(i.device_class))} · ${escHtml(fireState(i))}${i.on_siren ? ` · ${escHtml(this._t("fwOnSiren"))}` : ""}</div></div>`)
+          .join("")
+      : `<div class="muted">${escHtml(this._t("fwNone"))}</div>`;
+    const fireCard = `<div class="muted">${escHtml(this._t("fwHint"))}</div>${fireList}`;
     const months = sir.test.reminder_months;
     const testText = `${months ? this._fmt("testEvery", { m: months }) : this._t("testOff")}${sir.test.prewarn ? ` · ${this._t("prewarnOn")}` : ""}`;
     return (
       this._card(parts.sirens[0], tools + parts.sirens[2], "sirens") +
       this._card(this._t("tonesTitle"), tones, "sirenTone") +
+      this._card(this._t("fwTitle"), fireCard, "fireWatch") +
       this._card(this._t("testTitle"), `<div>${escHtml(testText)}</div><div class="muted">${escHtml(this._t("testCard"))}</div>${this._armedOr(`<div class="tool">${this._btn("sirentest:", this._t("edit"))}</div>`)}<div class="sirentest" id="sirentest"></div>`, "sirenTest") +
       this._card(this._t("switchTitle"), `<div class="muted">${escHtml(this._t("switchHint"))}</div>${this._armedOr(`<div class="tool">${this._btn("fromswitch:", "+ " + this._t("switchTitle"))}</div>`)}`, "sirenSwitch")
     );

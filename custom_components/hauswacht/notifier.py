@@ -22,6 +22,8 @@ from .core.notify_events import NORMAL_DATA, NotifyEvent, push_data, route
 from .core.speech import Candidate, is_speaker, parse_speech, pick_entity, speakers_for
 from .notify_targets import canonical_targets
 
+TELEGRAM_DOMAIN = "telegram_bot"
+
 _LOGGER = logging.getLogger(__name__)
 
 NOTIFY_DOMAIN = "notify"
@@ -300,15 +302,32 @@ class Notifier:
                 )
 
     async def _call_entity(self, entity_id: str, title: str, message: str) -> None:
+        payload: dict[str, Any] = {"entity_id": entity_id, "title": title, "message": message}
         try:
+            if self._is_telegram(entity_id):
+                # Telegram: als Klartext senden (0.75). Mit dem Format „MarkdownV2“ der Telegram-
+                # Integration scheitern sonst Texte mit „-“, „.“, „(“ („character '-' is reserved“).
+                await self.hass.services.async_call(
+                    TELEGRAM_DOMAIN,
+                    "send_message",
+                    {**payload, "parse_mode": "plain_text"},
+                    blocking=True,
+                )
+                return
             await self.hass.services.async_call(
-                NOTIFY_DOMAIN,
-                "send_message",
-                {"entity_id": entity_id, "title": title, "message": message},
-                blocking=True,
+                NOTIFY_DOMAIN, "send_message", payload, blocking=True
             )
         except Exception:
             _LOGGER.exception("Benachrichtigung an %s fehlgeschlagen", entity_id)
+
+    def _is_telegram(self, entity_id: str) -> bool:
+        """Benachrichtigungs-Entität der Telegram-Integration (und deren Dienst gibt es)?"""
+        entry = er.async_get(self.hass).async_get(entity_id)
+        return (
+            entry is not None
+            and entry.platform == TELEGRAM_DOMAIN
+            and self.hass.services.has_service(TELEGRAM_DOMAIN, "send_message")
+        )
 
     async def _call(
         self, target: str, title: str | None, message: str, data: Mapping[str, Any]

@@ -25,6 +25,7 @@ Reiter **Alarmgeber**:
 | **Sirene aus Schalter erstellen** | Für Sirenen, die nur als Schalter (`switch.…`) erscheinen | [Sirene aus Schalter erstellen](#sirene-aus-schalter-erstellen) |
 | **Ton je Sirene** | Ton für Sirenen mit eigenen Tonnamen festlegen (z. B. Homematic IP) | [Ton je Sirene](#ton-je-sirene) |
 | **Sirenentest** | Jede Sirene einzeln, kurz und leise prüfen; Erinnerung und Vorwarnung | [Sirenentest](#sirenentest) |
+| **Brandsperre** | *Ab 0.75:* Welche Sensoren Hauswacht auf Brand beobachtet und ob einer gerade Brand meldet – nur Anzeige | [Brandschutz](#brandschutz) |
 
 ## Welche Sirenen gehen?
 
@@ -256,7 +257,7 @@ Die Gründe im Klartext:
 |---|---|---|
 | `hardware_disabled` | Echte Sirenenansteuerung ist nicht freigegeben | Alarmgeber → Sirenen bearbeiten → freigeben |
 | `test_mode` | Testmodus ist an | Testmodus aus |
-| `fire_lock` | Ein Rauchmelder meldet Brand, oder der Brandzustand einer registrierten Sirene ist unklar (Sensor nicht verfügbar) | Rauchmelder prüfen; bei Brand ist das gewollt |
+| `fire_lock` | Ein Binärsensor mit Geräteklasse Rauch, Gas, Kohlenmonoxid oder Hitze meldet „an“ (irgendwo in Home Assistant), oder der Brandzustand einer registrierten Sirene ist unklar (Sensor nicht verfügbar). Welcher, steht in `fire_sources` (*ab 0.75*) | Rauchmelder prüfen; bei Brand ist das gewollt. Ist es kein Brandmelder, die Geräteklasse ändern (siehe [Brandschutz](#gilt-immer)) |
 | `no_burglar_tone` | Die Sirene kennt keinen Einbruchton (oder nur Brandtöne) | [Ton je Sirene](#ton-je-sirene) |
 | `cannot_limit` | Die Sirene kann weder eine Dauer noch Ausschalten | Andere Sirene verwenden |
 | `invalid_duration` | Höchstdauer des Geräts ist 0 | Höchstdauer am Gerät prüfen |
@@ -272,11 +273,32 @@ Dieselbe Entscheidung kommt als Ereignis `hauswacht_event` mit `type: SirenDecis
 Brand hat immer Vorrang vor Einbruch. Hauswacht achtet deshalb auf Brandmeldungen – **auch wenn
 du eigene Sirenen hast und kein einziger Rauchmelder in Hauswacht eingetragen ist.**
 
+Hauswacht ist dabei **keine Brandmeldeanlage**: Es löst bei Rauch keinen Alarm aus und schaltet
+bei Feuer keine Sirenen ein – das machen die Rauchmelder selbst. Hauswacht sorgt nur dafür, dass
+es ihnen nicht in die Quere kommt.
+
+**Welche Sensoren beobachtet werden** (*ab 0.75*): Reiter **Alarmgeber** → Karte **Brandsperre**.
+Dort steht jeder Sensor mit Art und Zustand, z. B.:
+
+- „Rauchmelder Flur – Rauch · ruhig“
+- „Heizung Sommerbetrieb – Hitze · meldet Brand – Sirenen gesperrt“ (ein falsch eingestufter
+  Sensor, siehe unten)
+- „Rauchmelder Keller Rauch – Rauch · ruhig · am Gerät einer eingetragenen Sirene“
+
+Einstellen kann man dort nichts. Gehört ein Sensor nicht dazu, in Home Assistant seine
+Geräteklasse ändern.
+
 ### Gilt immer
 
 - Bevor Hauswacht eine Sirene schaltet, sieht es **alle** Binärsensoren in Home Assistant an. Ist
   einer mit der Geräteklasse **Rauch, Gas, Kohlenmonoxid oder Hitze** gerade „an“, herrscht
   Brandsperre. Der Melder muss dafür **nicht** in Hauswacht eingetragen sein.
+- **Falsch eingestufte Sensoren:** Auch ein Sensor, der gar kein Brandmelder ist, aber in Home
+  Assistant als „Hitze“ eingestuft ist (z. B. „Sommerbetrieb“ einer Heizung), löst die
+  Brandsperre aus, solange er „an“ ist. Seit 0.75 nennt Hauswacht den Sensor (Sirenentest,
+  `last_siren_decision` → `fire_sources`, Debug-Log), und der Check-up warnt, wenn ein solcher
+  Melder seit über zwei Stunden „an“ ist. Abhilfe: In Home Assistant die Geräteklasse ändern
+  (Entität öffnen → Einstellungen → „Anzeigen als“).
 - Während der Brandsperre schaltet Hauswacht **keine Sirene ein und keine aus** – auch keine
   Einbruchsirene. So übertönt eine Einbruchsirene nie den Feueralarm.
 - Der Einbruchalarm selbst läuft trotzdem: Das Bedienfeld zeigt Alarm, Benachrichtigungen gehen

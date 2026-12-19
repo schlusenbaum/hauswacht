@@ -49,6 +49,7 @@ class HauswachtProfileEditor extends HTMLElement {
     this._errors = {};
     this._busy = false;
     this._autoKind = null; // gewählte Art der Automatik (sonst aus dem Profil)
+    this._awayTime = null; // „Nur in dieser Zeit“: always, window, schedule (sonst aus dem Profil)
     this._opened = new Set(); // offene „Mehr Einstellungen“ (nur noch mit „Alle Einstellungen“)
     // Aufgeklappte Blöcke (ADR 0023): gemerkt im Browser; ein neues Profil startet mit allen offen
     this._blocks = this.profile ? this._loadBlocks() : new Set(["watch", "alarm", "inout", "auto", "general"]);
@@ -216,6 +217,13 @@ class HauswachtProfileEditor extends HTMLElement {
         const proof = this._proofPersons(this.settings.profile_edit.choices, a);
         parts.push(fill(proof.length ? h.autoAway : h.autoAwayHa, { n: a.auto_away_persons.length, m: a.auto_away_delay, names: proof.map((x) => x.name).join(", ") }));
       }
+      if (a.auto_away_entity || a.auto_away_persons.length) {
+        if (a.auto_away_schedule) parts.push(h.awaySchedule);
+        else if (a.auto_away_from && a.auto_away_until) {
+          const days = (a.auto_away_days || []).length ? a.auto_away_days.map((w) => (this._t("days") || {})[w] || w).join(", ") : h.daily;
+          parts.push(fill(h.awayWindow, { from: a.auto_away_from, until: a.auto_away_until, days }));
+        }
+      }
       return parts.length ? parts.join(" ") : h.autoOff;
     }
     if (id === "close") {
@@ -321,6 +329,7 @@ class HauswachtProfileEditor extends HTMLElement {
       ${c.persons.length && !a.auto_away_entity ? `<div class="tool" style="margin-top:6px"><button class="b" data-act="presence">${pe(this._t("presenceLink"))}</button></div>` : ""}
       ${a.auto_away_entity ? `<div class="warn">${pe(this._t("awayEntityPersons"))}</div>` : ""}
       ${this._windowField(c, a, lim, inf)}
+      ${this._awayTimeField(c, a, inf, t)}
       ${this._more("auto", `<label>${pe(this._t("awayEntity"))}</label>${this._awayEntityPick(c, a)}
       ${a.auto_away_entity ? `<label>${pe(this._t("awayEntityState"))}</label><select data-a="auto_away_entity_state">${Object.entries(this._t("awayEntityStates")).map(([v, l]) => `<option value="${v}" ${v === (a.auto_away_entity_state || "on") ? "selected" : ""}>${pe(l)}</option>`).join("")}</select><div class="warn">${pe(this._t("awayEntityWarn"))}</div>
       <label>${pe(this._t("entityMin"))}</label><input class="small" type="number" min="0" max="1800" data-a="auto_away_entity_min" data-num="1" value="${pe(a.auto_away_entity_min ?? 60)}">` : ""}`)}`;
@@ -535,6 +544,28 @@ ${this._returnSection(c, lim, t)}
         ${this._approachFields(back, lim)}`) : ""}`;
   }
 
+  // „Nur in dieser Zeit“ für „alle weg“ (ADR 0022, Nachtrag 0.75)
+  _awayTimeKind(a) {
+    if (a.auto_away_schedule) return "schedule";
+    return a.auto_away_from || a.auto_away_until || (a.auto_away_days || []).length ? "window" : "always";
+  }
+
+  _awayTimeField(c, a, inf, t) {
+    const mode = this._awayTime ?? this._awayTimeKind(a);
+    const days = a.auto_away_days || [];
+    let body = "";
+    if (mode === "window") {
+      body = `<div class="two"><div><label>${pe(this._t("awayFrom"))}</label><input type="time" data-a="auto_away_from" value="${pe(a.auto_away_from || "")}"></div>
+      <div><label>${pe(this._t("awayUntil"))}</label><input type="time" data-a="auto_away_until" value="${pe(a.auto_away_until || "")}"></div></div>
+      <label>${pe(this._t("awayDays"))}</label><div class="days">${c.weekdays.map((w) => `<div class="chk"><input type="checkbox" data-am="auto_away_days" value="${w}" ${days.includes(w) ? "checked" : ""}><span>${pe(t("days", w))}</span></div>`).join("")}</div>`;
+    } else if (mode === "schedule") {
+      body = `${picker({ attrs: "data-awaysched", value: a.auto_away_schedule || "", choices: c.schedules, free: false, lang: this._lang, placeholder: this._t("noSchedule") })}
+      <div class="tool" style="margin-top:6px"><a class="b" href="/config/helpers" target="_blank" rel="noopener">${pe(this._t("scheduleCreate"))}</a><button class="b" data-act="refresh">${pe(this._t("refreshLists"))}</button></div>`;
+    }
+    return `<label>${pe(this._t("awayTime"))}${inf("auto_away_time")}</label><select data-awaytime>${["always", "window", "schedule"].map((k) => `<option value="${k}" ${k === mode ? "selected" : ""}>${pe(t("awayTimes", k))}</option>`).join("")}</select>
+      ${body}${mode !== "always" ? `<div class="muted">${pe(this._t("awayTimeHint"))}</div>` : ""}`;
+  }
+
   // Art der Automatik: none, time, away – oder both (ältere Profile, Nachtrag 0.68)
   _kindOf(a) {
     const timed = Boolean(a.auto_arm_time || a.auto_disarm_time || a.auto_schedule);
@@ -559,6 +590,8 @@ ${this._returnSection(c, lim, t)}
     root.querySelectorAll("[data-a]").forEach((el) => (d.automation[el.dataset.a] = el.dataset.num ? Number(el.value) : el.value || null));
     const sched = root.querySelector("[data-asched]");
     if (sched) d.automation.auto_schedule = pickValue(sched) || null;
+    const awaySched = root.querySelector("[data-awaysched]");
+    if (awaySched) d.automation.auto_away_schedule = pickValue(awaySched) || null;
     const awayEnt = root.querySelector("[data-awayent]");
     if (awayEnt) d.automation.auto_away_entity = pickValue(awayEnt) || null;
     const am = {};
@@ -568,10 +601,16 @@ ${this._returnSection(c, lim, t)}
     });
     if (root.querySelector('[data-am="auto_weekdays"]')) d.automation.auto_weekdays = am.auto_weekdays || [];
     if (root.querySelector('[data-am="auto_away_persons"]')) d.automation.auto_away_persons = am.auto_away_persons || [];
+    if (root.querySelector('[data-am="auto_away_days"]')) d.automation.auto_away_days = am.auto_away_days || [];
+    // „Nur in dieser Zeit“: nur die gewählte Art bleibt (Nachtrag 0.75)
+    const awayTime = root.querySelector("[data-awaytime]");
+    const timeMode = awayTime ? awayTime.value : this._awayTime ?? this._awayTimeKind(d.automation);
+    if (timeMode !== "window") Object.assign(d.automation, { auto_away_from: null, auto_away_until: null, auto_away_days: [] });
+    if (timeMode !== "schedule") d.automation.auto_away_schedule = null;
     // Entweder Uhrzeit oder Anwesenheit: die andere Art wird entfernt (Nachtrag 0.68)
     const kind = this._autoKind ?? this._kindOf(d.automation);
     if (kind === "none" || kind === "away") Object.assign(d.automation, { auto_arm_time: null, auto_disarm_time: null, auto_weekdays: [], auto_schedule: null });
-    if (kind === "none" || kind === "time") Object.assign(d.automation, { auto_away_persons: [], auto_away_entity: null });
+    if (kind === "none" || kind === "time") Object.assign(d.automation, { auto_away_persons: [], auto_away_entity: null, auto_away_from: null, auto_away_until: null, auto_away_days: [], auto_away_schedule: null });
     root.querySelectorAll("[data-c]").forEach((el) => {
       d.arm_on_close[el.dataset.c] = el.type === "checkbox" ? el.checked : Number(el.value);
     });
@@ -711,6 +750,13 @@ ${this._returnSection(c, lim, t)}
       const top = this.shadowRoot.querySelector(".sheet").scrollTop;
       this._collect();
       this._autoKind = ev.target.value;
+      this._render();
+      this.shadowRoot.querySelector(".sheet").scrollTop = top;
+    });
+    this.shadowRoot.querySelector("[data-awaytime]")?.addEventListener("change", (ev) => {
+      const top = this.shadowRoot.querySelector(".sheet").scrollTop;
+      this._collect();
+      this._awayTime = ev.target.value;
       this._render();
       this.shadowRoot.querySelector(".sheet").scrollTop = top;
     });

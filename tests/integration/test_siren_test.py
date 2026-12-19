@@ -75,6 +75,21 @@ async def test_blocked_without_hardware_release(hass: HomeAssistant) -> None:
     assert mocks.on == []
 
 
+async def test_fire_lock_message_names_the_sensor(hass: HomeAssistant) -> None:
+    """0.75: „Sirenentest nicht möglich: fire_lock“ nennt den Melder, der Brand/Hitze meldet."""
+    mocks = await _setup(hass)
+    heat = "binary_sensor.heizkreis_sommerbetrieb"
+    hass.states.async_set(heat, "on", {"device_class": "heat", "friendly_name": "Sommerbetrieb"})
+    with pytest.raises(ServiceValidationError) as err:
+        await _test(hass)
+    assert mocks.on == []
+    assert err.value.translation_placeholders is not None
+    reason = err.value.translation_placeholders["reason"]
+    assert reason.startswith("fire_lock")
+    assert "Sommerbetrieb" in reason
+    assert heat in reason
+
+
 async def test_short_quiet_test_and_automatic_stop(hass: HomeAssistant) -> None:
     mocks = await _setup(hass)
     await _test(hass)

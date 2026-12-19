@@ -209,6 +209,18 @@ async def test_fire_at_other_detector_blocks(hass: HomeAssistant) -> None:
     assert mocks.on == []
 
 
+async def test_fire_lock_names_the_sensor(hass: HomeAssistant) -> None:
+    """0.75: die Brandsperre nennt den Melder – z. B. Heizung, falsch als „Hitze“ eingestuft."""
+    mocks = await _setup(hass, sirens_hardware_enabled=True)
+    heat = "binary_sensor.heizkreis_sommerbetrieb"
+    hass.states.async_set(heat, "on", {"device_class": "heat"})
+    await _alarm(hass)
+    assert mocks.on == []
+    decision = hass.states.get(PANEL).attributes["last_siren_decision"]
+    assert "fire_lock" in decision["blocked"].values()
+    assert decision["fire_sources"] == [heat]
+
+
 async def test_unavailable_other_detector_does_not_block(hass: HomeAssistant) -> None:
     mocks = await _setup(hass, sirens_hardware_enabled=True)
     hass.states.async_set("binary_sensor.rauch_keller", "unavailable", {"device_class": "smoke"})

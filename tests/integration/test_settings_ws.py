@@ -1120,3 +1120,32 @@ async def test_measure_save_switch_off_needs_confirm_and_deletes(
     await hass.async_block_till_done()
     assert _options(hass)["measure_enabled"] is False
     assert f"hauswacht.{entry.entry_id}.homecoming" not in hass_storage
+
+
+async def test_fire_watch_lists_fire_detectors(hass: HomeAssistant, hass_ws_client: Any) -> None:
+    """Karte „Brandsperre“ (0.75): zeigt nur an, welche Melder beobachtet werden."""
+    hass.states.async_set(
+        "binary_sensor.rauch_flur", "off", {"device_class": "smoke", "friendly_name": "Rauch Flur"}
+    )
+    hass.states.async_set(
+        "binary_sensor.heizung_sommer",
+        "on",
+        {"device_class": "heat", "friendly_name": "Sommerbetrieb"},
+    )
+    hass.states.async_set(
+        "binary_sensor.co_keller", "unavailable", {"device_class": "carbon_monoxide"}
+    )
+    hass.states.async_set("binary_sensor.haustuer", "on", {"device_class": "door"})
+    await setup_entry(hass, make_entry())
+    data = await _ws(hass_ws_client, hass, type="hauswacht/settings/get")
+    watch = {i["id"]: i for i in data["sirens"]["fire_watch"]}
+    assert set(watch) == {
+        "binary_sensor.rauch_flur",
+        "binary_sensor.heizung_sommer",
+        "binary_sensor.co_keller",
+    }
+    assert watch["binary_sensor.rauch_flur"]["state"] == "clear"
+    assert watch["binary_sensor.heizung_sommer"]["state"] == "fire"
+    assert watch["binary_sensor.heizung_sommer"]["device_class"] == "heat"
+    assert watch["binary_sensor.co_keller"]["state"] == "unknown"
+    assert not watch["binary_sensor.co_keller"]["on_siren"]

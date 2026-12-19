@@ -154,6 +154,10 @@ class AutomationEngine:
         # Profile: alle weg, aber ein anderes Profil war scharf – nach dessen automatischem Ende
         # neu prüfen (ADR 0022, Nachtrag 0.68). Unscharf von Hand löscht das: bewusst unscharf.
         self.away_blocked: set[str] = set()
+        # Profile: alle weg, aber außerhalb von „Nur in dieser Zeit“ (Nachtrag 0.75) – beim Beginn
+        # des Fensters neu prüfen; nur für den Hinweis „wartet“ (einmal je Weggehen)
+        self.away_outside: set[str] = set()
+        self._closed: set[str] = set()  # gerade außerhalb von „Nur in dieser Zeit“
         # Gespeichert vor Neustart/Neuladen (ADR 0022, Nachtrag 0.68): seit wann sicher weg
         self.restored_since: dict[str, float] = {}
         self.arrival_at: dict[str, float] = {}  # Profil -> letzte Rückkehr (Türbeleg)
@@ -225,6 +229,7 @@ class AutomationEngine:
     def stop(self) -> None:
         self.away_due.clear()
         self.away_done.clear()
+        self.away_outside.clear()
 
     def release_blocked(self) -> set[str]:
         """Ein Profil endet automatisch (Uhrzeit, Zeitplan): wer wegen ihm warten musste, darf
@@ -257,10 +262,12 @@ class AutomationEngine:
         now: float,
         alarm: AlarmView,
         first_left: Mapping[str, float | None] | None = None,
+        closed: Iterable[str] = (),
     ) -> list[Action]:
         """Anwesenheit neu bewertet: Rückkehr erkennen, „alle weg“ planen oder abbrechen.
 
         ``current``: Bewertung jeder Person (zuhause, sicher weg, unbekannt) in diesem Moment.
+        ``closed``: Profile, die gerade außerhalb von „Nur in dieser Zeit“ sind (Nachtrag 0.75).
         """
         actions: list[Action] = []
         arrived: dict[str, float] = {}  # Heimgekehrt -> wie lange sicher weg (Sekunden)
@@ -280,6 +287,7 @@ class AutomationEngine:
                 self.home[person] = new
         actions += self._returned(now, arrived, alarm)
         first = first_left or {}
+        self._closed = set(closed)
         for pid in self.configs:
             actions += self._away_profile(pid, current, first, now=now, alarm=alarm)
         return actions
@@ -293,7 +301,12 @@ class AutomationEngine:
         now: float,
         alarm: AlarmView,
     ) -> list[Action]:
-        """„Scharf, wenn alle weg“ eines Profils mit Bestätigungsfenster (ADR 0022)."""
+        """„Scharf, wenn alle weg“ eines Profils mit Bestätigungsfenster (ADR 0022).
+
+        Außerhalb von „Nur in dieser Zeit“ (Nachtrag 0.75) wird nicht scharf geschaltet und auch
+        nichts als erledigt vermerkt: Beginnt das Fenster, während noch alle weg sind, entscheidet
+        Hauswacht dann (mit denselben Zeiten wie jetzt).
+        """
         actions: list[Action] = []
         cfg = self.configs[pid]
         if not cfg.away_sources:
@@ -317,6 +330,8 @@ class AutomationEngine:
                     actions.append(Note("AutoArmWaiting", pid, {"other": alarm.profile_id}))
                 self.away_done.add(pid)
                 return actions
+            if pid in self._closed:
+                return actions + self._outside(pid)
             self.away_done.add(pid)
             if not proof:
                 actions.append(Arm(pid, REASON_AWAY))
@@ -336,6 +351,7 @@ class AutomationEngine:
         if any(current.get(p) is True for p in cfg.away_sources):
             self.away_done.discard(pid)  # jemand zuhause: beim nächsten Weggehen neu
             self.away_blocked.discard(pid)
+            self.away_outside.discard(pid)
         until = self._window_until(cfg, current, first, window)
         if until is not None and alarm.state is AlarmState.DISARMED and pid not in self.away_done:
             if until > now:
@@ -360,6 +376,13 @@ class AutomationEngine:
                 # Mindestdauer von „Home Assistant entscheidet“ läuft
                 actions.append(Note("AutoArmCancelled", pid))
         return actions
+
+    def _outside(self, pid: str) -> list[Action]:
+        """Alle weg, aber außerhalb von „Nur in dieser Zeit“: warten, Hinweis nur einmal."""
+        if pid in self.away_outside:
+            return []
+        self.away_outside.add(pid)
+        return [Note("AutoArmOutsideTime", pid)]
 
     def _needs_proof(self, cfg: AutoConfig) -> list[str]:
         """Wer bei „alle weg“ einen Beleg braucht – nur für sie gilt das Bestätigungsfenster."""

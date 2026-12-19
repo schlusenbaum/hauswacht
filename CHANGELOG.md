@@ -4,6 +4,104 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.0] - 2026-12-19
+
+**„Alle weg“ zu bestimmten Zeiten, Brandsperre im Blick, genauere Messwerte** – wie 0.75.0b6,
+dazu:
+
+### Neu
+
+- Reiter **Alarmgeber** → neue Karte **Brandsperre**: zeigt, welche Sensoren Hauswacht für die
+  Brandsperre beobachtet (alle Binärsensoren mit Geräteklasse Rauch, Gas, Kohlenmonoxid oder
+  Hitze und die Brandsensoren an eingetragenen Sirenen) und ob einer gerade Brand meldet. Nur
+  Anzeige, nichts einzustellen. Anlass: Frage im Forum, wo man sieht, welche Rauchmelder
+  Hauswacht erkennt.
+
+## [0.75.0b6] - 2026-12-17
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b5, dazu:
+
+### Behoben
+
+- Messwerte: Eine Heimkehr wurde manchmal mit der falschen Tür verbunden – mit einer Tür, die
+  aufging, **bevor** die Person überhaupt weg war (z. B. Handy-WLAN schläft kurz ein, während
+  jemand anderes heimkommt), oder mit der Tür, durch die gerade **jemand anderes rausging**. Das
+  ergab Ausreißer von mehreren Minuten und überzogene Hinweise im Check-up („Türbeleg reicht
+  nicht“). Beide Fälle zählen nicht mehr.
+- „Tür auf bis unscharf“ wird nicht mehr gemessen, wenn die Tür in der Testkarte nur simuliert
+  war – Testversuche landeten sonst in der Empfehlung für die Eingangsverzögerung.
+- „Nicht mitzählen“ bei einzelnen Messwerten funktionierte nie (der Befehl kam wegen eines
+  Namenskonflikts nicht an). Jetzt geht es; die Liste zeigt die letzten 50 statt 20 Werte.
+
+### Geändert
+
+- Die Check-up-Hinweise „Eingangsverzögerung zu kurz“ und „Türbeleg reicht nicht“ nennen, wann
+  der größte Wert war – zum Nachsehen und ggf. „nicht mitzählen“.
+
+## [0.75.0b5] - 2026-12-17
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b4, dazu:
+
+### Behoben
+
+- Prüfung der Automationen: Fragt eine Automation in einem Template mit `state_attr(…)` Attribute
+  wie `monitored_sensors`, `bypassed_sensors` oder `unavailable_sensors` ab, hielt Hauswacht deren
+  Namen für Profilnamen und meldete „Profil gibt es nicht“. Attributnamen in `state_attr()` und
+  `is_state_attr()` sowie alle Attribute des Hauswacht-Bedienfelds zählen jetzt nie als Profil.
+
+## [0.75.0b4] - 2026-12-16
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b3, dazu:
+
+### Behoben
+
+- Telegram: Ist in der Telegram-Integration das Format „MarkdownV2“ eingestellt, kamen
+  Hauswacht-Nachrichten nicht an („character '-' is reserved and must be escaped“). Hauswacht
+  schickt Telegram-Nachrichten jetzt immer als Klartext – unabhängig von dieser Einstellung.
+
+## [0.75.0b3] - 2026-12-15
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b2, dazu:
+
+### Neu
+
+- Brandsperre nennt den Melder: Sperrt ein Brand-/Hitzemelder die Sirenen, steht er jetzt in
+  der Meldung des Sirenentests („fire_lock – Sommerbetrieb (binary_sensor.…)“), in
+  `last_siren_decision` → `fire_sources` und im Debug-Log.
+- Check-up warnt, wenn ein Binärsensor mit Geräteklasse Rauch, Gas, Kohlenmonoxid oder Hitze
+  seit über zwei Stunden „an“ ist – oft ein falsch eingestufter Sensor (z. B. „Sommerbetrieb“
+  einer Heizung als Hitze), der alle Einbruchsirenen sperrt. Die Brandsperre selbst bleibt
+  unverändert.
+
+### Doku
+
+- Beispiel „Andere Alarmanlage steuert Hauswacht“ (z. B. ABUS Secvest schaltet ein Profil).
+- Brandschutz und Fehlersuche: falsch eingestufte Sensoren und wie man die Geräteklasse ändert.
+
+## [0.75.0b2] - 2026-12-14
+
+**„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b1, dazu:
+
+### Behoben
+
+- Der Sensor „Heimkehr-Beobachtung“ rechnete bei jeder Aktualisierung die ganze Auswertung neu
+  und schlug jeden Namen tausendfach nach. Home Assistant meldete deshalb beim Start „took 0.6
+  seconds“. Jetzt wird nur neu gerechnet, wenn neue Messwerte da sind (spätestens nach einer
+  Minute), und jeder Name nur einmal nachgeschlagen.
+
+## [0.75.0b1] - 2026-12-14
+
+**„Alle weg“ nur zu bestimmten Zeiten**
+
+### Neu
+
+- Bei „Scharf, wenn alle diese Personen weg sind“ gibt es „Nur in dieser Zeit“: rund um die Uhr
+  (wie bisher), ein Zeitfenster mit Tagen (auch über Mitternacht) oder ein Zeitplan-Helfer. Gehen
+  alle außerhalb dieser Zeit, wird nicht scharf geschaltet; beginnt die Zeit, während noch alle
+  weg sind, wird dann scharf geschaltet. Am Ende der Zeit bleibt das Profil scharf
+  ([ADR 0022, Nachtrag 0.75](docs/entwicklung/adr/0022-anwesenheit-ueberarbeitet.md)).
+- Neues Ereignis `AutoArmOutsideTime` (auch in der Testkarte).
+
 ## [0.74.0] - 2026-12-06
 
 **Einheitliche Entitätsauswahl** – wie 0.74.0b2, dazu:

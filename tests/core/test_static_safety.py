@@ -28,6 +28,9 @@ FORBIDDEN_SNIPPETS = {
 ALLOWED_SERVICE_DOMAINS = {"siren", "SIREN_DOMAIN", "notify", "NOTIFY_DOMAIN"}
 # Experten-Funktion "Schalter als Sirene": switch-Dienste ausschließlich im Siren Executor
 EXECUTOR_ONLY_DOMAINS = {"SWITCH_DOMAIN"}
+# Telegram-Nachricht als Klartext (0.75): telegram_bot.send_message ist eine Benachrichtigung,
+# erlaubt nur im Notifier
+NOTIFIER_ONLY_DOMAINS = {"TELEGRAM_DOMAIN"}
 
 
 def test_sources_exist() -> None:
@@ -129,8 +132,10 @@ def test_only_siren_and_notify_services(path: Path) -> None:
     """Hauswacht ruft keine anderen Dienste auf – also schaltet und schreibt es keine Geräte
     (z. B. keine number-Dienste, die die Höchstdauer der Rauchmelder ändern könnten)."""
     calls = _service_call_domains(ast.parse(path.read_text(encoding="utf-8")))
-    allowed = ALLOWED_SERVICE_DOMAINS | (
-        EXECUTOR_ONLY_DOMAINS if path.name == "siren_executor.py" else set()
+    allowed = (
+        ALLOWED_SERVICE_DOMAINS
+        | (EXECUTOR_ONLY_DOMAINS if path.name == "siren_executor.py" else set())
+        | (NOTIFIER_ONLY_DOMAINS if path.name == "notifier.py" else set())
     )
     bad = [(line, domain) for line, domain in calls if domain not in allowed]
     assert not bad, f"{path.name}: unerlaubte Dienstaufrufe {bad}"
