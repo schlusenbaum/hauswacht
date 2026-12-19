@@ -4,9 +4,10 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.75.0] - 2026-12-19
 
-Kommt mit 0.75.0.
+**„Alle weg“ zu bestimmten Zeiten, Brandsperre im Blick, genauere Messwerte** – wie 0.75.0b6,
+dazu:
 
 ### Neu
 
