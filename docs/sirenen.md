@@ -25,6 +25,7 @@ Reiter **Alarmgeber**:
 | **Sirene aus Schalter erstellen** | Für Sirenen, die nur als Schalter (`switch.…`) erscheinen | [Sirene aus Schalter erstellen](#sirene-aus-schalter-erstellen) |
 | **Ton je Sirene** | Ton für Sirenen mit eigenen Tonnamen festlegen (z. B. Homematic IP) | [Ton je Sirene](#ton-je-sirene) |
 | **Sirenentest** | Jede Sirene einzeln, kurz und leise prüfen; Erinnerung und Vorwarnung | [Sirenentest](#sirenentest) |
+| **Brandsperre** | *Ab 0.75:* Welche Sensoren Hauswacht auf Brand beobachtet und ob einer gerade Brand meldet – nur Anzeige | [Brandschutz](#brandschutz) |
 
 ## Welche Sirenen gehen?
 
@@ -271,6 +272,21 @@ Dieselbe Entscheidung kommt als Ereignis `hauswacht_event` mit `type: SirenDecis
 
 Brand hat immer Vorrang vor Einbruch. Hauswacht achtet deshalb auf Brandmeldungen – **auch wenn
 du eigene Sirenen hast und kein einziger Rauchmelder in Hauswacht eingetragen ist.**
+
+Hauswacht ist dabei **keine Brandmeldeanlage**: Es löst bei Rauch keinen Alarm aus und schaltet
+bei Feuer keine Sirenen ein – das machen die Rauchmelder selbst. Hauswacht sorgt nur dafür, dass
+es ihnen nicht in die Quere kommt.
+
+**Welche Sensoren beobachtet werden** (*ab 0.75*): Reiter **Alarmgeber** → Karte **Brandsperre**.
+Dort steht jeder Sensor mit Art und Zustand, z. B.:
+
+- „Rauchmelder Flur – Rauch · ruhig“
+- „Heizung Sommerbetrieb – Hitze · meldet Brand – Sirenen gesperrt“ (ein falsch eingestufter
+  Sensor, siehe unten)
+- „Rauchmelder Keller Rauch – Rauch · ruhig · am Gerät einer eingetragenen Sirene“
+
+Einstellen kann man dort nichts. Gehört ein Sensor nicht dazu, in Home Assistant seine
+Geräteklasse ändern.
 
 ### Gilt immer
 

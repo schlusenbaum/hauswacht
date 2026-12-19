@@ -343,6 +343,7 @@ Darunter im selben Reiter:
 | Karte | Auf der Seite |
 |---|---|
 | **[Ton je Sirene](sirenen.md#ton-je-sirene)** | je Sirene „Bearbeiten“: die Töne, die das Gerät meldet, „automatisch“ (Einbruchton) oder ein eigener Name. **Brandtöne** sind gesperrt; nur als Experte mit Haken „Brandton für Einbruch erlauben“ **und** ausdrücklicher Bestätigung – für Sirenen mit eigenen Rauchmeldern nie |
+| **[Brandsperre](sirenen.md#brandschutz)** | *Ab 0.75:* nur Anzeige – welche Sensoren (Rauch, Gas, Kohlenmonoxid, Hitze) Hauswacht beobachtet, ob einer gerade Brand meldet und ob er am Gerät einer eingetragenen Sirene sitzt |
 | **[Sirenentest](sirenen.md#sirenentest)** | Erinnerung (aus, alle 3 / 6 Monate, jährlich) und Vorwarnung „Sirenentest in 10 Sekunden“. Darunter der **Test selbst**, siehe unten |
 | **[Sirene aus Schalter erstellen](sirenen.md#sirene-aus-schalter-erstellen)** | Schalter wählen und bestätigen, dass es eine reine Alarmsirene ist: Hauswacht legt den Helfer „Gerätetyp eines Schalters ändern“ (Typ Sirene) an und trägt die Sirene ein. Der Schalter wird dabei **nicht** geschaltet |
 

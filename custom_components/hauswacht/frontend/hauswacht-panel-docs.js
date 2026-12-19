@@ -32,6 +32,7 @@ const DOC_LINKS = {
   sirenRelease: ["sirenen.md#einrichten", "sirens.md#setting-up"],
   sirenTone: ["sirenen.md#ton-je-sirene", "sirens.md#tone-per-siren"],
   sirenTest: ["sirenen.md#sirenentest", "sirens.md#siren-test"],
+  fireWatch: ["sirenen.md#brandschutz", "sirens.md#fire-protection"],
   sirenSwitch: ["sirenen.md#sirene-aus-schalter-erstellen", "sirens.md#create-siren-from-switch"],
   card: ["bedienteile.md#karte-bearbeiten-deaktivieren-löschen", "control-devices.md#edit-disable-delete-a-card"],
   cardNew: ["bedienteile.md#neue-karte-anlernen", "control-devices.md#learn-a-new-card"],

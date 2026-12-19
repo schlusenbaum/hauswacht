@@ -249,6 +249,10 @@ class SirenExecutor:
                 return FireIndicator.ACTIVE
         return FireIndicator.CLEAR
 
+    def device_indicators(self) -> set[str]:
+        """Rauch-/Testknopf-Sensoren an den Geräten eingetragener Sirenen (nur Anzeige, 0.75)."""
+        return {e for own in self._indicators.values() for e in own}
+
     def fire_sources(self, sirens: Iterable[str] = ()) -> list[str]:
         """Wer die Brandsperre auslöst (0.75): aktive Brand-/Hitzemelder irgendwo in Home Assistant
         und unklare oder aktive Melder am Gerät der genannten Sirenen."""
