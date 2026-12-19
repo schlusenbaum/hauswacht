@@ -336,6 +336,7 @@ Below in the same tab:
 | Card | On the page |
 |---|---|
 | **[Tone per siren](sirens.md#tone-per-siren)** | "Edit" per siren: the tones the device reports, "automatic" (burglar tone) or an own name. **Fire tones** are blocked; only as an expert with the tick "allow fire tone for intrusion" **and** an explicit confirmation – never for sirens with their own smoke detectors |
+| **[Fire lock](sirens.md#fire-protection)** | *From 0.75:* display only – which sensors (smoke, gas, carbon monoxide, heat) Hauswacht watches, whether one is reporting fire right now and whether it sits on the device of a registered siren |
 | **[Siren test](sirens.md#siren-test)** | Reminder (off, every 3 / 6 months, yearly) and pre-warning "siren test in 10 seconds". Below it the **test itself**, see below |
 | **[Create siren from switch](sirens.md#create-siren-from-switch)** | Choose the switch and confirm it is a pure alarm siren: Hauswacht creates the helper "change device type of a switch" (type siren) and registers the siren. The switch is **not** switched |
 

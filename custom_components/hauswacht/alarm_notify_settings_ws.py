@@ -24,6 +24,7 @@ from .core.messages import (
 )
 from .core.notify_events import NotifyEvent, enabled, event_targets
 from .core.profiles import profile_info
+from .core.reactions import FIRE_DEVICE_CLASSES
 from .core.siren_guard import is_fire_tone
 from .core.siren_test import REMINDER_CHOICES
 from .core.siren_test import parse_settings as parse_siren_test
@@ -61,6 +62,35 @@ def _siren_items(hass: HomeAssistant, main: Any, registered: list[str]) -> list[
             }
         )
     return items
+
+
+def _fire_watch(hass: HomeAssistant, main: Any) -> list[dict[str, Any]]:
+    """Was die Brandsperre beobachtet (0.75, nur Anzeige): alle Binärsensoren mit Geräteklasse
+    Rauch, Gas, CO oder Hitze und die Brand-/Testknopf-Sensoren am Gerät eingetragener Sirenen."""
+    executor = getattr(main, "sirens", None)
+    own = executor.device_indicators() if executor is not None else set()
+    found = {
+        s.entity_id: s
+        for s in hass.states.async_all("binary_sensor")
+        if s.attributes.get("device_class") in FIRE_DEVICE_CLASSES
+    }
+    items = []
+    for entity_id in set(found) | own:
+        state = found.get(entity_id) or hass.states.get(entity_id)
+        value = state.state if state is not None else "unavailable"
+        items.append(
+            {
+                "id": entity_id,
+                "name": display_name(hass, entity_id),
+                "device_class": state.attributes.get("device_class", "")
+                if state is not None
+                else "",
+                # Brandsperre: global nur bei "an", am Sirenengerät auch bei unklar
+                "state": "fire" if value == "on" else "clear" if value == "off" else "unknown",
+                "on_siren": entity_id in own,
+            }
+        )
+    return sorted(items, key=lambda i: str(i["name"]).casefold())
 
 
 def _speech(hass: HomeAssistant, options: Any, lang: str) -> dict[str, Any]:
@@ -111,6 +141,7 @@ def build_alarm_notify_settings(hass: HomeAssistant, main: Any) -> dict[str, Any
             "tones": dict(options.get(OPT_TONES, {})),
             "candidates": sorted(candidates, key=lambda c: str(c["name"]).casefold()),
             "items": _siren_items(hass, main, registered),
+            "fire_watch": _fire_watch(hass, main),
             "test": {
                 "reminder_months": parse_siren_test(options).reminder_months,
                 "prewarn": parse_siren_test(options).prewarn,

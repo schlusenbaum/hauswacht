@@ -4,6 +4,18 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+Kommt mit 0.75.0.
+
+### Neu
+
+- Reiter **Alarmgeber** → neue Karte **Brandsperre**: zeigt, welche Sensoren Hauswacht für die
+  Brandsperre beobachtet (alle Binärsensoren mit Geräteklasse Rauch, Gas, Kohlenmonoxid oder
+  Hitze und die Brandsensoren an eingetragenen Sirenen) und ob einer gerade Brand meldet. Nur
+  Anzeige, nichts einzustellen. Anlass: Frage im Forum, wo man sieht, welche Rauchmelder
+  Hauswacht erkennt.
+
 ## [0.75.0b6] - 2026-12-17
 
 **„Alle weg“ nur zu bestimmten Zeiten** – wie 0.75.0b5, dazu:

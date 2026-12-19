@@ -24,6 +24,7 @@ tab **Alarm devices**:
 | **Edit sirens** | which sirens Hauswacht may use; enable real control; experts: allow switches | [Setting up](#setting-up) |
 | **Create siren from switch** | for sirens that only appear as a switch (`switch.…`) | [Create siren from switch](#create-siren-from-switch) |
 | **Tone per siren** | set the tone for sirens with their own tone names (e.g. Homematic IP) | [Tone per siren](#tone-per-siren) |
+| **Fire lock** | *From 0.75:* which sensors Hauswacht watches for fire and whether one is reporting fire right now – display only | [Fire protection](#fire-protection) |
 | **Siren test** | check each siren individually, briefly and quietly; reminder and pre-warning | [Siren test](#siren-test) |
 
 ## Which sirens work?
@@ -271,6 +272,20 @@ The same decision comes as the event `hauswacht_event` with `type: SirenDecision
 
 Fire always takes priority over burglary. Hauswacht therefore watches for fire reports – **even
 if you have separate sirens and not a single smoke detector is entered in Hauswacht.**
+
+Hauswacht is **not a fire alarm system**: it raises no alarm on smoke and switches no sirens on
+for fire – the smoke detectors do that themselves. Hauswacht only makes sure it doesn't get in
+their way.
+
+**Which sensors are watched** (*from 0.75*): tab **Alarm devices** → card **Fire lock**. Each
+sensor is listed with its kind and state, e.g.:
+
+- "Smoke detector hall – smoke · quiet"
+- "Heating summer mode – heat · reports fire – sirens locked" (a misclassified sensor, see below)
+- "Smoke detector basement smoke – smoke · quiet · on the device of a registered siren"
+
+There is nothing to set there. If a sensor doesn't belong, change its device class in Home
+Assistant.
 
 ### Always applies
 
