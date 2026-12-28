@@ -641,13 +641,18 @@ class AutomationRunner:
         return min(found) if found else 0
 
     def unlocatable(self) -> list[str]:
-        """Personen der Automatik ohne Ortung und ohne „Tür + Signal“ – nie weg (Hinweis)."""
+        """Personen der Automatik ohne Ortung und ohne „Tür + Signal“ – nie weg (Hinweis).
+
+        Ohne Ortung erkennbar sind auch „eines reicht“, „Home Assistant entscheidet“ und ein
+        eigener Auslöser – wie im Check-up (0.75.1: vorher meldete die Übersicht diese Personen).
+        """
         return [
             p
             for p in self._home
             if p not in self.proof.settings.weak
             and p not in self._away_entities()
-            and self.proof.rules.get(p, DEFAULT_RULES).mode != MODE_ONE
+            and self.proof.rules.get(p, DEFAULT_RULES).mode not in (MODE_ONE, MODE_HA)
+            and self.proof.rules.get(p, DEFAULT_RULES).trigger is None
             and not locatable(self.hass, p, self.signals.get(p, ()), self.proof.settings.geofence)
         ]
 

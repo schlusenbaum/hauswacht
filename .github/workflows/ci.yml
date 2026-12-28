@@ -37,7 +37,8 @@ jobs:
         with:
           python-version: "3.14"
       - name: Home-Assistant-Testumgebung installieren
-        run: pip install pytest-homeassistant-custom-component
+        # habluetooth 10 passt nicht zum Testpaket für HA 2026.10 (fehlendes recover_adapter, Dez. 2026)
+        run: pip install pytest-homeassistant-custom-component "habluetooth<10"
       - name: Installierte Home-Assistant-Version
         run: pip show homeassistant | head -2
       - name: Pytest (Integration)

@@ -1273,3 +1273,12 @@ async def test_away_only_in_schedule_waits_and_arms_when_it_starts(hass: HomeAss
     assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
     await _schedule(hass, "off", next_in=3600)
     assert panel_state(hass) == AlarmControlPanelState.ARMED_AWAY
+
+
+async def test_ha_decides_is_not_unlocatable_in_overview(hass: HomeAssistant) -> None:
+    """0.75.1 (Forum #85): „Home Assistant entscheidet“ braucht keine Koordinaten – die Übersicht
+    darf nicht „kann nicht als weg erkannt werden“ melden. Ohne Weg (Hauswacht bestätigt) schon."""
+    await _setup(hass, {"presence_leave_mode": {A: "ha"}}, auto_away_persons=[A, B])
+    entry = hass.config_entries.async_entries("hauswacht")[0]
+    unlocatable = {p for a in entry.runtime_data.areas.values() for p in a.automation.unlocatable()}
+    assert unlocatable == {B}
