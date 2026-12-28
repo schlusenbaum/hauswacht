@@ -4,6 +4,16 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.1] - 2026-12-28
+
+### Behoben
+
+- Übersicht → Prüfhinweise: Personen mit „Home Assistant entscheidet“ (oder einem eigenen
+  Auslöser) wurden als „kann nicht als weg erkannt werden – keine Ortung mit Koordinaten“
+  gemeldet, obwohl „Scharf, wenn alle weg“ richtig funktionierte. Bei diesem Weg entscheidet die
+  Entität, Koordinaten braucht es nicht – der Hinweis erscheint dort nicht mehr. Der Check-up war
+  schon richtig.
+
 ## [0.75.0] - 2026-12-19
 
 **„Alle weg“ zu bestimmten Zeiten, Brandsperre im Blick, genauere Messwerte** – wie 0.75.0b6,
