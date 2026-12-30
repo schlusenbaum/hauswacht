@@ -9,6 +9,7 @@ from custom_components.hauswacht.core.changes.controls import save_control
 from custom_components.hauswacht.core.changes.sensors import (
     TARGET_ALWAYS,
     check_threshold_helper,
+    forget_sensor,
     place_new_sensor,
     save_always,
 )
@@ -124,6 +125,18 @@ def test_threshold_helper_and_placement() -> None:
     assert placed.options is not None
     assert placed.options["always_active"]["sensors"] == ["binary_sensor.frost"]
     assert placed.options["sensor_types"]["binary_sensor.frost"] == "technical"
+    forgotten = forget_sensor(placed.options, "binary_sensor.frost")
+    assert forgotten is not None
+    assert forgotten["always_active"]["sensors"] == []
+    assert "binary_sensor.frost" not in forgotten["sensor_types"]
+    assert forget_sensor(forgotten, "binary_sensor.frost") is None
+    grouped = place_new_sensor(options, "binary_sensor.frost", "technical", "keller")
+    assert grouped.options is not None
+    grouped.options["zones"]["keller"]["entities"].append("binary_sensor.tuer")
+    cleaned = forget_sensor(grouped.options, "binary_sensor.frost")
+    assert cleaned is not None
+    assert cleaned["zones"]["keller"]["entities"] == ["binary_sensor.tuer"]
+    assert "binary_sensor.frost" not in cleaned["sensor_types"]
 
 
 def test_siren_tone_and_always_sirens() -> None:

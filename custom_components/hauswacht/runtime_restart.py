@@ -333,10 +333,16 @@ class RestartMixin:
         if self._unsub_push is not None:
             self._unsub_push()
             self._unsub_push = None
-        for unsub in (self._unsub_states, self._unsub_registry, self._unsub_reported):
+        for unsub in (
+            self._unsub_states,
+            self._unsub_registry,
+            self._unsub_reported,
+            self._unsub_missing_sensors,
+        ):
             if unsub is not None:
                 unsub()
         self._unsub_states = self._unsub_registry = self._unsub_reported = None
+        self._unsub_missing_sensors = None
         self._listeners.clear()
 
     @callback

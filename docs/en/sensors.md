@@ -237,7 +237,8 @@ guard:
 Hauswacht creates a **threshold helper** with this (`binary_sensor.frost_boiler_room`, can be
 changed and deleted under Settings → Devices & services → Helpers) and adds it with its type
 right away. Only a new helper is created – existing helpers, automations or scripts stay
-unchanged.
+unchanged. If the helper is deleted, Hauswacht removes the sensor from its settings; it does
+not stay under “No sensor group” as unavailable.
 
 ## Always-active sensors
 

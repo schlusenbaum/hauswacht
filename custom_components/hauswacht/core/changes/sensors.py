@@ -6,16 +6,19 @@ Für die Einstellungsseite (ADR 0011, Stufe 2). Nutzt dieselben Regeln wie der D
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from ..profiles import OPT_STALE_OVERRIDES
 from ..sensor_types import SensorType, default_type
 from ..sensors import parse_zones, resolve_zone
-from ..tilt import delete_tilt_source, effective_types, save_tilt_source
+from ..tilt import OPT_TILT_SENSORS, delete_tilt_source, effective_types, save_tilt_source
 from ..vibration import (
     MAX_COUNT,
     MAX_WINDOW,
     MIN_WINDOW,
+    OPT_VIBRATION_SOURCES,
     delete_vibration_source,
     save_vibration_source,
     save_zone_rule,
@@ -372,3 +375,165 @@ def place_new_sensor(options: Mapping[str, Any], entity_id: str, kind: str, targ
             zones[target]["entities"] = sorted({*zones[target].get("entities", []), entity_id})
         new["zones"] = zones
     return Change(options=new, item_id=entity_id)
+
+
+def _expr_items_left(data: Mapping[str, Any]) -> bool:
+    if "sensors" in data or "zones" in data or "mode" in data:
+        return bool(data.get("sensors") or data.get("zones"))
+    for key in ("any", "all", "of"):
+        if key in data:
+            return bool(data.get(key))
+    return True
+
+
+def _expr_without_sensor(data: Mapping[str, Any], entity_id: str) -> dict[str, Any]:
+    """Einen Melder aus einem Regelausdruck nehmen. Leere Listen bleiben leer."""
+    out = dict(data)
+    if isinstance(out.get("sensors"), list):
+        out["sensors"] = [s for s in out["sensors"] if s != entity_id]
+    for key in ("any", "all", "of"):
+        raw = out.get(key)
+        if not isinstance(raw, list):
+            continue
+        items: list[Any] = []
+        for item in raw:
+            if isinstance(item, Mapping) and item.get("sensor") == entity_id:
+                continue
+            if isinstance(item, Mapping) and any(k in item for k in ("any", "all", "count")):
+                nested = _expr_without_sensor(item, entity_id)
+                if _expr_items_left(nested):
+                    items.append(nested)
+                continue
+            items.append(item)
+        out[key] = items
+    return out
+
+
+def _rules_without_sensor(options: dict[str, Any], entity_id: str) -> None:
+    raw = options.get("rules")
+    if not isinstance(raw, Mapping):
+        return
+    kept: dict[str, Any] = {}
+    dropped: set[str] = set()
+    for rule_id, data in raw.items():
+        if not isinstance(data, Mapping):
+            kept[str(rule_id)] = data
+            continue
+        cleaned = dict(data)
+        steps_in = cleaned.get("steps")
+        if isinstance(steps_in, list):
+            steps: list[Any] = []
+            for step in steps_in:
+                if not isinstance(step, Mapping):
+                    steps.append(step)
+                    continue
+                expr = _expr_without_sensor(step, entity_id)
+                if _expr_items_left(expr):
+                    steps.append(expr)
+            cleaned["steps"] = steps
+        unless = cleaned.get("unless")
+        if isinstance(unless, Mapping):
+            unless_clean = _expr_without_sensor(unless, entity_id)
+            if _expr_items_left(unless_clean):
+                cleaned["unless"] = unless_clean
+            else:
+                cleaned.pop("unless", None)
+        if isinstance(cleaned.get("steps"), list) and not cleaned["steps"]:
+            dropped.add(str(rule_id))
+            continue
+        kept[str(rule_id)] = cleaned
+    options["rules"] = kept
+    if not dropped:
+        return
+    profiles = options.get("profiles")
+    if not isinstance(profiles, Mapping):
+        return
+    for profile in profiles.values():
+        if isinstance(profile, dict) and isinstance(profile.get("rules"), list):
+            profile["rules"] = [r for r in profile["rules"] if r not in dropped]
+
+
+def stored_sensor_ids(options: Mapping[str, Any]) -> frozenset[str]:
+    """Melder-IDs, die Hauswacht selbst in den Einstellungen festhält."""
+    found: set[str] = set()
+
+    def add(value: Any) -> None:
+        if isinstance(value, str) and "." in value:
+            found.add(value)
+
+    zones = options.get("zones", {})
+    if isinstance(zones, Mapping):
+        for zone in zones.values():
+            if isinstance(zone, Mapping):
+                for entity_id in zone.get("entities", []) or []:
+                    add(entity_id)
+    always = options.get("always_active", {})
+    if isinstance(always, Mapping):
+        for entity_id in always.get("sensors", []) or []:
+            add(entity_id)
+    for key in (OPT_SENSOR_TYPES, OPT_STALE_OVERRIDES, OPT_TILT_SENSORS, OPT_VIBRATION_SOURCES):
+        raw = options.get(key, {})
+        if isinstance(raw, Mapping):
+            for entity_id in raw:
+                add(entity_id)
+    profiles = options.get("profiles", {})
+    if isinstance(profiles, Mapping):
+        for profile in profiles.values():
+            if isinstance(profile, Mapping):
+                for entity_id in profile.get("excluded", []) or []:
+                    add(entity_id)
+    rules = options.get("rules", {})
+    if isinstance(rules, Mapping):
+        for data in rules.values():
+            if isinstance(data, Mapping):
+                _collect_rule_sensors(data, found)
+    return frozenset(found)
+
+
+def _collect_rule_sensors(data: Any, found: set[str]) -> None:
+    if isinstance(data, Mapping):
+        sensor = data.get("sensor")
+        if isinstance(sensor, str) and "." in sensor:
+            found.add(sensor)
+        sensors = data.get("sensors")
+        if isinstance(sensors, list):
+            for entity_id in sensors:
+                if isinstance(entity_id, str) and "." in entity_id:
+                    found.add(entity_id)
+        for value in data.values():
+            _collect_rule_sensors(value, found)
+    elif isinstance(data, list):
+        for item in data:
+            _collect_rule_sensors(item, found)
+
+
+def forget_sensor(options: Mapping[str, Any], entity_id: str) -> dict[str, Any] | None:
+    """Melder aus den Einstellungen nehmen, nachdem seine Entität gelöscht wurde.
+
+    Ein Melder aus Messwerten steht nach dem Anlegen in ``always_active`` bzw. einer
+    Meldergruppe und in ``sensor_types``. Wird der Helfer in Home Assistant gelöscht,
+    bleibt er sonst unter „Ohne Meldergruppe“ als nicht verfügbar stehen.
+    ``None``, wenn der Melder nirgends eingetragen ist.
+    """
+    if entity_id not in stored_sensor_ids(options):
+        return None
+    new = copy.deepcopy(dict(options))
+    zones = new.get("zones")
+    if isinstance(zones, dict):
+        for zone in zones.values():
+            if isinstance(zone, dict) and isinstance(zone.get("entities"), list):
+                zone["entities"] = [e for e in zone["entities"] if e != entity_id]
+    always = new.get("always_active")
+    if isinstance(always, dict) and isinstance(always.get("sensors"), list):
+        always["sensors"] = [e for e in always["sensors"] if e != entity_id]
+    for key in (OPT_SENSOR_TYPES, OPT_STALE_OVERRIDES, OPT_TILT_SENSORS, OPT_VIBRATION_SOURCES):
+        raw = new.get(key)
+        if isinstance(raw, dict):
+            raw.pop(entity_id, None)
+    profiles = new.get("profiles")
+    if isinstance(profiles, dict):
+        for profile in profiles.values():
+            if isinstance(profile, dict) and isinstance(profile.get("excluded"), list):
+                profile["excluded"] = [e for e in profile["excluded"] if e != entity_id]
+    _rules_without_sensor(new, entity_id)
+    return new

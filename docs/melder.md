@@ -239,7 +239,8 @@ Frostwächter:
 Hauswacht legt damit einen **Schwellenwert-Helfer** an (`binary_sensor.frost_heizungskeller`,
 unter Einstellungen → Geräte & Dienste → Helfer änderbar und löschbar) und trägt ihn gleich mit
 Typ ein. Es wird nur ein neuer Helfer angelegt – bestehende Helfer, Automationen oder Skripte
-bleiben unverändert.
+bleiben unverändert. Wird der Helfer gelöscht, nimmt Hauswacht den Melder aus den Einstellungen;
+er bleibt nicht unter „Ohne Meldergruppe“ als nicht verfügbar stehen.
 
 ## Immer aktive Melder
 

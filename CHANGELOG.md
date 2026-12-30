@@ -4,6 +4,14 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Behoben
+
+- Melder aus Messwerten: Nach dem Löschen des Schwellenwert-Helfers blieb der Melder unter
+  „Ohne Meldergruppe“ als nicht verfügbar stehen. Hauswacht nimmt ihn jetzt aus den
+  Einstellungen, sobald die Entität gelöscht ist.
+
 ## [0.75.1] - 2026-12-28
 
 ### Behoben

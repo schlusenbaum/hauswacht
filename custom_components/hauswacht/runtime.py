@@ -55,6 +55,7 @@ from .core.always_active import (
 )
 from .core.areas import MAIN_AREA, area_options, parse_areas
 from .core.changes import options_revision
+from .core.changes.sensors import forget_sensor, stored_sensor_ids
 from .core.code_guard import (
     CodeGuardState,
 )
@@ -300,6 +301,9 @@ class HauswachtRuntime(
         self._timer_cancel: CALLBACK_TYPE | None = None
         self._unsub_states: CALLBACK_TYPE | None = None
         self._unsub_registry: CALLBACK_TYPE | None = None
+        self._unsub_missing_sensors: CALLBACK_TYPE | None = None
+        # Gelöschte Melder, deren Eintrag erst nach dem Unscharfschalten entfernt wird
+        self._pending_forgotten: set[str] = set()
         self._subscribed: frozenset[str] = frozenset()
         self._listeners: list[Callable[[], None]] = []
         store_key = f"{DOMAIN}.{entry.entry_id}"
@@ -577,10 +581,58 @@ class HauswachtRuntime(
             self._settle_timer = None
 
     @callback
-    def _on_registry_updated(self, _event: HaEvent[Any]) -> None:
+    def _on_registry_updated(self, event: HaEvent[Any]) -> None:
         # Die Menge der GERADE überwachten Sensoren bleibt bis zum Unscharfschalten fest
         # (armed_sensors). Neu gelabelte Sensoren zählen ab der nächsten Scharfschaltung.
         self._refresh_sensors()
+        if self.main is not self or event.data.get("action") != "remove":
+            return
+        entity_id = event.data.get("entity_id")
+        if isinstance(entity_id, str):
+            self._forget_deleted_sensor(entity_id)
+
+    @callback
+    def _forget_deleted_sensor(self, entity_id: str) -> None:
+        """Gelöschten Melder aus den Einstellungen nehmen, sobald alle Bereiche unscharf sind."""
+        if forget_sensor(self.entry.options, entity_id) is None:
+            return
+        self._pending_forgotten.add(entity_id)
+        self._apply_forgotten_sensors()
+
+    @callback
+    def _forget_missing_sensors(self, _hass: HomeAssistant) -> None:
+        """Nach dem Start Melder vergessen, die es in Home Assistant nicht mehr gibt.
+
+        Erst dann: vorher fehlen Zustand und Registereintrag auch bei Meldern, die noch laden.
+        Ein vorhandener, nur nicht verfügbarer Melder bleibt eingetragen.
+        """
+        from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+
+        registry = er.async_get(self.hass)
+        for entity_id in stored_sensor_ids(self.entry.options):
+            if registry.async_get(entity_id) is None and self.hass.states.get(entity_id) is None:
+                self._pending_forgotten.add(entity_id)
+        self._apply_forgotten_sensors()
+
+    @callback
+    def _apply_forgotten_sensors(self) -> None:
+        if self.main is not self or not self._pending_forgotten or not self.all_disarmed:
+            return
+        from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+
+        registry = er.async_get(self.hass)
+        options: Mapping[str, Any] = self.entry.options
+        changed = False
+        for entity_id in sorted(self._pending_forgotten):
+            if registry.async_get(entity_id) is not None:
+                continue
+            forgotten = forget_sensor(options, entity_id)
+            if forgotten is not None:
+                options = forgotten
+                changed = True
+        self._pending_forgotten.clear()
+        if changed:
+            self.hass.config_entries.async_update_entry(self.entry, options=dict(options))
 
     @callback
     def _on_sensor_state(self, event: HaEvent[EventStateChangedData]) -> None:
@@ -924,6 +976,8 @@ class HauswachtRuntime(
 
     @callback
     def _notify(self) -> None:
+        if self.main._pending_forgotten and self.main.all_disarmed:
+            self.main._apply_forgotten_sensors()
         for listener in list(self._listeners):
             listener()
 

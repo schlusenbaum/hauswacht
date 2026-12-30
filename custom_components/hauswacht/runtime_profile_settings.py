@@ -281,6 +281,8 @@ class ProfileSettingsMixin:
         self._unsub_registry = self.hass.bus.async_listen(
             er.EVENT_ENTITY_REGISTRY_UPDATED, self._on_registry_updated
         )
+        if self.main is self:
+            self._unsub_missing_sensors = async_at_started(self.hass, self._forget_missing_sensors)
         self._unsub_push = self.hass.bus.async_listen(PUSH_ACTION_EVENT, self._on_push_action)
         await self.homecoming.async_start()
         if self.main is self:
