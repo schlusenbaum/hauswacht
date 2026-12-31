@@ -24,6 +24,7 @@
 
 const TEXT = {
   de: {
+    confirmOpen: "Noch offen: {open}. Trotzdem scharf schalten? Diese Melder sind dann bis zum Unscharfschalten überbrückt (Bewegungsmelder nur, bis sie wieder ruhig sind).",
     disarmed: "Unscharf",
     arming: "Wird scharf",
     armed: "Scharf",
@@ -74,6 +75,7 @@ const TEXT = {
     doArm: "Scharf schalten",
   },
   en: {
+    confirmOpen: "Still open: {open}. Arm anyway? These sensors are then bypassed until disarming (motion sensors only until they are quiet again).",
     disarmed: "Disarmed",
     arming: "Arming",
     armed: "Armed",
@@ -925,7 +927,10 @@ class HauswachtAlarmCard extends HTMLElement {
       this._ui = null;
       this._flash({ text: this._t("done")[req.action] });
     } else if (result.can_force) {
-      this._ui = { kind: "confirm", ...req, message: result.message };
+      // Eigene, kurze Rückfrage (0.75.2) – der Knopf steht ja direkt darunter
+      const open = result.open || [];
+      const message = open.length ? this._t("confirmOpen").replace("{open}", open.join(", ")) : result.message;
+      this._ui = { kind: "confirm", ...req, message };
     } else if (result.error === "card_pin_required") {
       // Rechte haben sich geändert: jetzt doch mit PIN
       this._ui = { kind: "pin", title: this._t("enterPin"), ...req, code: "" };

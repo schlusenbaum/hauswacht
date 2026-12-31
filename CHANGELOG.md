@@ -4,6 +4,19 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.2b2] - 2026-12-31
+
+wie 0.75.2b1, dazu:
+
+### Behoben
+
+- Karte „Hauswacht Alarm“: Fehlermeldungen kamen immer auf Englisch (Home Assistant schreibt sie
+  englisch und übersetzt erst in seiner eigenen Oberfläche). Jetzt in der Sprache von Home
+  Assistant. Die Rückfrage bei offenen Meldern ist kurz („Noch offen: Haustür. Trotzdem
+  scharf schalten?“) statt des langen Hinweises auf Knopf und Aktion.
+- Check-up: Namen auf -s werden richtig geschrieben („während das Handy von Lukas …“ statt
+  „Lukass Handy“).
+
 ## [0.75.2b1] - 2026-12-31
 
 ### Behoben
