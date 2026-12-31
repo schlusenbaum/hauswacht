@@ -141,6 +141,7 @@ async def test_open_sensor_asks_and_can_be_forced(
     assert asked["ok"] is False
     assert asked["can_force"] is True
     assert asked["message"]
+    assert len(asked["open"]) == 1  # Name des Fensters für die Rückfrage der Karte
     assert (await _action(client, "arm", profile="night", force=True))["ok"]
     await hass.async_block_till_done()
     assert hass.states.get(PANEL).state == "armed_night"
@@ -156,3 +157,18 @@ async def test_read_only_account_cannot_switch(
     result = await _action(client, "arm", profile="night")
     assert result["error"] == "card_no_access"
     assert hass.states.get(PANEL).state == "disarmed"
+
+
+async def test_card_message_in_home_assistant_language(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """0.75.2: Home Assistant schreibt Fehler englisch – die Karte bekommt sie jetzt in der
+    Sprache von Home Assistant."""
+    hass.config.language = "de"
+    entry = make_entry({"profiles": {"night": {"open_policy": "confirm"}}})
+    await setup_entry(hass, entry)
+    set_sensor(hass, WINDOW, "on")
+    await hass.async_block_till_done()
+    client = await hass_ws_client(hass)
+    asked = await _action(client, "arm", profile="night")
+    assert asked["message"].startswith("Scharfschaltung muss bestätigt werden")

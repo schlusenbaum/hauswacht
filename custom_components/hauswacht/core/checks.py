@@ -260,7 +260,7 @@ TEXTS: Mapping[str, Mapping[str, tuple[str, str]]] = {
     "away_weak": {
         "de": (
             "{name}: „weg“ gilt auch mit Tür + Signal (unsicher). Öffnet jemand anderes die Tür, "
-            "während {name}s Handy zufällig einschläft, gilt {name} fälschlich als weg – "
+            "während das Handy von {name} zufällig einschläft, gilt {name} fälschlich als weg – "
             "„Scharf, wenn alle weg“ kann dann scharf schalten, obwohl {name} zuhause ist.",
             "Systemeinstellungen → Anwesenheit und Heimkehr-Beobachtung",
         ),

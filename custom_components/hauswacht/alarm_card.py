@@ -26,6 +26,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import translation
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
@@ -34,6 +35,7 @@ from .core.profiles import profile_info
 from .core.state_machine import AlarmState
 from .core.users import Action, card_needs_pin, find_by_ha_user
 from .core.users import label as users_label
+from .errors import ArmRefused
 from .lookup import main_runtime
 
 if TYPE_CHECKING:
@@ -191,6 +193,26 @@ def ws_info(
     connection.send_result(msg["id"], build_info(hass, main, connection.user))
 
 
+async def _local_message(hass: HomeAssistant, err: HomeAssistantError) -> str:
+    """Fehlertext in der Sprache von Home Assistant (0.75.2).
+
+    Home Assistant schreibt Fehlermeldungen immer englisch und übersetzt erst in seiner eigenen
+    Oberfläche – die Karte bekam deshalb den englischen Text.
+    """
+    key = getattr(err, "translation_key", None)
+    if key and getattr(err, "translation_domain", None) == DOMAIN:
+        texts = await translation.async_get_translations(
+            hass, hass.config.language, "exceptions", [DOMAIN]
+        )
+        text = texts.get(f"component.{DOMAIN}.exceptions.{key}.message")
+        if text:
+            try:
+                return text.format(**(err.translation_placeholders or {}))
+            except (KeyError, IndexError, ValueError):
+                return text
+    return str(err) or str(key or "error")
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): WS_ACTION,
@@ -227,8 +249,10 @@ async def ws_action(
             {
                 "ok": False,
                 "error": key,
-                "message": str(err) or key,
+                "message": await _local_message(hass, err),
                 "can_force": key == "confirmation_required",
+                # Für die Rückfrage der Karte: nur die Melder, ohne Hinweis auf Knopf/Aktion
+                "open": list(err.open_sensors) if isinstance(err, ArmRefused) else [],
             },
         )
         return
