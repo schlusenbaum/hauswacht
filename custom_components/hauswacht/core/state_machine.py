@@ -99,6 +99,9 @@ class Readiness:
 
     open_sensors: frozenset[str] = frozenset()
     unavailable_sensors: frozenset[str] = frozenset()
+    # Offene Melder, die von selbst wieder ruhig werden (Bewegung, 0.75.2): nach „Trotzdem
+    # scharf“ nur überbrückt, bis sie wieder ruhig sind – nicht bis zum Unscharfschalten.
+    settling: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -636,6 +639,7 @@ def _on_arm(ctx: AlarmContext, event: ArmRequested, now: float) -> Result:
         ctx,
         profile=profile,
         bypassed=verdict.bypass,
+        bypassed_until_closed=verdict.bypass & event.readiness.settling,
         accepted_unavailable=verdict.accepted_unavailable,
         alarm_cycles=0,
         trigger_sensor=None,
@@ -749,6 +753,11 @@ def _acknowledge(ctx: AlarmContext, event: DisarmRequested) -> Result:
 def _on_sensor_closed(ctx: AlarmContext, event: SensorClosed) -> Result:
     if event.sensor_key not in ctx.bypassed_until_closed:
         return ctx, (Ignored(reason="not_temporarily_bypassed"),)
+    if ctx.state is AlarmState.ARMING:
+        # Während der Ausgangsverzögerung bleibt die Überbrückung: wer beim Rausgehen am
+        # Bewegungsmelder vorbeigeht, soll das Scharfschalten am Ende nicht abbrechen (0.75.2).
+        # Ob der Melder dann ruhig ist, prüft das Ende der Ausgangsverzögerung.
+        return ctx, (Ignored(reason="arming"),)
     restored = frozenset({event.sensor_key})
     ctx = replace(
         ctx,
@@ -864,7 +873,16 @@ def _on_exit_elapsed(ctx: AlarmContext, event: ExitDelayElapsed) -> Result:
     newly_bypassed = verdict.bypass - ctx.bypassed
     if newly_bypassed:
         effects.append(SensorsBypassed(sensors=newly_bypassed))
-    ctx = replace(ctx, bypassed=verdict.bypass, accepted_unavailable=verdict.accepted_unavailable)
+    # Nur bis „ruhig“ überbrückt (Bewegung, 0.75.2): jetzt schon ruhig -> wieder überwacht
+    calm = ctx.bypassed_until_closed - event.readiness.open_sensors
+    ctx = replace(
+        ctx,
+        bypassed=verdict.bypass - calm,
+        bypassed_until_closed=ctx.bypassed_until_closed - calm,
+        accepted_unavailable=verdict.accepted_unavailable,
+    )
+    if calm:
+        effects.append(SensorsRestored(sensors=calm))
     ctx, changed = _goto(ctx, AlarmState.ARMED, "exit_delay_elapsed")
     effects.append(changed)
     return ctx, tuple(effects)

@@ -239,6 +239,32 @@ changed and deleted under Settings → Devices & services → Helpers) and adds 
 right away. Only a new helper is created – existing helpers, automations or scripts stay
 unchanged.
 
+## Remove a sensor from Hauswacht
+
+*From 0.75.2.* Tab **Sensors** → click the sensor → **"Remove from Hauswacht"**. The sensor
+disappears from all sensor groups, from "Always active", from the profiles' exceptions and with
+its type and radio-silence limit. In Home Assistant it stays as it is – delete a helper there
+yourself.
+
+**Examples:**
+
+- You created a sensor from measurements and later deleted the helper in Home Assistant. The
+  sensor is still listed under "Without sensor group" as "unavailable", and the check-up says
+  "… no longer exists in Home Assistant". "Remove from Hauswacht" removes it.
+- You had added a helper group as a sensor and later replaced it with the single devices. The
+  helper group is still listed under "Without sensor group" (e.g. because it was in "Always
+  active"). "Remove from Hauswacht" takes it out of Hauswacht – the helper group in Home
+  Assistant stays.
+
+Hauswacht **never removes a sensor by itself**, even if its entity disappears. Otherwise sensors
+could silently drop out of the alarm system, e.g. when you set up Zigbee2MQTT again.
+
+Two cases do not work with one click:
+
+- **In a trigger rule:** Hauswacht names the rule – remove the sensor there first.
+- **Through a label in a group:** Hauswacht names the group – remove the label from the sensor in
+  Home Assistant.
+
 ## Always-active sensors
 
 **Settings page → Sensors → Always active → Edit.** Sensors that report **even while disarmed** – e.g. a safe,
