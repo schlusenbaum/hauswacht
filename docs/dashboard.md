@@ -43,6 +43,17 @@ auch wenn sie zwischendurch geschlossen und wieder geöffnet werden. Steht das P
 Badfenster löst in dieser Nacht nichts aus, auch wenn es jemand schließt und wieder öffnet. Alle
 anderen Melder sind normal scharf. Erst nach dem Unscharfschalten ist es wieder normal dabei.
 
+**Bewegungsmelder** (*ab 0.75.2*) sind die Ausnahme: Sie werden nur überbrückt, **bis sie wieder
+ruhig sind**. Beispiel: Du warst gerade im Wohnzimmer, der Bewegungsmelder steht noch auf
+„Bewegung“, du schaltest mit „Trotzdem scharf“. Eine Minute später ist er ruhig – ab dann
+überwacht Hauswacht ihn wieder normal. Während der Ausgangsverzögerung bleibt er überbrückt, auch
+wenn du beim Rausgehen noch einmal an ihm vorbeigehst; ist er am Ende ruhig, ist er sofort wieder
+dabei. Vorher blieb er bis zum Unscharfschalten unüberwacht.
+
+**Wo ist der Knopf?** In der Karte [„Hauswacht Alarm“](#karte-hauswacht-alarm) erscheint er von
+selbst, sobald Melder offen sind. Die Standard-Alarmkarte von Home Assistant kennt ihn nicht –
+dort die Entität `button.hauswacht_trotzdem_scharf_schalten` z. B. als Kachel daneben legen.
+
 Anders beim **Beenden eines Alarms**: Dort wird nur überbrückt, **bis der Melder geschlossen ist**
 (siehe unten).
 

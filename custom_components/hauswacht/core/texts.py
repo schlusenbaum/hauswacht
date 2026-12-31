@@ -56,6 +56,7 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "arm_gaps": "Profil {profile} ist scharf{by}. Nicht überwacht: {items}.",
         "arm_gaps_tail": "Nicht überwacht: {items}.",
         "arm_gap_bypassed": "{sensor} – offen, überbrückt bis zum Unscharfschalten",
+        "arm_gap_calming": "{sensor} – Bewegung, überbrückt, bis er wieder ruhig ist",
         "arm_gap_unavailable": "{sensor} – ausgefallen, wird wieder überwacht, sobald er sich "
         "meldet",
         "arm_gap_rule": "{sensor} – offen, Auslöseregel {rules} erst nach Schließen und "
@@ -359,6 +360,7 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "arm_gaps": "Profile {profile} is armed{by}. Not monitored: {items}.",
         "arm_gaps_tail": "Not monitored: {items}.",
         "arm_gap_bypassed": "{sensor} – open, bypassed until disarming",
+        "arm_gap_calming": "{sensor} – motion, bypassed until it is quiet again",
         "arm_gap_unavailable": "{sensor} – unavailable, monitored again as soon as it reports",
         "arm_gap_rule": "{sensor} – open, trigger rule {rules} only after closing and opening "
         "again",

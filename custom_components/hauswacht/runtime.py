@@ -1061,7 +1061,15 @@ class HauswachtRuntime(
         def name(entity_id: str) -> str:
             return display_name(self.hass, entity_id)
 
-        lines = [tr(lang, "arm_gap_bypassed", sensor=name(e)) for e in bypassed]
+        until_calm = self.ctx.bypassed_until_closed
+        lines = [
+            tr(
+                lang,
+                "arm_gap_calming" if e in until_calm else "arm_gap_bypassed",
+                sensor=name(e),
+            )
+            for e in bypassed
+        ]
         lines += [tr(lang, "arm_gap_unavailable", sensor=name(e)) for e in unavailable]
         lines += [
             tr(

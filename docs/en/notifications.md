@@ -21,6 +21,16 @@ recipients and events", "Own texts" and [speech](#speech-speakers).
   name from Home Assistant, e.g. "Pixel 7 Ben" instead of "pixel 7 ben" – because
   only it supports buttons, tidying up and critical alerts. App entities chosen earlier are
   switched to the same phone's service once.
+- **Deprecated services** (*from 0.75.2*): Home Assistant is moving the old `notify.<name>`
+  services of many integrations to entities, e.g. e-mail (SMTP) or Telegram, and reports every
+  use as a "deprecated action". If an integration already has notification entities, Hauswacht
+  only shows those. An old service chosen earlier is switched to the entity at startup if there
+  is exactly one. **Example:** the e-mail service `home_assistant` was chosen, the e-mail
+  integration has the entity `notify.e_mail_ben` – from now on the message goes to
+  `notify.e_mail_ben`, and the note "use of the deprecated notify.home_assistant action" does not
+  come back. If there are several entities (e.g. several e-mail recipients), the old service
+  stays until you choose the right recipients yourself. The Home Assistant app is not affected:
+  its service stays the right way.
 - **Per event** (expandable sections): on/off and own recipients.
 
 **Language:** notifications, push buttons, announcements and reports come in the language of Home

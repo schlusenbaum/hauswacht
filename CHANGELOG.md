@@ -4,6 +4,33 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.2b1] - 2026-12-31
+
+### Behoben
+
+- **Bewegungsmelder nach „Trotzdem scharf“ nur bis wieder ruhig überbrückt** (#211): Stand ein
+  Bewegungsmelder beim Scharfschalten noch auf „Bewegung“ (man war gerade im Zimmer), blieb er
+  nach „Trotzdem scharf“ bis zum Unscharfschalten unüberwacht – also z. B. die ganze Nacht.
+  Jetzt ist er nur überbrückt, bis er wieder ruhig ist. Während der Ausgangsverzögerung bleibt er
+  überbrückt, damit das Rausgehen am Melder vorbei das Scharfschalten nicht abbricht. Türen und
+  Fenster bleiben wie bisher bis zum Unscharfschalten überbrückt.
+- Hinweis „Scharfschaltung muss bestätigt werden“ nennt jetzt den Knopf „Trotzdem scharf
+  schalten“ (Karte „Hauswacht Alarm“ bzw. `button.hauswacht_trotzdem_scharf_schalten`) statt nur
+  die Aktion `hauswacht.arm` mit `confirm` (#211).
+- **„Verwendung der veralteten notify.…-Aktion“** (#210): Home Assistant stellt alte
+  Benachrichtigungsdienste (z. B. E-Mail/SMTP, Telegram) auf Entitäten um. Hauswacht bot den
+  alten Dienst noch zur Auswahl an und schickte darüber. Jetzt stehen nur noch die Entitäten zur
+  Wahl, und ein früher gewählter alter Dienst wird auf seine Entität umgestellt, wenn es genau
+  eine gibt. Die Home-Assistant-App ist nicht betroffen.
+- **Melder ließen sich nicht ganz entfernen** (#207, #209): Ein gelöschter Helfer (z. B. ein Melder
+  aus Messwerten) oder eine nicht mehr gebrauchte Helfergruppe blieb unter „Ohne Meldergruppe“
+  stehen. Neu im Melder-Dialog: **„Aus Hauswacht entfernen“** – nimmt den Melder aus allen
+  Meldergruppen, „Immer aktiv“, den Ausnahmen der Profile, Typ und Funkstille-Grenze. In Home
+  Assistant bleibt er, wie er ist. Steckt er in einer Auslöseregel oder kommt er über ein Label,
+  nennt Hauswacht die Stelle. Der Check-up meldet Melder, die es in Home Assistant nicht mehr
+  gibt. Hauswacht entfernt nie von selbst – sonst könnten Melder still aus der Alarmanlage fallen
+  (z. B. wenn Zigbee2MQTT kurz neu eingerichtet wird). Idee und erste Fassung: @thoosho (#208).
+
 ## [0.75.1] - 2026-12-28
 
 ### Behoben

@@ -83,3 +83,39 @@ async def test_other_notify_entity_unchanged(hass: HomeAssistant) -> None:
     assert [c.data for c in plain] == [
         {"entity_id": "notify.mail", "title": "Hauswacht", "message": "Text"}
     ]
+
+
+def _old_mail_service(hass: HomeAssistant) -> list:
+    """E-Mail (SMTP) mit altem Dienst ``notify.home_assistant`` UND neuer Entität (#210)."""
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    from homeassistant.components.notify.legacy import NOTIFY_SERVICES  # noqa: PLC0415
+
+    mail = MockConfigEntry(domain="smtp", data={})
+    mail.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "notify", "smtp", "rcpt1", config_entry=mail, suggested_object_id="e_mail_ben"
+    )
+    hass.states.async_set("notify.e_mail_ben", "unknown", {"friendly_name": "E-Mail Ben"})
+    hass.data.setdefault(NOTIFY_SERVICES, {})["smtp"] = [
+        SimpleNamespace(_service_name="home_assistant", registered_targets={})
+    ]
+    return async_mock_service(hass, "notify", "home_assistant")
+
+
+async def test_deprecated_service_is_hidden_and_replaced(hass: HomeAssistant) -> None:
+    """0.75.2 (#210): Der alte E-Mail-Dienst steht nicht mehr zur Wahl; früher gewählt, geht die
+    Nachricht über die Entität – Home Assistant meldet dann keine veraltete Aktion."""
+    old = _old_mail_service(hass)
+    ids = [c["id"] for c in notify_choices(hass)]
+    assert "home_assistant" not in ids
+    assert "notify.e_mail_ben" in ids
+    plain = async_mock_service(hass, "notify", "send_message")
+    entry = make_entry({"notify_system": ["home_assistant"]})
+    await setup_entry(hass, entry)
+    await hass.async_block_till_done()
+    assert entry.options["notify_system"] == ["notify.e_mail_ben"]
+    entry.runtime_data.notifier.send_system("Hauswacht", "Text")
+    await hass.async_block_till_done()
+    assert old == []
+    assert [c.data["entity_id"] for c in plain] == ["notify.e_mail_ben"]

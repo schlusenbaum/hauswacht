@@ -1149,3 +1149,44 @@ async def test_fire_watch_lists_fire_detectors(hass: HomeAssistant, hass_ws_clie
     assert watch["binary_sensor.heizung_sommer"]["device_class"] == "heat"
     assert watch["binary_sensor.co_keller"]["state"] == "unknown"
     assert not watch["binary_sensor.co_keller"]["on_siren"]
+
+
+async def test_remove_missing_sensor_on_request(hass: HomeAssistant, hass_ws_client: Any) -> None:
+    """0.75.2 (#207/#209): Gelöschter Helfer bleibt eingetragen, bis man ihn entfernt. Der
+    Check-up nennt ihn; „Aus Hauswacht entfernen“ nimmt ihn aus Gruppe, „Immer aktiv“, Typ und
+    Ausnahmen. Verschwindet nichts von selbst."""
+    gone = "binary_sensor.frost_geloescht"
+    options = {
+        "always_active": {"zones": [], "sensors": [gone]},
+        "sensor_types": {gone: "technical"},
+        "zones": {"keller": {"name": "Keller", "entities": [MOTION, gone], "label": None}},
+    }
+    await setup_entry(hass, make_entry(options))
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "hauswacht/overview"})
+    overview = (await client.receive_json())["result"]
+    row = next(s for s in overview["sensors"] if s["entity_id"] == gone)
+    assert row["missing"] is True
+    assert "sensor_missing" in {f["code"] for f in overview["findings"]}
+    assert gone in _options(hass)["always_active"]["sensors"]  # nichts verschwindet von selbst
+    result = await _apply(hass_ws_client, hass, "sensor_remove", {"entity": gone})
+    assert result["ok"] is True, result
+    after = _options(hass)
+    assert after["always_active"]["sensors"] == []
+    assert gone not in after["sensor_types"]
+    assert after["zones"]["keller"]["entities"] == [MOTION]
+
+
+async def test_remove_sensor_refused_while_in_rule(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    """Steckt der Melder in einer Auslöseregel, wird nichts still umgeschrieben."""
+    rules = {
+        "r1": {"name": "Tür, dann Keller", "steps": [{"sensors": [DOOR]}, {"sensors": [MOTION]}]}
+    }
+    await setup_entry(hass, make_entry({"rules": rules}))
+    result = await _apply(hass_ws_client, hass, "sensor_remove", {"entity": MOTION})
+    assert result["ok"] is False
+    assert result["errors"] == {"base": "sensor_in_rule"}
+    assert result["details"]["rules"] == ["Tür, dann Keller"]
+    assert MOTION in _options(hass)["zones"]["keller"]["entities"]
