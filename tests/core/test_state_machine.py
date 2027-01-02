@@ -672,3 +672,48 @@ def test_always_active_ignored_while_triggered() -> None:
     h.send(AlwaysActiveTriggered(sensor_key="binary_sensor.a", profile=ALWAYS))
     effects = h.send(AlwaysActiveTriggered(sensor_key="binary_sensor.b", profile=ALWAYS))
     assert any(isinstance(e, Ignored) for e in effects)
+
+
+# --- 0.75.2 (#211): Bewegung nur bis „ruhig“ überbrücken ------------------------------------
+
+
+def test_confirmed_motion_is_bypassed_only_until_calm() -> None:
+    """Bewegungsmelder beim Scharfschalten „an“ (man war gerade im Zimmer): nach „Trotzdem
+    scharf“ nur überbrückt, bis er wieder ruhig ist – nicht die ganze Nacht."""
+    profile = ProfileRuntime(profile_id="p", open_policy=OpenSensorPolicy.CONFIRM)
+    readiness = Readiness(
+        open_sensors=frozenset({"bewegung", "fenster"}), settling=frozenset({"bewegung"})
+    )
+    h = Harness()
+    h.send(ArmRequested(profile=profile, readiness=readiness, confirmed=True))
+    assert h.ctx.state is AlarmState.ARMED
+    assert h.ctx.bypassed == {"bewegung", "fenster"}
+    assert h.ctx.bypassed_until_closed == {"bewegung"}
+    effects = h.send(SensorClosed("bewegung"))
+    assert of_type(effects, SensorsRestored)[0].sensors == {"bewegung"}
+    assert h.ctx.bypassed == {"fenster"}  # das Fenster bleibt bis zum Unscharfschalten überbrückt
+    effects = h.send(SensorTriggered("bewegung", SensorRole.INSTANT))
+    assert h.ctx.state is AlarmState.TRIGGERED
+
+
+def test_motion_stays_bypassed_during_exit_delay() -> None:
+    """Ruhig während der Ausgangsverzögerung und beim Rausgehen wieder „an“: kein Abbruch,
+    überbrückt bis wieder ruhig. Ist er am Ende ruhig, wird er gleich wieder überwacht."""
+    profile = ProfileRuntime(profile_id="p", exit_delay=30, open_policy=OpenSensorPolicy.CONFIRM)
+    moving = Readiness(open_sensors=frozenset({"bewegung"}), settling=frozenset({"bewegung"}))
+    h = Harness()
+    h.send(ArmRequested(profile, moving, confirmed=True))
+    token = h.timer().token
+    assert of_type(h.send(SensorClosed("bewegung")), Ignored)[0].reason == "arming"
+    h.send(ExitDelayElapsed(token=token, readiness=moving))  # wieder „an“
+    assert h.ctx.state is AlarmState.ARMED
+    assert h.ctx.bypassed_until_closed == {"bewegung"}
+    h.send(SensorClosed("bewegung"))
+    assert h.ctx.bypassed == frozenset()
+
+    h2 = Harness()
+    h2.send(ArmRequested(profile, moving, confirmed=True))
+    effects = h2.send(ExitDelayElapsed(token=h2.timer().token, readiness=Readiness()))
+    assert h2.ctx.state is AlarmState.ARMED
+    assert of_type(effects, SensorsRestored)[0].sensors == {"bewegung"}
+    assert h2.ctx.bypassed == frozenset()

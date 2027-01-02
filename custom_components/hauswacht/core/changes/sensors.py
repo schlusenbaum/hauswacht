@@ -6,16 +6,19 @@ Für die Einstellungsseite (ADR 0011, Stufe 2). Nutzt dieselben Regeln wie der D
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from ..profiles import OPT_STALE_OVERRIDES
 from ..sensor_types import SensorType, default_type
 from ..sensors import parse_zones, resolve_zone
-from ..tilt import delete_tilt_source, effective_types, save_tilt_source
+from ..tilt import OPT_TILT_SENSORS, delete_tilt_source, effective_types, save_tilt_source
 from ..vibration import (
     MAX_COUNT,
     MAX_WINDOW,
     MIN_WINDOW,
+    OPT_VIBRATION_SOURCES,
     delete_vibration_source,
     save_vibration_source,
     save_zone_rule,
@@ -371,4 +374,99 @@ def place_new_sensor(options: Mapping[str, Any], entity_id: str, kind: str, targ
         if target in zones:
             zones[target]["entities"] = sorted({*zones[target].get("entities", []), entity_id})
         new["zones"] = zones
+    return Change(options=new, item_id=entity_id)
+
+
+# --- Melder ganz aus Hauswacht nehmen (0.75.2, #207/#209) ------------------------------------
+# Idee und erste Fassung von thoosho (PR #208). Anders als dort nur auf Knopfdruck: Verschwindet
+# eine Entität (z. B. Zigbee2MQTT kurz entfernt, YAML-Fehler), darf sie nie still aus der
+# Alarmanlage fallen.
+
+
+def _rule_sensors(data: Any, found: set[str]) -> None:
+    if isinstance(data, Mapping):
+        sensor = data.get("sensor")
+        if isinstance(sensor, str):
+            found.add(sensor)
+        sensors = data.get("sensors")
+        if isinstance(sensors, list):
+            found.update(s for s in sensors if isinstance(s, str))
+        for value in data.values():
+            _rule_sensors(value, found)
+    elif isinstance(data, list):
+        for item in data:
+            _rule_sensors(item, found)
+
+
+def rules_using(options: Mapping[str, Any], entity_id: str) -> list[str]:
+    """Namen der Auslöseregeln, in denen der Melder vorkommt."""
+    names = []
+    rules = options.get("rules", {})
+    for rule_id, data in rules.items() if isinstance(rules, Mapping) else []:
+        found: set[str] = set()
+        _rule_sensors(data, found)
+        if entity_id in found:
+            name = data.get("name") if isinstance(data, Mapping) else None
+            names.append(str(name or rule_id))
+    return sorted(names)
+
+
+def stored_sensor_ids(options: Mapping[str, Any]) -> frozenset[str]:
+    """Melder, die Hauswacht selbst in den Einstellungen festhält (ohne Labels)."""
+    found: set[str] = set()
+    for zone in (options.get("zones", {}) or {}).values():
+        if isinstance(zone, Mapping):
+            found.update(e for e in zone.get("entities", []) or [] if isinstance(e, str))
+    always = options.get("always_active", {})
+    if isinstance(always, Mapping):
+        found.update(e for e in always.get("sensors", []) or [] if isinstance(e, str))
+    for key in (OPT_SENSOR_TYPES, OPT_STALE_OVERRIDES, OPT_TILT_SENSORS, OPT_VIBRATION_SOURCES):
+        raw = options.get(key, {})
+        if isinstance(raw, Mapping):
+            found.update(str(e) for e in raw)
+    for profile in (options.get("profiles", {}) or {}).values():
+        if isinstance(profile, Mapping):
+            found.update(e for e in profile.get("excluded", []) or [] if isinstance(e, str))
+    for rule in (options.get("rules", {}) or {}).values():
+        _rule_sensors(rule, found)
+    return frozenset(e for e in found if "." in e)
+
+
+def remove_sensor(
+    options: Mapping[str, Any], entity_id: str, *, labels: Mapping[str, frozenset[str]]
+) -> Change:
+    """Melder ganz aus Hauswacht nehmen: Meldergruppen, „Immer aktiv“, Typ, Funkstille,
+    Kippstellung, Erschütterung, Ausnahmen und Scharf-bei-Tür-zu der Profile.
+
+    Nicht entfernt wird, was der Nutzer woanders pflegt: Steckt der Melder in einer
+    Auslöseregel, erst dort entfernen (Regeln werden nie still umgeschrieben); kommt er über ein
+    Label in eine Gruppe, das Label in Home Assistant abnehmen. Die Entität selbst (z. B. ein
+    Helfer) bleibt in Home Assistant, wie sie ist.
+    """
+    if "." not in entity_id:
+        return failed({"entity": "required"})
+    if rules := rules_using(options, entity_id):
+        return failed({"base": "sensor_in_rule"}, rules=rules)
+    for zone in parse_zones(options).values():
+        if zone.label and entity_id in labels.get(zone.label, frozenset()):
+            return failed({"base": "sensor_via_label"}, group=zone.name)
+    new = copy.deepcopy(dict(options))
+    for zone in (new.get("zones", {}) or {}).values():
+        if isinstance(zone, dict) and isinstance(zone.get("entities"), list):
+            zone["entities"] = [e for e in zone["entities"] if e != entity_id]
+    always = new.get("always_active")
+    if isinstance(always, dict) and isinstance(always.get("sensors"), list):
+        always["sensors"] = [e for e in always["sensors"] if e != entity_id]
+    for key in (OPT_SENSOR_TYPES, OPT_STALE_OVERRIDES, OPT_TILT_SENSORS, OPT_VIBRATION_SOURCES):
+        raw = new.get(key)
+        if isinstance(raw, dict):
+            raw.pop(entity_id, None)
+    for profile in (new.get("profiles", {}) or {}).values():
+        if not isinstance(profile, dict):
+            continue
+        if isinstance(profile.get("excluded"), list):
+            profile["excluded"] = [e for e in profile["excluded"] if e != entity_id]
+        close = profile.get("arm_on_close")
+        if isinstance(close, dict) and isinstance(close.get("doors"), list):
+            close["doors"] = [e for e in close["doors"] if e != entity_id]
     return Change(options=new, item_id=entity_id)

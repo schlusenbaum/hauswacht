@@ -39,6 +39,8 @@ const ET = {
     cancel: "Abbrechen",
     delete: "Löschen",
     deleteConfirm: "Wirklich löschen?",
+    removeSensor: "Aus Hauswacht entfernen",
+    removeSensorConfirm: "Melder aus Hauswacht entfernen? Er verschwindet aus allen Meldergruppen, „Immer aktiv“ und den Profilen. In Home Assistant bleibt er, wie er ist – einen Helfer löschst du dort selbst.",
     saving: "Speichere …",
     groupNew: "Meldergruppe anlegen",
     groupEdit: "Meldergruppe bearbeiten",
@@ -121,6 +123,8 @@ const ET = {
       disarm_first: "Erst alle Bereiche unscharf schalten – dann lässt sich speichern.",
       changed_elsewhere: "Inzwischen wurde woanders etwas geändert. Die Seite lädt neu – bitte noch einmal.",
       unknown_group: "Diese Gruppe gibt es nicht mehr.",
+      sensor_in_rule: "Der Melder steckt noch in einer Auslöseregel – erst dort entfernen:",
+      sensor_via_label: "Der Melder kommt über ein Label in die Gruppe – das Label in Home Assistant abnehmen:",
       group_by_label: "Dieser Melder kommt über ein Label in seine Gruppe.",
       failed: "Speichern fehlgeschlagen.",
     },
@@ -154,6 +158,8 @@ const ET = {
     cancel: "Cancel",
     delete: "Delete",
     deleteConfirm: "Really delete?",
+    removeSensor: "Remove from Hauswacht",
+    removeSensorConfirm: "Remove the sensor from Hauswacht? It disappears from all sensor groups, “Always active” and the profiles. In Home Assistant it stays as it is – delete a helper there yourself.",
     saving: "Saving …",
     groupNew: "Add sensor group",
     groupEdit: "Edit sensor group",
@@ -236,6 +242,8 @@ const ET = {
       disarm_first: "Disarm all areas first – then saving works.",
       changed_elsewhere: "Something was changed elsewhere in the meantime. The page reloads – please try again.",
       unknown_group: "This group no longer exists.",
+      sensor_in_rule: "The sensor is still used in a trigger rule – remove it there first:",
+      sensor_via_label: "The sensor gets into the group through a label – remove the label in Home Assistant:",
       group_by_label: "This sensor comes into its group via a label.",
       failed: "Saving failed.",
     },
@@ -395,7 +403,11 @@ class HauswachtSensorEditor extends HTMLElement {
     const conflicts = (text, code) =>
       code === "zone_overlap" && this._details.conflicts
         ? `${text} ${Object.entries(this._details.conflicts).map(([id, zone]) => `${this._entity(id).name} (${zone})`).join(", ")}`
-        : text;
+        : code === "sensor_in_rule" && this._details.rules
+          ? `${text} ${this._details.rules.join(", ")}`
+          : code === "sensor_via_label" && this._details.group
+            ? `${text} ${this._details.group}`
+            : text;
     return errBox(this._t("errors"), this._errors[field], conflicts);
   }
 
@@ -686,6 +698,7 @@ class HauswachtSensorEditor extends HTMLElement {
     if (this.kind === "group" && this._draft.id) return ["group_delete", { id: this._draft.id }];
     if (this.kind === "tilt" && this._draft.existing) return ["tilt_delete", { entity: this._draft.entity }];
     if (this.kind === "strength" && this._draft.existing) return ["strength_delete", { entity: this._draft.entity }];
+    if (this.kind === "sensor") return ["sensor_remove", { entity: this._draft.entity }];
     return null;
   }
 
@@ -702,7 +715,7 @@ class HauswachtSensorEditor extends HTMLElement {
               : this._alwaysForm();
     const del = this._deleteAction();
     this.shadowRoot.innerHTML = `<style>${SHEET_STYLE}</style><div class="sheet">${body}
-      ${saveBar((k) => this._t(k), { busy: this._busy, del: del ? this._t("delete") : "", attr: "data-a" })}</div>`;
+      ${saveBar((k) => this._t(k), { busy: this._busy, del: del ? this._t(this.kind === "sensor" ? "removeSensor" : "delete") : "", attr: "data-a" })}</div>`;
     window.HauswachtDocs?.decorate(this.shadowRoot, this.helpKey, this._lang);
     // ⓘ an den Beschriftungen (0.62)
     window.HauswachtDocs?.explain?.(this.shadowRoot, Object.entries(this._t("info") || {}).map(([key, text]) => [this._t(key), text]), this._lang);
@@ -749,7 +762,8 @@ class HauswachtSensorEditor extends HTMLElement {
           this._collect();
           this._apply(...this._payload());
         } else if (a === "delete") {
-          if (window.confirm(this._t("deleteConfirm"))) this._apply(...this._deleteAction());
+          const ask = this.kind === "sensor" ? this._t("removeSensorConfirm") : this._t("deleteConfirm");
+          if (window.confirm(ask)) this._apply(...this._deleteAction());
         } else if (a === "stale-take") {
           this._collect();
           const obs = this.settings.system?.silence?.sensors?.[this._draft.entity];

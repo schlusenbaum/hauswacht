@@ -154,6 +154,7 @@ class PositionMixin:
         return Readiness(
             open_sensors=open_sensors,
             unavailable_sensors=readiness.unavailable_sensors | faulty,
+            settling=frozenset(e for e in open_sensors if self.type_of(e) is SensorType.MOTION),
         )
 
     def is_vibration(self, entity_id: str) -> bool:

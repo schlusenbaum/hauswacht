@@ -41,6 +41,7 @@ from .core.changes.sensors import (
     check_threshold_helper,
     place_new_sensor,
     remove_group,
+    remove_sensor,
     remove_strength,
     remove_tilt,
     save_always,
@@ -105,6 +106,7 @@ ACTIONS = (
     "strength_delete",
     "always_save",
     "sensor_save",
+    "sensor_remove",
     "profile_save",
     "profile_delete",
     "sirens_save",
@@ -364,6 +366,8 @@ def apply_change(hass: HomeAssistant, main: Any, action: str, data: Mapping[str,
         return delete_profile(options, str(data.get("id")))
     if action == "group_delete":
         return remove_group(options, str(data.get("id")))
+    if action == "sensor_remove":
+        return remove_sensor(options, str(data.get("entity") or ""), labels=labels)
     if action == "tilt_save":
         return save_tilt(options, data, labels=labels)
     if action == "tilt_delete":

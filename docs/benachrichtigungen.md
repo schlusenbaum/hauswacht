@@ -24,6 +24,16 @@
   den Dienst – mit dem Namen des Handys aus Home Assistant, z. B. „Pixel 7 Ben“ statt
   „pixel 7 ben“ –, denn nur er kann Knöpfe, Aufräumen und wichtige Hinweise. Früher
   gewählte App-Entitäten stellt Hauswacht einmalig auf den Dienst desselben Handys um.
+- **Veraltete Dienste** (*ab 0.75.2*): Home Assistant stellt die alten `notify.<name>`-Dienste
+  vieler Integrationen auf Entitäten um, z. B. E-Mail (SMTP) oder Telegram, und meldet jede
+  Nutzung als „veraltete Aktion“. Hat eine Integration schon Benachrichtigungs-Entitäten, zeigt
+  Hauswacht nur noch diese. Ein früher gewählter alter Dienst wird beim Start auf die Entität
+  umgestellt, wenn es genau eine gibt. **Beispiel:** Gewählt war der E-Mail-Dienst
+  `home_assistant`, die E-Mail-Integration hat die Entität `notify.e_mail_ben` – ab jetzt geht
+  die Nachricht an `notify.e_mail_ben`, und die Meldung „Verwendung der veralteten
+  notify.home_assistant-Aktion“ kommt nicht wieder. Gibt es mehrere Entitäten (z. B. mehrere
+  E-Mail-Empfänger), bleibt der alte Dienst, bis du die richtigen Empfänger selbst wählst. Die
+  Home-Assistant-App ist davon nicht betroffen: Ihr Dienst bleibt der richtige Weg.
 - **Pro Ereignis** (aufklappbare Bereiche): an/aus und eigene Empfänger.
 
 **Sprache:** Benachrichtigungen, Push-Knöpfe, Ansagen und Berichte kommen in der Sprache von

@@ -251,7 +251,7 @@
       "message": "Scharfschaltung verweigert. Offen: {open}. Nicht verfügbar: {unavailable}. Gestört: {faulty}."
     },
     "confirmation_required": {
-      "message": "Scharfschaltung muss bestätigt werden. Offen: {open}. Nicht verfügbar: {unavailable}. Gestört: {faulty}. Zum Bestätigen die Aktion hauswacht.arm mit confirm verwenden."
+      "message": "Scharfschaltung muss bestätigt werden. Offen: {open}. Nicht verfügbar: {unavailable}. Gestört: {faulty}. Zum Bestätigen den Knopf „Trotzdem scharf schalten“ drücken (in der Karte „Hauswacht Alarm“ oder als Entität button.hauswacht_trotzdem_scharf_schalten) – oder die Aktion hauswacht.arm mit confirm."
     },
     "rejected_test_mode_change_requires_disarmed": {
       "message": "Der Testmodus kann nur im unscharfen Zustand umgeschaltet werden."

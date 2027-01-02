@@ -66,6 +66,17 @@ TEXTS: Mapping[str, Mapping[str, tuple[str, str]]] = {
         "de": ("{name} ist nicht verfügbar{since}.", "Gerät prüfen"),
         "en": ("{name} is unavailable{since}.", "Check the device"),
     },
+    "sensor_missing": {
+        "de": (
+            "{name} gibt es in Home Assistant nicht mehr (gelöscht?) – Hauswacht kann ihn nicht "
+            "überwachen.",
+            "Melder → auf den Melder klicken → „Aus Hauswacht entfernen“",
+        ),
+        "en": (
+            "{name} no longer exists in Home Assistant (deleted?) – Hauswacht cannot watch it.",
+            "Sensors → click the sensor → “Remove from Hauswacht”",
+        ),
+    },
     "battery_low": {
         "de": ("{name}: Batterie {battery} %.", "Batterie wechseln"),
         "en": ("{name}: battery {battery} %.", "Replace the battery"),
@@ -249,7 +260,7 @@ TEXTS: Mapping[str, Mapping[str, tuple[str, str]]] = {
     "away_weak": {
         "de": (
             "{name}: „weg“ gilt auch mit Tür + Signal (unsicher). Öffnet jemand anderes die Tür, "
-            "während {name}s Handy zufällig einschläft, gilt {name} fälschlich als weg – "
+            "während das Handy von {name} zufällig einschläft, gilt {name} fälschlich als weg – "
             "„Scharf, wenn alle weg“ kann dann scharf schalten, obwohl {name} zuhause ist.",
             "Systemeinstellungen → Anwesenheit und Heimkehr-Beobachtung",
         ),
@@ -384,6 +395,9 @@ def _sensors(overview: Mapping[str, Any], lang: str, now: datetime) -> list[dict
             and not any(r in ("armed", "rule") for r in sensor.get("profiles", {}).values())
         ):
             found.append(_finding("sensor_unused", lang, severity="warning", key=key, name=name))
+        if sensor.get("missing"):
+            found.append(_finding("sensor_missing", lang, severity="warning", key=key, name=name))
+            continue
         if sensor.get("state") == "unavailable":
             hours = _hours_since(sensor.get("last_contact"), now)
             long = hours is not None and hours >= UNAVAILABLE_IMPORTANT_HOURS

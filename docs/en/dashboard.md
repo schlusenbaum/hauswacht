@@ -47,6 +47,17 @@ the confirmation.
 triggers nothing that night, even if someone closes it and opens it again. All other sensors are
 armed normally. Only after disarming is it included normally again.
 
+**Motion sensors** (*from 0.75.2*) are the exception: they are only bypassed **until they are
+quiet again**. Example: you were just in the living room, the motion sensor still says "motion",
+you arm with "Arm anyway". A minute later it is quiet – from then on Hauswacht watches it
+normally again. During the exit delay it stays bypassed, even if you walk past it again on your
+way out; if it is quiet at the end, it is included again right away. Before, it stayed
+unwatched until disarming.
+
+**Where is the button?** In the card ["Hauswacht Alarm"](#card-hauswacht-alarm) it appears by
+itself as soon as sensors are open. Home Assistant's standard alarm card does not know it – put
+the entity `button.hauswacht_arm_anyway` next to it, e.g. as a tile.
+
 It is different when **ending an alarm**: there, sensors are only bypassed **until they are
 closed** (see below).
 

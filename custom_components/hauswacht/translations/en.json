@@ -251,7 +251,7 @@
       "message": "Arming refused. Open: {open}. Unavailable: {unavailable}. Faulty: {faulty}."
     },
     "confirmation_required": {
-      "message": "Arming needs confirmation. Open: {open}. Unavailable: {unavailable}. Faulty: {faulty}. Use the action hauswacht.arm with confirm to arm anyway."
+      "message": "Arming needs confirmation. Open: {open}. Unavailable: {unavailable}. Faulty: {faulty}. To confirm, press the button “Arm anyway” (in the card “Hauswacht Alarm” or as the entity button.hauswacht_arm_anyway) – or use the action hauswacht.arm with confirm."
     },
     "rejected_test_mode_change_requires_disarmed": {
       "message": "Test mode can only be changed while disarmed."

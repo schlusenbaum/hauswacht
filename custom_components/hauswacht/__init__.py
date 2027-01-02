@@ -104,9 +104,10 @@ def _migrate_app_targets(hass: HomeAssistant, entry: HauswachtConfigEntry) -> No
     """Früher gewählte App-Entitäten einmalig durch den App-Dienst ersetzen (gleiches Handy,
     aber mit Knöpfen und Aufräumen). Erst nach dem Start: dann gibt es alle App-Entitäten."""
     from .core.notify_events import replace_targets  # noqa: PLC0415
-    from .notify_targets import app_entity_aliases  # noqa: PLC0415
+    from .notify_targets import app_entity_aliases, deprecated_aliases  # noqa: PLC0415
 
-    new = replace_targets(entry.options, app_entity_aliases(hass))
+    # 0.75.2 (#210): auch veraltete Dienste (z. B. E-Mail) auf ihre Entität umstellen
+    new = replace_targets(entry.options, {**app_entity_aliases(hass), **deprecated_aliases(hass)})
     if new is not None:
         hass.config_entries.async_update_entry(entry, options=new)
 

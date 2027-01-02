@@ -241,6 +241,32 @@ unter Einstellungen → Geräte & Dienste → Helfer änderbar und löschbar) un
 Typ ein. Es wird nur ein neuer Helfer angelegt – bestehende Helfer, Automationen oder Skripte
 bleiben unverändert.
 
+## Melder aus Hauswacht entfernen
+
+*Ab 0.75.2.* Reiter **Melder** → auf den Melder klicken → **„Aus Hauswacht entfernen“**. Der Melder
+verschwindet aus allen Meldergruppen, aus „Immer aktiv“, aus den Ausnahmen der Profile und mit
+seinem Typ und seiner Funkstille-Grenze. In Home Assistant bleibt er, wie er ist – einen Helfer
+löschst du dort selbst.
+
+**Beispiele:**
+
+- Du hast einen Melder aus Messwerten angelegt und den Helfer später in Home Assistant gelöscht.
+  Der Melder steht noch unter „Ohne Meldergruppe“ als „nicht verfügbar“, und der Check-up meldet
+  „… gibt es in Home Assistant nicht mehr“. Mit „Aus Hauswacht entfernen“ ist er weg.
+- Du hattest eine Helfergruppe als Melder eingetragen und sie später durch die einzelnen Geräte
+  ersetzt. Die Helfergruppe steht noch unter „Ohne Meldergruppe“ (z. B. weil sie in „Immer
+  aktiv“ war). „Aus Hauswacht entfernen“ nimmt sie aus Hauswacht – die Helfergruppe in Home
+  Assistant bleibt.
+
+Hauswacht entfernt einen Melder **nie von selbst**, auch wenn seine Entität verschwindet. Sonst
+könnten Melder still aus der Alarmanlage fallen, etwa wenn du Zigbee2MQTT kurz neu einrichtest.
+
+Zwei Fälle gehen nicht mit einem Klick:
+
+- **In einer Auslöseregel:** Hauswacht nennt die Regel – dort den Melder erst entfernen.
+- **Über ein Label in einer Gruppe:** Hauswacht nennt die Gruppe – das Label in Home Assistant
+  vom Melder abnehmen.
+
 ## Immer aktive Melder
 
 **Einstellungsseite → Melder → Immer aktiv → Bearbeiten.** Melder, die **auch im unscharfen Zustand** melden – z. B.

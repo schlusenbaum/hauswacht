@@ -223,6 +223,7 @@ def _sensors(main: HauswachtRuntime) -> list[dict[str, Any]]:
                 )
                 roles.setdefault(entity_id, {})[profile_id] = role
     entities = set(zone_of) | always | set(roles)
+    registry = er.async_get(hass)
     rows = []
     for entity_id in entities:
         state = hass.states.get(entity_id)
@@ -230,6 +231,9 @@ def _sensors(main: HauswachtRuntime) -> list[dict[str, Any]]:
         rows.append(
             {
                 "entity_id": entity_id,
+                # 0.75.2 (#207/#209): Gibt es in Home Assistant gar nicht mehr (kein Zustand,
+                # kein Registereintrag) – z. B. gelöschter Helfer. Entfernen nur auf Knopfdruck.
+                "missing": state is None and registry.async_get(entity_id) is None,
                 "name": _name(hass, entity_id),
                 "zone": zone_of.get(entity_id),
                 "type": main.type_of(entity_id).value,
