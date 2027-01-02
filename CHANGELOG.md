@@ -4,6 +4,12 @@ Alle relevanten Änderungen an diesem Projekt werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.75.2] - 2027-01-02
+
+Alles aus 0.75.2b1 und 0.75.2b2 (siehe unten): Bewegungsmelder nach „Trotzdem scharf“ nur bis
+wieder ruhig überbrückt, veraltete Benachrichtigungsdienste umgestellt, Melder lassen sich aus
+Hauswacht entfernen, Karte „Hauswacht Alarm“ zeigt Fehler in der Sprache von Home Assistant.
+
 ## [0.75.2b2] - 2026-12-31
 
 wie 0.75.2b1, dazu:
